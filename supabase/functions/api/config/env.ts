@@ -71,10 +71,18 @@ export function getEnv(): ApiEnv {
     throw new Error('Missing Cloudinary credentials (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET).');
   }
 
-  const allowedOrigins = clientOrigin
+  const configuredOrigins = clientOrigin
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+  const allowedOrigins = Array.from(
+    new Set([
+      ...configuredOrigins,
+      // Canonical public Vercel alias; keep CSRF protection working even
+      // when a proxy omits the configured CLIENT_ORIGIN at cold start.
+      'https://paradise-opal.vercel.app',
+    ])
+  );
 
   cachedEnv = {
     NODE_ENV: nodeEnv,
