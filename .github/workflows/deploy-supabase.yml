@@ -49,8 +49,12 @@ jobs:
       - name: Deploy api Edge Function
         run: |
           PROJECT_REF="${SUPABASE_PROJECT_ID:-weubqiadsjqvtvqfvhop}"
+          echo "Checking accessible Supabase projects..."
+          npx --yes supabase@3.8.0 projects list || true
+          echo "Checking Edge Functions list on $PROJECT_REF..."
+          npx --yes supabase@3.8.0 functions list --project-ref "$PROJECT_REF" || true
           echo "Deploying 'api' Edge Function to Supabase project: $PROJECT_REF"
-          npx --yes supabase@3.8.0 functions deploy api --remote="$PROJECT_REF" --no-verify-jwt --use-api --yes
+          npx --yes supabase@3.8.0 functions deploy api --remote="$PROJECT_REF" --no-verify-jwt --yes
 
       - name: Push SQL migrations (manual opt-in)
         if: github.event_name == 'workflow_dispatch' && inputs.run_migrations == true
