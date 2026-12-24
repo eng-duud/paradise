@@ -15,6 +15,7 @@ import {
   Plus,
   ShieldCheck,
   ChevronLeft,
+  Send,
 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
@@ -42,6 +43,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: adminPath('orders'), label: 'الطلبات والإيصالات', icon: ShoppingCart },
       { to: adminPath('customers'), label: 'العملاء والتوثيق', icon: Users },
+      { to: adminPath('telegram'), label: 'رسائل وبث تيليجرام', icon: Send },
     ],
   },
   {
@@ -68,9 +70,10 @@ function getRouteMeta(pathname: string): { section: string; title: string } {
   if (rel === 'orders') return { section: 'المبيعات والعملاء', title: 'الطلبات والإيصالات' };
   if (rel.startsWith('orders/')) return { section: 'الطلبات والإيصالات', title: 'تفاصيل الطلب' };
   if (rel.startsWith('customers')) return { section: 'المبيعات والعملاء', title: 'العملاء والتوثيق' };
+  if (rel.startsWith('telegram')) return { section: 'المبيعات والعملاء', title: 'رسائل وبث تيليجرام' };
   if (rel === 'products') return { section: 'الكتالوج والمحتوى', title: 'المنتجات والمخزون' };
   if (rel === 'products/new') return { section: 'المنتجات والمخزون', title: 'إضافة منتج جديد' };
-  if (rel.startsWith('products/')) return { section: 'المنتجات والمخزون', title: 'تعديل المنتج' };
+  if (rel.startsWith('products/')) return { section: 'الكتالوج والمحتوى', title: 'تعديل المنتج' };
   if (rel.startsWith('categories')) return { section: 'الكتالوج والمحتوى', title: 'الأقسام' };
   if (rel.startsWith('banners')) return { section: 'الكتالوج والمحتوى', title: 'البانرات والعروض' };
   if (rel.startsWith('settings')) return { section: 'النظام', title: 'تهيئة الموقع' };

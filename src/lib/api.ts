@@ -254,6 +254,64 @@ export interface CartValidatedItemDTO {
   reason: string | null;
 }
 
+export interface TelegramCampaignDTO {
+  id: string;
+  type: 'BROADCAST' | 'DIRECT' | string;
+  audience: string;
+  targetUserId: string | null;
+  title: string;
+  message: string;
+  imageUrl: string | null;
+  buttonText: string | null;
+  buttonUrl: string | null;
+  totalRecipients: number;
+  sentCount: number;
+  failedCount: number;
+  createdAt: string;
+}
+
+export interface TelegramLinkedCustomerDTO {
+  id: string;
+  name: string;
+  phone: string;
+  status: string;
+  telegramUsername: string | null;
+  ordersCount: number;
+}
+
+export interface TelegramSettingsDTO {
+  telegramAdminChatId: string;
+  telegramNotifyCustomerOrders: boolean;
+  telegramNotifyAdminNewOrders: boolean;
+  telegramNotifyAdminLowStock: boolean;
+}
+
+export interface TelegramOverviewDTO {
+  botConfigured: boolean;
+  webhookEnabled: boolean;
+  botUsername: string | null;
+  envAdminChatIdConfigured: boolean;
+  linkedAdminsCount: number;
+  migrationRequired: boolean;
+  stats: {
+    linkedAllCount: number;
+    linkedActiveCount: number;
+    linkedBuyersCount: number;
+    campaignsCount: number;
+    totalMessagesSent: number;
+  };
+  settings: TelegramSettingsDTO;
+  linkedCustomers: TelegramLinkedCustomerDTO[];
+  campaigns: TelegramCampaignDTO[];
+}
+
+export interface TelegramSendResultDTO {
+  totalRecipients: number;
+  sentCount: number;
+  failedCount: number;
+  savedToHistory?: boolean;
+}
+
 export type {
   AccountStatus,
   AuthUserDTO,

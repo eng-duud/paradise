@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <rect width="256" height="256" rx="56" fill="#FBF8F2"/>
+  <rect x="14" y="14" width="228" height="228" rx="44" stroke="#5B5E3C" stroke-opacity="0.18" stroke-width="2.5"/>
+  <!-- Outer architectural Paradise arch -->
+  <path d="M62 192V118a66 66 0 0 1 132 0v74" stroke="#5B5E3C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Inner fine golden arch -->
+  <path d="M90 192V120a38 38 0 0 1 76 0v72" stroke="#D4A600" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Plinth baseline -->
+  <path d="M46 192h164" stroke="#5B5E3C" stroke-width="10" stroke-linecap="round"/>
+  <!-- Radiant 8-point Paradise sun star -->
+  <path d="M128 96l5.4 17.6 17.6 5.4-17.6 5.4-5.4 17.6-5.4-17.6-17.6-5.4 17.6-5.4L128 96z" fill="#FFD21F"/>
+  <circle cx="128" cy="119" r="5" fill="#5B5E3C"/>
+</svg>

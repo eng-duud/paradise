@@ -47,6 +47,9 @@ const AdminBannersPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
+const AdminTelegramPage = lazy(() =>
+  import('./pages/admin/AdminTelegramPage').then((m) => ({ default: m.AdminTelegramPage }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -116,6 +119,7 @@ export default function App() {
                   <Route path="orders" element={<AdminOrdersPage />} />
                   <Route path="orders/:id" element={<AdminOrderDetailPage />} />
                   <Route path="customers" element={<AdminCustomersPage />} />
+                  <Route path="telegram" element={<AdminTelegramPage />} />
                   <Route path="products" element={<AdminProductsPage />} />
                   <Route path="products/:id" element={<AdminProductFormPage />} />
                   <Route path="categories" element={<AdminCategoriesPage />} />

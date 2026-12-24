@@ -48,12 +48,24 @@ export function BrandLogo({ inverted = false, compact = false }: BrandLogoProps)
       >
         <svg viewBox="0 0 36 36" className="h-6 w-6" fill="none" aria-hidden="true">
           <path
-            d="M8 25V17a10 10 0 0 1 20 0v8"
+            d="M8 26.5V16.5a10 10 0 0 1 20 0v10"
             stroke="currentColor"
-            strokeWidth="3.2"
+            strokeWidth="2.8"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
-          <circle cx="18" cy="18" r="3.6" fill={inverted ? '#262818' : '#FFD21F'} />
+          <path
+            d="M12.5 26.5V17a5.5 5.5 0 0 1 11 0v9.5"
+            stroke={inverted ? '#262818' : '#FFD21F'}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeOpacity={inverted ? '0.65' : '0.9'}
+          />
+          <path d="M5.5 26.5h25" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          <path
+            d="M18 11.2l1.2 3.6 3.6 1.2-3.6 1.2L18 20.8l-1.2-3.6-3.6-1.2 3.6-1.2L18 11.2z"
+            fill={inverted ? '#262818' : '#FFD21F'}
+          />
         </svg>
       </div>
       {!compact && (

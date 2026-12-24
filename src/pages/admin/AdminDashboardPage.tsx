@@ -669,9 +669,9 @@ export function AdminDashboardPage() {
       <div className="space-y-6">
         <div className="h-20 animate-pulse rounded-2xl bg-sand-card" />
         <div className="h-14 animate-pulse rounded-2xl bg-sand-card" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-32 animate-pulse rounded-2xl bg-sand-card" />
+            <div key={i} className="h-28 sm:h-32 animate-pulse rounded-xl sm:rounded-2xl bg-sand-card" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -792,94 +792,94 @@ export function AdminDashboardPage() {
         </Link>
       </nav>
 
-      {/* Balanced 8-Card KPI Metric Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Balanced 8-Card KPI Metric Grid (2x2 on mobile, 4 cols on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <Link
           to={adminPath('orders?status=PENDING_PAYMENT_REVIEW')}
-          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-sun transition-all"
+          className="group surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-sun transition-all min-w-0"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-soft">بانتظار مراجعة الإيصال</span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sun text-ink-deep shadow-xs">
-              <Clock className="h-4 w-4" />
+          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">بانتظار مراجعة الإيصال</span>
+            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-sun text-ink-deep shadow-xs">
+              <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
             {stats.pendingReviewCount}
           </div>
-          <p className="mt-2 flex items-center justify-between text-xs text-olive font-semibold tabular-nums">
-            <span>
-              {stats.retryCount > 0 ? `+ ${stats.retryCount} بانتظار إعادة الرفع` : 'اضغط للمراجعة الفورية'}
+          <p className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1 text-[10px] sm:text-xs text-olive font-semibold tabular-nums leading-tight">
+            <span className="truncate">
+              {stats.retryCount > 0 ? `+ ${stats.retryCount} إعادة رفع` : 'للمراجعة الفورية'}
             </span>
-            <ChevronLeft className="h-3.5 w-3.5 opacity-60 group-hover:-translate-x-0.5 transition-transform" />
+            <ChevronLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 opacity-60 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
 
-        <div className="surface-glass rounded-2xl p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-soft">المبيعات المؤكدة (يمني)</span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
-              <Banknote className="h-4 w-4" />
+        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
+          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">المبيعات المؤكدة</span>
+            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-olive text-sun shadow-xs">
+              <Banknote className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <div className="mt-4 text-2xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-2.5 sm:mt-4 text-base sm:text-2xl font-bold text-olive-deep tabular-nums leading-tight break-words">
             {fmtYer(stats.revenueYer)}
           </div>
-          <p className="mt-2 text-xs text-olive font-semibold tabular-nums">
-            المقابل المثبّت: {fmtSar(stats.revenueSar)}
+          <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-olive font-semibold tabular-nums truncate">
+            {fmtSar(stats.revenueSar)}
           </p>
         </div>
 
         <Link
           to={adminPath('products')}
-          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-olive transition-all"
+          className="group surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-olive transition-all min-w-0"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-soft">المنتجات النشطة</span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive/15 text-olive-deep">
-              <Package className="h-4 w-4" />
+          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">المنتجات النشطة</span>
+            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-olive/15 text-olive-deep">
+              <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
             {stats.activeProductsCount}
           </div>
-          <p className="mt-2 flex items-center justify-between text-xs text-ink-soft tabular-nums">
-            <span>إجمالي الطلبات: {stats.totalOrdersCount}</span>
-            <ChevronLeft className="h-3.5 w-3.5 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
+          <p className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1 text-[10px] sm:text-xs text-ink-soft tabular-nums leading-tight">
+            <span className="truncate">الطلبات: {stats.totalOrdersCount}</span>
+            <ChevronLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
 
         <Link
           to={adminPath('products')}
-          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-amber-400 transition-all"
+          className="group surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-amber-400 transition-all min-w-0"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-soft">تنبيهات انخفاض المخزون</span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-200 text-amber-950">
-              <AlertTriangle className="h-4 w-4" />
+          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">انخفاض المخزون</span>
+            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-amber-200 text-amber-950">
+              <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
             {stats.lowStockCount}
           </div>
-          <p className="mt-2 flex items-center justify-between text-xs text-ink-soft">
-            <span>منتجات قاربت على النفاد</span>
-            <ChevronLeft className="h-3.5 w-3.5 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
+          <p className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1 text-[10px] sm:text-xs text-ink-soft leading-tight">
+            <span className="truncate">قاربت على النفاد</span>
+            <ChevronLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
 
-        <div className="surface-glass rounded-2xl p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-soft">متوسط قيمة الطلب (AOV)</span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sun/45 text-ink-deep">
-              <TrendingUp className="h-4 w-4" />
+        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
+          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">متوسط الطلب (AOV)</span>
+            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-sun/45 text-ink-deep">
+              <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <div className="mt-4 text-2xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-2.5 sm:mt-4 text-base sm:text-2xl font-bold text-olive-deep tabular-nums leading-tight break-words">
             {fmtYer(stats.averageOrderValueYer ?? 0)}
           </div>
-          <p className="mt-2 text-xs text-olive font-semibold tabular-nums">
-            المقابل: {fmtSar(stats.averageOrderValueSar ?? 0)}
+          <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-olive font-semibold tabular-nums truncate">
+            {fmtSar(stats.averageOrderValueSar ?? 0)}
           </p>
         </div>
 
@@ -889,69 +889,69 @@ export function AdminDashboardPage() {
               ? adminPath('customers?segment=PENDING')
               : adminPath('customers')
           }
-          className={`group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 transition-all ${
+          className={`group surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between hover:-translate-y-0.5 transition-all min-w-0 ${
             (stats.pendingUsersCount ?? 0) > 0 ? 'border-amber-400 hover:border-amber-500' : 'hover:border-olive'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-soft">العملاء والحسابات المنتظرة</span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-sand-white">
-              <Users className="h-4 w-4" />
+          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">العملاء والتوثيق</span>
+            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-olive text-sand-white">
+              <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
             {stats.customersCount ?? 0}
           </div>
           <p
-            className={`mt-2 flex items-center justify-between text-xs font-semibold tabular-nums ${
+            className={`mt-1.5 sm:mt-2 flex items-center justify-between gap-1 text-[10px] sm:text-xs font-semibold tabular-nums leading-tight ${
               (stats.pendingUsersCount ?? 0) > 0 ? 'text-amber-900' : 'text-olive'
             }`}
           >
-            <span>
+            <span className="truncate">
               {(stats.pendingUsersCount ?? 0) > 0
-                ? `${stats.pendingUsersCount} حساب بانتظار التفعيل!`
-                : `العملاء المتكررون: ${stats.repeatCustomersCount ?? 0}`}
+                ? `${stats.pendingUsersCount} بانتظار التفعيل`
+                : `متكررون: ${stats.repeatCustomersCount ?? 0}`}
             </span>
-            <ChevronLeft className="h-3.5 w-3.5 opacity-60 group-hover:-translate-x-0.5 transition-transform" />
+            <ChevronLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 opacity-60 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
 
         <Link
           to={adminPath('categories')}
-          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-olive transition-all"
+          className="group surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-olive transition-all min-w-0"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-soft">الأقسام والبانرات النشطة</span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive-tint text-olive-deep">
-              <Layers className="h-4 w-4" />
+          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">الأقسام والبانرات</span>
+            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-olive-tint text-olive-deep">
+              <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
             {stats.categoriesCount ?? 0}
-            <span className="mr-1.5 text-sm font-semibold text-ink-soft">قسم</span>
+            <span className="mr-1 text-xs sm:text-sm font-semibold text-ink-soft">قسم</span>
           </div>
-          <p className="mt-2 flex items-center justify-between text-xs text-ink-soft tabular-nums">
-            <span>البانرات النشطة: {stats.activeBannersCount ?? 0}</span>
-            <ChevronLeft className="h-3.5 w-3.5 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
+          <p className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1 text-[10px] sm:text-xs text-ink-soft tabular-nums leading-tight">
+            <span className="truncate">بانرات: {stats.activeBannersCount ?? 0}</span>
+            <ChevronLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
 
         <Link
           to={adminPath('orders?status=CANCELLED')}
-          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-rose-400 transition-all"
+          className="group surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-rose-400 transition-all min-w-0"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink-soft">الطلبات الملغية</span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-800">
-              <XCircle className="h-4 w-4" />
+          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">الطلبات الملغية</span>
+            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-rose-100 text-rose-800">
+              <XCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
           </div>
-          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
             {stats.cancelledOrdersCount ?? 0}
           </div>
-          <p className="mt-2 flex items-center justify-between text-xs text-ink-soft tabular-nums">
-            <span>المؤكدة: {stats.confirmedOrdersCount} طلب</span>
-            <ChevronLeft className="h-3.5 w-3.5 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
+          <p className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1 text-[10px] sm:text-xs text-ink-soft tabular-nums leading-tight">
+            <span className="truncate">المؤكدة: {stats.confirmedOrdersCount}</span>
+            <ChevronLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
       </div>

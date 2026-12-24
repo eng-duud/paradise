@@ -15,6 +15,7 @@ import {
   Minus,
   X,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -289,6 +290,63 @@ export function AdminProductsPage() {
     }
   };
 
+  const demoCount = useMemo(
+    () => products.filter((p) => (p.sku ?? '').startsWith('DEMO-PRD-')).length,
+    [products]
+  );
+
+  const handleImportDemoCatalog = async () => {
+    if (
+      !window.confirm(
+        'سيتم إضافة 4 أقسام و15 منتجاً تجريبياً بهوية بارادايس (صور وأوصاف وأسعار جاهزة) لتجربة شكل المتجر. يمكنك حذفها لاحقاً بضغطة واحدة. هل تريد المتابعة؟'
+      )
+    ) {
+      return;
+    }
+    setBusyKey('demo:import');
+    try {
+      const res = await apiFetch<{
+        categoriesCreated: number;
+        productsCreated: number;
+        productsSkipped: number;
+      }>('/api/admin/demo-catalog/import', { method: 'POST' });
+      await invalidateCatalog();
+      toast.success(
+        `تم استيراد ${res.productsCreated} منتجاً تجريبياً و${res.categoriesCreated} أقسام` +
+          (res.productsSkipped > 0 ? ` (تُخطّي ${res.productsSkipped} موجود مسبقاً)` : '')
+      );
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'تعذّر استيراد الكتالوج التجريبي');
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDeleteDemoCatalog = async () => {
+    if (
+      !window.confirm(
+        `هل أنت متأكد من حذف جميع المنتجات التجريبية (${demoCount} منتج) والأقسام التجريبية الفارغة؟`
+      )
+    ) {
+      return;
+    }
+    setBusyKey('demo:delete');
+    try {
+      const res = await apiFetch<{
+        deletedProductsCount: number;
+        deletedCategoriesCount: number;
+      }>('/api/admin/demo-catalog', { method: 'DELETE' });
+      await invalidateCatalog();
+      toast.success(
+        `تم حذف ${res.deletedProductsCount} منتجاً تجريبياً و${res.deletedCategoriesCount} أقسام فارغة`
+      );
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'تعذّر حذف المنتجات التجريبية');
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Consistent Page Header */}
@@ -307,13 +365,37 @@ export function AdminProductsPage() {
           </p>
         </div>
 
-        <Link
-          to={adminPath('products/new')}
-          className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm btn-sun"
-        >
-          <Plus className="h-4 w-4" />
-          إضافة منتج جديد
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {demoCount > 0 ? (
+            <button
+              type="button"
+              onClick={handleDeleteDemoCatalog}
+              disabled={busyKey === 'demo:delete'}
+              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm border border-rose-300 bg-rose-50 font-bold text-rose-900 hover:bg-rose-100 cursor-pointer disabled:opacity-60"
+            >
+              <Trash2 className="h-4 w-4" />
+              {busyKey === 'demo:delete' ? 'جاري الحذف...' : `حذف التجريبي (${demoCount})`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleImportDemoCatalog}
+              disabled={busyKey === 'demo:import'}
+              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm btn-outline-olive cursor-pointer disabled:opacity-60"
+            >
+              <Sparkles className="h-4 w-4 text-olive" />
+              {busyKey === 'demo:import' ? 'جاري الاستيراد...' : 'استيراد 15 منتجاً تجريبياً'}
+            </button>
+          )}
+
+          <Link
+            to={adminPath('products/new')}
+            className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm btn-sun"
+          >
+            <Plus className="h-4 w-4" />
+            إضافة منتج جديد
+          </Link>
+        </div>
       </div>
 
       {/* Inline Summary Filter Chips */}

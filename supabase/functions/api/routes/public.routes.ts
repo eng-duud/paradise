@@ -24,6 +24,12 @@ import {
 import { checkRateLimit } from '../lib/rate-limit.ts';
 import { createOrderWithReceipt, reuploadOrderReceipt } from '../services/order.service.ts';
 import { getOrCreateSiteSettings } from '../services/site.service.ts';
+import {
+  notifyAdminLowStock,
+  notifyAdminNewOrder,
+  notifyAdminReceiptReuploaded,
+  notifyCustomerOrderCreated,
+} from '../services/telegram.service.ts';
 
 export const publicRoutes = new Hono();
 
@@ -304,6 +310,50 @@ publicRoutes.post('/orders', async (c) => {
   });
 
   const [order] = await hydrateOrders([orderRow], { includeSignedReceipts: false });
+
+  // Fire non-blocking Telegram notifications (customer confirmation, admin alert, low-stock alert)
+  try {
+    const sql = getSql();
+    const lowStockAlerts: Array<{ nameAr: string; variantLabelAr?: string | null; remaining: number }> = [];
+    for (const item of order.items) {
+      if (item.variantId) {
+        const vRows = await sql<Array<{ stock: number; lowStockThreshold: number }>>`
+          SELECT v."stock", p."lowStockThreshold"
+          FROM "ProductVariant" v
+          INNER JOIN "Product" p ON p."id" = v."productId"
+          WHERE v."id" = ${item.variantId}
+          LIMIT 1
+        `;
+        const row = vRows[0];
+        if (row && Number(row.stock) <= Number(row.lowStockThreshold)) {
+          lowStockAlerts.push({
+            nameAr: item.productNameAr,
+            variantLabelAr: item.variantLabelAr,
+            remaining: Number(row.stock),
+          });
+        }
+      } else if (item.productId) {
+        const pRows = await sql<Array<{ stock: number; lowStockThreshold: number }>>`
+          SELECT "stock", "lowStockThreshold" FROM "Product" WHERE "id" = ${item.productId} LIMIT 1
+        `;
+        const row = pRows[0];
+        if (row && Number(row.stock) <= Number(row.lowStockThreshold)) {
+          lowStockAlerts.push({
+            nameAr: item.productNameAr,
+            remaining: Number(row.stock),
+          });
+        }
+      }
+    }
+    await Promise.allSettled([
+      notifyCustomerOrderCreated(order),
+      notifyAdminNewOrder(order),
+      lowStockAlerts.length > 0 ? notifyAdminLowStock(lowStockAlerts) : Promise.resolve(),
+    ]);
+  } catch (err) {
+    console.error('Order Telegram notification dispatch failed:', err);
+  }
+
   return c.json({ order }, 201);
 });
 
@@ -356,6 +406,7 @@ publicRoutes.post('/orders/:orderNumber/receipt', async (c) => {
   });
 
   const [order] = await hydrateOrders([orderRow], { includeSignedReceipts: false });
+  await notifyAdminReceiptReuploaded(order).catch(() => undefined);
   return c.json({ order });
 });
 

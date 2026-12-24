@@ -13,6 +13,9 @@ import {
   reviewReceiptSchema,
   shippingZoneSchema,
   siteSettingsUpdateSchema,
+  telegramBroadcastSchema,
+  telegramDirectMessageSchema,
+  telegramSettingsSchema,
   updateOrderStatusSchema,
   type OrderStatus,
   type SarRoundingMode,
@@ -44,6 +47,15 @@ import {
 } from '../services/analytics.service.ts';
 import { reviewOrderReceipt, updateOrderStatus } from '../services/order.service.ts';
 import { computeSetupChecklist, getOrCreateSiteSettings } from '../services/site.service.ts';
+import {
+  getTelegramOverview,
+  notifyCustomerOrderStatusChanged,
+  sendAdminTestTelegramMessage,
+  sendDirectTelegramMessage,
+  sendTelegramBroadcast,
+  updateTelegramSettings,
+} from '../services/telegram.service.ts';
+import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '../data/demo-catalog.ts';
 
 export const adminRoutes = new Hono();
 
@@ -1286,6 +1298,11 @@ adminRoutes.post('/orders/:id/review-receipt', async (c) => {
   const input = reviewReceiptSchema.parse(await c.req.json().catch(() => ({})));
   const updatedRow = await reviewOrderReceipt(c.req.param('id'), input, getAdminId(c));
   const [order] = await hydrateOrders([updatedRow], { includeSignedReceipts: true });
+  await notifyCustomerOrderStatusChanged(
+    order,
+    order.status,
+    input.decision === 'APPROVE' ? input.adminNote : input.rejectionReason
+  ).catch(() => undefined);
   return c.json({ order });
 });
 
@@ -1293,7 +1310,153 @@ adminRoutes.patch('/orders/:id/status', async (c) => {
   const input = updateOrderStatusSchema.parse(await c.req.json().catch(() => ({})));
   const updatedRow = await updateOrderStatus(c.req.param('id'), input.status, input.note, getAdminId(c));
   const [order] = await hydrateOrders([updatedRow], { includeSignedReceipts: true });
+  await notifyCustomerOrderStatusChanged(order, order.status, input.note).catch(() => undefined);
   return c.json({ order });
+});
+
+// ==================== Telegram Notifications & Broadcast Center ====================
+adminRoutes.get('/telegram/overview', async (c) => {
+  const overview = await getTelegramOverview();
+  return c.json(overview);
+});
+
+adminRoutes.put('/telegram/settings', async (c) => {
+  const input = telegramSettingsSchema.parse(await c.req.json().catch(() => ({})));
+  const settings = await updateTelegramSettings(input);
+  return c.json({ settings });
+});
+
+adminRoutes.post('/telegram/test-admin', async (c) => {
+  const result = await sendAdminTestTelegramMessage();
+  return c.json(result);
+});
+
+adminRoutes.post('/telegram/broadcast', async (c) => {
+  const input = telegramBroadcastSchema.parse(await c.req.json().catch(() => ({})));
+  const result = await sendTelegramBroadcast(input, getAdminId(c));
+  return c.json(result);
+});
+
+adminRoutes.post('/telegram/direct', async (c) => {
+  const input = telegramDirectMessageSchema.parse(await c.req.json().catch(() => ({})));
+  const result = await sendDirectTelegramMessage(input, getAdminId(c));
+  return c.json(result);
+});
+
+// ==================== Optional Demo Catalog Importer (15 Products) ====================
+adminRoutes.post('/demo-catalog/import', async (c) => {
+  const sql = getSql();
+  const categoryIdBySlug = new Map<string, string>();
+  let categoriesCreated = 0;
+  let productsCreated = 0;
+  let productsSkipped = 0;
+
+  for (const cat of DEMO_CATEGORIES) {
+    const existing = await sql<Array<{ id: string }>>`
+      SELECT "id" FROM "Category" WHERE "slug" = ${cat.slug} LIMIT 1
+    `;
+    if (existing[0]?.id) {
+      categoryIdBySlug.set(cat.slug, existing[0].id);
+      continue;
+    }
+    const id = newId();
+    await sql`
+      INSERT INTO "Category" (
+        "id", "nameAr", "slug", "descriptionAr", "imageUrl", "imagePublicId",
+        "isActive", "sortOrder", "createdAt", "updatedAt"
+      ) VALUES (
+        ${id}, ${cat.nameAr}, ${cat.slug}, ${cat.descriptionAr}, ${cat.imageUrl}, NULL,
+        true, ${cat.sortOrder}, NOW() AT TIME ZONE 'UTC', NOW() AT TIME ZONE 'UTC'
+      )
+    `;
+    categoryIdBySlug.set(cat.slug, id);
+    categoriesCreated += 1;
+  }
+
+  for (const prod of DEMO_PRODUCTS) {
+    const existing = await sql<Array<{ id: string }>>`
+      SELECT "id" FROM "Product" WHERE "slug" = ${prod.slug} LIMIT 1
+    `;
+    if (existing.length > 0) {
+      productsSkipped += 1;
+      continue;
+    }
+    const categoryId = categoryIdBySlug.get(prod.categorySlug);
+    if (!categoryId) continue;
+
+    const productId = newId();
+    await sql.begin(async (tx) => {
+      await tx`
+        INSERT INTO "Product" (
+          "id", "categoryId", "nameAr", "slug", "sku", "shortDescriptionAr", "descriptionAr",
+          "priceYer", "compareAtPriceYer", "stock", "lowStockThreshold", "hasVariants",
+          "isFeatured", "isActive", "createdAt", "updatedAt"
+        ) VALUES (
+          ${productId}, ${categoryId}, ${prod.nameAr}, ${prod.slug}, ${prod.sku},
+          ${prod.shortDescriptionAr}, ${prod.descriptionAr}, ${prod.priceYer},
+          ${prod.compareAtPriceYer}, ${prod.hasVariants ? 0 : prod.stock},
+          ${prod.lowStockThreshold}, ${prod.hasVariants}, ${prod.isFeatured}, true,
+          NOW() AT TIME ZONE 'UTC', NOW() AT TIME ZONE 'UTC'
+        )
+      `;
+
+      await tx`
+        INSERT INTO "ProductImage" (
+          "id", "productId", "url", "publicId", "altAr", "isPrimary", "sortOrder", "createdAt"
+        ) VALUES (
+          ${newId()}, ${productId}, ${prod.imageUrl}, NULL, ${prod.nameAr},
+          true, 0, NOW() AT TIME ZONE 'UTC'
+        )
+      `;
+
+      if (prod.hasVariants && prod.variants?.length) {
+        for (let idx = 0; idx < prod.variants.length; idx += 1) {
+          const v = prod.variants[idx];
+          await tx`
+            INSERT INTO "ProductVariant" (
+              "id", "productId", "labelAr", "attributes", "sku", "priceYer",
+              "stock", "isActive", "sortOrder", "createdAt", "updatedAt"
+            ) VALUES (
+              ${newId()}, ${productId}, ${v.labelAr}, ${tx.json(v.attributes)},
+              ${v.sku}, ${v.priceYer}, ${v.stock}, true, ${idx},
+              NOW() AT TIME ZONE 'UTC', NOW() AT TIME ZONE 'UTC'
+            )
+          `;
+        }
+      }
+    });
+    productsCreated += 1;
+  }
+
+  return c.json({
+    ok: true,
+    categoriesCreated,
+    productsCreated,
+    productsSkipped,
+  });
+});
+
+adminRoutes.delete('/demo-catalog', async (c) => {
+  const sql = getSql();
+  const deletedProducts = await sql<Array<{ id: string }>>`
+    DELETE FROM "Product"
+    WHERE "sku" LIKE 'DEMO-PRD-%'
+    RETURNING "id"
+  `;
+
+  const demoSlugs = DEMO_CATEGORIES.map((cat) => cat.slug);
+  const deletedCategories = await sql<Array<{ id: string }>>`
+    DELETE FROM "Category" c
+    WHERE c."slug" IN ${sql(demoSlugs)}
+      AND NOT EXISTS (SELECT 1 FROM "Product" p WHERE p."categoryId" = c."id")
+    RETURNING c."id"
+  `;
+
+  return c.json({
+    ok: true,
+    deletedProductsCount: deletedProducts.length,
+    deletedCategoriesCount: deletedCategories.length,
+  });
 });
 
 adminRoutes.get('/currency-preview', (c) => {

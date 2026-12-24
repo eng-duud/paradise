@@ -84,55 +84,55 @@ export function HomePage() {
     <div className="space-y-16 sm:space-y-24 pb-12">
       {/* ==================== 3D STUDIO HERO ==================== */}
       <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:pt-10">
-        <div className="surface-plinth relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-14">
-          <div className="grid grid-cols-1 items-center gap-8 lg:gap-12 lg:grid-cols-12">
-            {/* RTL Copy Side (Right) */}
+        <div className="surface-plinth relative overflow-hidden rounded-[1.75rem] sm:rounded-[2.5rem] p-4 sm:p-10 lg:p-14">
+          <div className="grid grid-cols-1 items-center gap-3 sm:gap-6 lg:gap-12 lg:grid-cols-12">
+            {/* RTL Copy Side (Below 3D on mobile, Right on desktop) */}
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-6 space-y-6 text-right"
+              className="order-2 lg:order-1 lg:col-span-6 space-y-3 sm:space-y-5 lg:space-y-6 text-center lg:text-right"
             >
               {settings.heroBadgeAr && (
-                <div className="section-eyebrow">
-                  <span className="h-[2px] w-7 rounded-full bg-olive" aria-hidden="true" />
+                <div className="section-eyebrow justify-center lg:justify-start">
+                  <span className="h-[2px] w-6 sm:w-7 rounded-full bg-olive" aria-hidden="true" />
                   <span>{settings.heroBadgeAr}</span>
                 </div>
               )}
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.4rem] font-extrabold leading-[1.15] tracking-tight text-olive-deep">
+              <h1 className="text-2xl sm:text-5xl lg:text-[3.4rem] font-extrabold leading-[1.18] tracking-tight text-olive-deep">
                 {settings.heroTitleAr || settings.storeNameAr}
               </h1>
 
               {(settings.heroSubtitleAr || settings.taglineAr) && (
-                <p className="max-w-xl text-base sm:text-lg leading-relaxed text-ink-soft">
+                <p className="max-w-xl mx-auto lg:mx-0 text-sm sm:text-lg leading-relaxed text-ink-soft">
                   {settings.heroSubtitleAr || settings.taglineAr}
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 pt-1 sm:pt-2">
                 <SmartCtaLink
                   href={settings.heroCtaLink}
-                  className="inline-flex items-center gap-2.5 rounded-2xl px-7 py-3.5 text-base btn-sun"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-4 sm:px-7 py-3 sm:py-3.5 text-sm sm:text-base btn-sun"
                 >
                   {settings.heroCtaTextAr || 'تسوق الآن'}
-                  <ArrowLeft className="h-5 w-5" />
+                  <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
                 </SmartCtaLink>
                 <Link
                   to="/track-order"
-                  className="inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-base btn-outline-olive"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-4 sm:px-6 py-3 sm:py-3.5 text-sm sm:text-base btn-outline-olive"
                 >
                   تتبع الطلب
                 </Link>
               </div>
             </motion.div>
 
-            {/* 3D Interactive Scene Side (Left) */}
+            {/* 3D Interactive Scene Side (Top on mobile inside the same box, Left on desktop) */}
             <motion.div
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
-              className="lg:col-span-6 h-[340px] sm:h-[430px] lg:h-[490px]"
+              className="order-1 lg:order-2 lg:col-span-6 h-[220px] sm:h-[340px] lg:h-[490px]"
             >
               <Suspense fallback={<Hero3DFallback />}>
                 <Hero3DScene />

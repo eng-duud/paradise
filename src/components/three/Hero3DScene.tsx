@@ -450,7 +450,7 @@ export default function Hero3DScene() {
   return (
     <SceneErrorBoundary fallback={<Hero3DFallback />}>
       <div
-        className="relative h-full w-full min-h-[340px] md:min-h-[460px] rounded-[2rem] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
+        className="relative h-full w-full min-h-[200px] sm:min-h-[320px] lg:min-h-[460px] rounded-xl lg:rounded-[2rem] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
         onPointerDown={(e) => {
           drag.current.dragging = true;
           drag.current.lastX = e.clientX;

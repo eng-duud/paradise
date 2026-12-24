@@ -24,6 +24,7 @@ export interface ApiEnv {
   TELEGRAM_BOT_TOKEN: string;
   TELEGRAM_BOT_USERNAME: string;
   TELEGRAM_WEBHOOK_SECRET: string;
+  TELEGRAM_ADMIN_CHAT_ID: string;
   isTelegramConfigured: boolean;
   isCloudinaryConfigured: boolean;
 }
@@ -101,6 +102,7 @@ export function getEnv(): ApiEnv {
     TELEGRAM_BOT_TOKEN: telegramBotToken,
     TELEGRAM_BOT_USERNAME: telegramBotUsername,
     TELEGRAM_WEBHOOK_SECRET: telegramWebhookSecret,
+    TELEGRAM_ADMIN_CHAT_ID: readEnv('TELEGRAM_ADMIN_CHAT_ID'),
     isTelegramConfigured: Boolean(telegramBotToken && telegramMode === 'webhook'),
     isCloudinaryConfigured,
   };

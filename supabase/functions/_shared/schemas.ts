@@ -267,6 +267,44 @@ export const updateOrderStatusSchema = z.object({
   note: z.string().trim().max(400).optional().default(''),
 });
 
+export const telegramAudienceSchema = z.enum([
+  'LINKED_ALL',
+  'LINKED_ACTIVE',
+  'LINKED_BUYERS',
+]);
+
+export const telegramSettingsSchema = z.object({
+  telegramAdminChatId: z
+    .string()
+    .trim()
+    .max(64)
+    .refine(
+      (v) => v === '' || /^-?\d{5,20}$/.test(v),
+      'معرّف محادثة تيليجرام يجب أن يكون رقماً (مثل 123456789 أو -1001234567890)'
+    )
+    .default(''),
+  telegramNotifyCustomerOrders: z.boolean().default(true),
+  telegramNotifyAdminNewOrders: z.boolean().default(true),
+  telegramNotifyAdminLowStock: z.boolean().default(true),
+});
+
+export const telegramBroadcastSchema = z.object({
+  audience: telegramAudienceSchema.default('LINKED_ALL'),
+  title: z.string().trim().max(120).optional().default(''),
+  message: z.string().trim().min(2, 'نص الرسالة مطلوب').max(3500, 'الرسالة طويلة جداً'),
+  imageUrl: optionalUrlSchema,
+  buttonText: z.string().trim().max(40).optional().default(''),
+  buttonUrl: optionalUrlSchema,
+});
+
+export const telegramDirectMessageSchema = z.object({
+  userId: z.string().trim().min(1, 'يرجى اختيار العميل'),
+  title: z.string().trim().max(120).optional().default(''),
+  message: z.string().trim().min(2, 'نص الرسالة مطلوب').max(3500, 'الرسالة طويلة جداً'),
+  buttonText: z.string().trim().max(40).optional().default(''),
+  buttonUrl: optionalUrlSchema,
+});
+
 export type SocialLinks = z.infer<typeof socialLinksSchema>;
 export type SiteSettingsUpdateInput = z.infer<typeof siteSettingsUpdateSchema>;
 export type ShippingZoneInput = z.infer<typeof shippingZoneSchema>;
@@ -281,3 +319,7 @@ export type VerifyActivationCodeInput = z.infer<typeof verifyActivationCodeSchem
 export type AdminUpdateUserStatusInput = z.infer<typeof adminUpdateUserStatusSchema>;
 export type CartValidateInput = z.infer<typeof cartValidateSchema>;
 export type CurrencyPreviewQueryInput = z.infer<typeof currencyPreviewQuerySchema>;
+export type TelegramAudience = z.infer<typeof telegramAudienceSchema>;
+export type TelegramSettingsInput = z.infer<typeof telegramSettingsSchema>;
+export type TelegramBroadcastInput = z.infer<typeof telegramBroadcastSchema>;
+export type TelegramDirectMessageInput = z.infer<typeof telegramDirectMessageSchema>;

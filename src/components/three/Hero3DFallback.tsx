@@ -1,6 +1,6 @@
 export function Hero3DFallback() {
   return (
-    <div className="relative h-full w-full min-h-[340px] md:min-h-[460px] overflow-hidden rounded-[2rem] flex items-center justify-center p-6">
+    <div className="relative h-full w-full min-h-[200px] sm:min-h-[320px] lg:min-h-[460px] overflow-hidden rounded-xl lg:rounded-[2rem] flex items-center justify-center p-2 sm:p-6">
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
