@@ -5,6 +5,7 @@ import { Search, Eye, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, type OrderStatus } from '@paradise/shared';
 import { apiFetch, apiUrl, type AdminOrdersResponse } from '../../lib/api';
+import { adminPath } from '../../lib/adminPath';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { OrderStatusBadge } from '../../components/common/OrderStatusBadge';
 
@@ -252,7 +253,7 @@ export function AdminOrdersPage() {
                     </td>
                     <td className="p-4">
                       <Link
-                        to={`/admin/orders/${order.id}`}
+                        to={adminPath(`orders/${order.id}`)}
                         className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs btn-olive"
                       >
                         <Eye className="h-3.5 w-3.5" />

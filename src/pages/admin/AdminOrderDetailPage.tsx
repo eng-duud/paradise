@@ -18,6 +18,7 @@ import {
 } from '@paradise/shared';
 import { toast } from 'sonner';
 import { ApiError, apiFetch, apiUrl, type OrderDTO } from '../../lib/api';
+import { adminPath } from '../../lib/adminPath';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { OrderStatusBadge } from '../../components/common/OrderStatusBadge';
 
@@ -108,7 +109,7 @@ export function AdminOrderDetailPage() {
     return (
       <div className="text-center py-16 space-y-4">
         <p className="text-lg font-bold text-olive-deep">الطلب غير موجود</p>
-        <Link to="/admin/orders" className="inline-flex rounded-xl px-5 py-2 text-sm btn-sun">العودة للطلبات</Link>
+        <Link to={adminPath('orders')} className="inline-flex rounded-xl px-5 py-2 text-sm btn-sun">العودة للطلبات</Link>
       </div>
     );
   }
@@ -121,7 +122,7 @@ export function AdminOrderDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link to="/admin/orders" className="rounded-xl p-2 bg-sand-card hover:bg-sand-white text-olive-deep">
+          <Link to={adminPath('orders')} className="rounded-xl p-2 bg-sand-card hover:bg-sand-white text-olive-deep">
             <ArrowRight className="h-5 w-5" />
           </Link>
           <div>

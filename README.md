@@ -67,7 +67,9 @@
    - **Root Directory:** اتركه فارغاً (الجذر `.`).
    - **Framework Preset:** `Vite`.
    - **Output Directory:** `dist`.
-   - **Environment Variables:** اترك `VITE_API_URL` فارغاً (البروكسي في `vercel.json` يجعل `/api/*` على نفس النطاق تماماً لتفادي حجب الكوكيز في Safari/Brave).
+   - **Environment Variables:**
+     - `VITE_ADMIN_PATH`: مسار سري للوحة التحكم بعد الدومين (مثال: `/cp-9x7k`). عند تركه فارغاً تُعطَّل لوحة التحكم، وأي مسار `/admin` يرجع `404`.
+     - `VITE_API_URL`: اتركه فارغاً (البروكسي في `vercel.json` يجعل `/api/*` على نفس النطاق لتفادي حجب الكوكيز).
 3. بعد النشر تحقق من:
    - `https://your-store.vercel.app/api/health` ← يجب أن يرجع `{"status":"ok","storageDriver":"cloudinary",...}`.
    - `https://your-store.vercel.app/api/site` ← يجب أن يرجع إعدادات المتجر من Supabase.

@@ -15,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import { ApiError, apiFetch, apiUrl, type CategoryDTO, type ProductDTO } from '../../lib/api';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { adminPath } from '../../lib/adminPath';
 
 interface VariantDraft {
   id?: string;
@@ -251,7 +252,7 @@ export function AdminProductFormPage() {
           resetFormForNew();
         } else {
           toast.success('تم إنشاء المنتج — يمكنك الآن رفع صوره');
-          navigate(`/admin/products/${res.product.id}`, { replace: true });
+          navigate(adminPath(`products/${res.product.id}`), { replace: true });
         }
       } else {
         await apiFetch(`/api/admin/products/${id}`, {
@@ -393,7 +394,7 @@ export function AdminProductFormPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
-            to="/admin/products"
+            to={adminPath('products')}
             className="rounded-xl p-2 bg-sand-card hover:bg-sand-white text-olive-deep"
           >
             <ArrowRight className="h-5 w-5" />

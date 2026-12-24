@@ -29,7 +29,7 @@ export function AuthPage() {
   useEffect(() => {
     if (isLoading || !user || switchAccount) return;
     if (user.role === 'ADMIN') {
-      navigate(redirectTarget ?? '/admin', { replace: true });
+      navigate(redirectTarget ?? '/account/orders', { replace: true });
     } else if (user.status === 'PENDING_APPROVAL') {
       const target = redirectTarget
         ? `/activate-account?redirect=${encodeURIComponent(redirectTarget)}`
@@ -47,20 +47,20 @@ export function AuthPage() {
       if (mode === 'login') {
         const loggedUser = await login(phone, password);
         if (loggedUser.status === 'PENDING_APPROVAL' && loggedUser.role !== 'ADMIN') {
-          toast.info('يرجى تفعيل حسابك عبر تيليجرام أو واتساب لإتمام طلباتك');
+          toast.info('يرجى تفعيل حسابك عبر تيليجرام أو واتساب');
           const target = redirectTarget
             ? `/activate-account?redirect=${encodeURIComponent(redirectTarget)}`
             : '/activate-account';
           navigate(target, { replace: true });
           return;
         }
-        toast.success(`مرحباً بعودتك ${loggedUser.name}`);
-        navigate(loggedUser.role === 'ADMIN' ? redirectTarget ?? '/admin' : redirectTarget ?? '/account/orders', {
+        toast.success(`مرحباً ${loggedUser.name}`);
+        navigate(redirectTarget ?? '/account/orders', {
           replace: true,
         });
       } else {
         await register(name, phone, password);
-        toast.success('تم إنشاء حسابك! الخطوة الأخيرة: فعّل حسابك عبر تيليجرام أو واتساب');
+        toast.success('تم إنشاء الحساب');
         const target = redirectTarget
           ? `/activate-account?redirect=${encodeURIComponent(redirectTarget)}`
           : '/activate-account';
@@ -76,13 +76,8 @@ export function AuthPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-14">
       <div className="surface-plinth rounded-[2rem] p-7 sm:p-8 space-y-6">
-        <div className="flex flex-col items-center text-center space-y-3">
+        <div className="flex flex-col items-center text-center">
           <BrandLogo />
-          <p className="text-sm text-ink-soft">
-            {mode === 'login'
-              ? 'سجّل الدخول برقم هاتفك لإتمام وطلب ومتابعة طلباتك'
-              : 'أنشئ حساباً جديداً ثم فعّله خلال لحظات عبر تيليجرام أو واتساب'}
-          </p>
         </div>
 
         <div className="grid grid-cols-2 rounded-2xl bg-sand-light p-1 border border-olive/15">

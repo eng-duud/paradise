@@ -506,7 +506,7 @@ export function AdminSettingsPage() {
                   dir="ltr"
                   value={form.contactWhatsappDisplay}
                   onChange={(e) => setForm({ ...form, contactWhatsappDisplay: e.target.value })}
-                  placeholder="+967770000000"
+                  placeholder="+967..."
                   className="input-paradise text-right tabular-nums"
                 />
                 <p className="text-[11px] text-ink-soft">

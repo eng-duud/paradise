@@ -15,15 +15,16 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
+import { adminPath } from '../../lib/adminPath';
 
 const NAV_ITEMS = [
-  { to: '/admin', label: 'نظرة عامة', icon: LayoutDashboard, end: true },
-  { to: '/admin/orders', label: 'الطلبات والإيصالات', icon: ShoppingCart },
-  { to: '/admin/customers', label: 'العملاء', icon: Users },
-  { to: '/admin/products', label: 'المنتجات والمخزون', icon: Package },
-  { to: '/admin/categories', label: 'الأقسام', icon: FolderTree },
-  { to: '/admin/banners', label: 'البانرات والعروض', icon: ImageIcon },
-  { to: '/admin/settings', label: 'تهيئة الموقع والإعدادات', icon: Settings },
+  { to: adminPath(), label: 'نظرة عامة', icon: LayoutDashboard, end: true },
+  { to: adminPath('orders'), label: 'الطلبات والإيصالات', icon: ShoppingCart },
+  { to: adminPath('customers'), label: 'العملاء', icon: Users },
+  { to: adminPath('products'), label: 'المنتجات والمخزون', icon: Package },
+  { to: adminPath('categories'), label: 'الأقسام', icon: FolderTree },
+  { to: adminPath('banners'), label: 'البانرات والعروض', icon: ImageIcon },
+  { to: adminPath('settings'), label: 'الإعدادات', icon: Settings },
 ];
 
 export function AdminLayout() {
@@ -46,11 +47,10 @@ export function AdminLayout() {
       <div className="flex min-h-screen items-center justify-center p-4">
         <div className="surface-plinth max-w-md w-full rounded-[2rem] p-8 text-center space-y-4">
           <BrandLogo />
-          <h1 className="text-xl font-bold text-olive-deep">منطقة خاصة بالإدارة</h1>
-          <p className="text-sm text-ink-soft">يرجى تسجيل الدخول بحساب مدير المتجر للوصول إلى لوحة التحكم.</p>
+          <h1 className="text-xl font-bold text-olive-deep">دخول الإدارة</h1>
           <div className="flex justify-center gap-3 pt-2">
-            <Link to="/auth" className="rounded-xl px-5 py-2.5 text-sm btn-sun">تسجيل الدخول</Link>
-            <Link to="/" className="rounded-xl px-5 py-2.5 text-sm btn-outline-olive">العودة للمتجر</Link>
+            <Link to={`/auth?redirect=${encodeURIComponent(adminPath())}`} className="rounded-xl px-5 py-2.5 text-sm btn-sun">تسجيل الدخول</Link>
+            <Link to="/" className="rounded-xl px-5 py-2.5 text-sm btn-outline-olive">المتجر</Link>
           </div>
         </div>
       </div>
@@ -68,7 +68,7 @@ export function AdminLayout() {
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-6">
         <div className="flex items-center justify-between px-1 pt-1">
-          <Link to="/admin" onClick={() => setSidebarOpen(false)}>
+          <Link to={adminPath()} onClick={() => setSidebarOpen(false)}>
             <BrandLogo inverted />
           </Link>
           <button

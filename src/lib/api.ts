@@ -21,7 +21,7 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/
 export function apiUrl(path: string): string {
   if (!path) return path;
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
-  // Only prefix VITE_API_URL for backend /api routes so frontend assets like /seed/*.jpg stay on the frontend origin.
+  // Only prefix VITE_API_URL for backend /api routes so frontend public assets stay on the frontend origin.
   if (path === '/api' || path.startsWith('/api/')) {
     return `${API_BASE}${path}`;
   }

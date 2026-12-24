@@ -34,6 +34,7 @@ import {
   type DashboardTopProductDTO,
 } from '../../lib/api';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { adminPath } from '../../lib/adminPath';
 import { OrderStatusBadge } from '../../components/common/OrderStatusBadge';
 
 type SalesWindow = 7 | 30;
@@ -395,7 +396,7 @@ function OrdersByStatusCard({
     <section className="lg:col-span-4 surface-glass rounded-[1.75rem] p-5 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-olive-deep">الطلبات حسب الحالة</h2>
-        <Link to="/admin/orders" className="text-xs font-bold text-olive hover:underline">
+        <Link to={adminPath('orders')} className="text-xs font-bold text-olive hover:underline">
           عرض الكل
         </Link>
       </div>
@@ -406,7 +407,7 @@ function OrdersByStatusCard({
           return (
             <Link
               key={status}
-              to={`/admin/orders?status=${status}`}
+              to={adminPath(`orders?status=${status}`)}
               className="group block rounded-xl p-2 -mx-2 hover:bg-sand-white/75 transition-colors"
             >
               <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
@@ -460,7 +461,7 @@ function RevenueByCategoryCard({
           </span>
           <h2 className="text-lg font-bold text-olive-deep">الإيرادات حسب القسم</h2>
         </div>
-        <Link to="/admin/categories" className="text-xs font-bold text-olive hover:underline">
+        <Link to={adminPath('categories')} className="text-xs font-bold text-olive hover:underline">
           إدارة الأقسام
         </Link>
       </div>
@@ -521,7 +522,7 @@ function TopProductsCard({
           </span>
           <h2 className="text-lg font-bold text-olive-deep">المنتجات الأكثر مبيعاً</h2>
         </div>
-        <Link to="/admin/products" className="text-xs font-bold text-olive hover:underline">
+        <Link to={adminPath('products')} className="text-xs font-bold text-olive hover:underline">
           إدارة المنتجات
         </Link>
       </div>
@@ -573,7 +574,7 @@ function TopProductsCard({
               <li key={prod.productId ?? `${prod.nameAr}-${idx}`}>
                 {prod.productId ? (
                   <Link
-                    to={`/admin/products/${prod.productId}`}
+                    to={adminPath(`products/${prod.productId}`)}
                     className="flex items-center gap-3 rounded-xl border border-olive/10 bg-sand-white/80 p-2.5 hover:border-olive transition-colors"
                   >
                     {content}
@@ -679,10 +680,7 @@ export function AdminDashboardPage() {
       {/* Header + Window Switcher + Storage Badge */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">لوحة تحكم {settings.storeNameAr}</h1>
-          <p className="text-sm text-ink-soft mt-1">
-            ملخص الأداء، مؤشرات المبيعات، الطلبات بانتظار المراجعة، وجاهزية تهيئة الموقع.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">{settings.storeNameAr}</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -725,21 +723,21 @@ export function AdminDashboardPage() {
         className="surface-glass rounded-2xl p-3 flex flex-wrap items-center gap-2.5"
       >
         <Link
-          to="/admin/products/new"
+          to={adminPath('products/new')}
           className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs btn-sun"
         >
           <Plus className="h-4 w-4" />
           إضافة منتج
         </Link>
         <Link
-          to="/admin/categories"
+          to={adminPath('categories')}
           className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs btn-olive"
         >
           <Plus className="h-4 w-4" />
           إضافة قسم
         </Link>
         <Link
-          to="/admin/banners"
+          to={adminPath('banners')}
           className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs btn-outline-olive"
         >
           <Plus className="h-4 w-4" />
@@ -759,7 +757,7 @@ export function AdminDashboardPage() {
           تصدير الطلبات CSV
         </button>
         <Link
-          to="/admin/settings"
+          to={adminPath('settings')}
           className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs btn-outline-olive sm:mr-auto"
         >
           <Settings className="h-4 w-4 text-olive" />
@@ -770,7 +768,7 @@ export function AdminDashboardPage() {
       {/* Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Link
-          to="/admin/orders?status=PENDING_PAYMENT_REVIEW"
+          to={adminPath('orders?status=PENDING_PAYMENT_REVIEW')}
           className="surface-glass rounded-2xl p-5 hover:border-sun transition-colors"
         >
           <div className="flex items-center justify-between">
@@ -841,8 +839,8 @@ export function AdminDashboardPage() {
         <Link
           to={
             (stats.pendingUsersCount ?? 0) > 0
-              ? '/admin/customers?segment=PENDING'
-              : '/admin/customers'
+              ? adminPath('customers?segment=PENDING')
+              : adminPath('customers')
           }
           className={`surface-glass rounded-2xl p-5 transition-colors ${
             (stats.pendingUsersCount ?? 0) > 0 ? 'border-amber-400 hover:border-amber-500' : 'hover:border-olive'
@@ -885,7 +883,7 @@ export function AdminDashboardPage() {
         </div>
 
         <Link
-          to="/admin/orders?status=CANCELLED"
+          to={adminPath('orders?status=CANCELLED')}
           className="surface-glass rounded-2xl p-5 hover:border-rose-400 transition-colors"
         >
           <div className="flex items-center justify-between">
@@ -937,7 +935,7 @@ export function AdminDashboardPage() {
               مكتمل {setupProgress.completed} من {setupProgress.total} عناصر أساسية ({setupPercent}%)
             </p>
           </div>
-          <Link to="/admin/settings" className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs btn-sun">
+          <Link to={adminPath('settings')} className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs btn-sun">
             فتح واجهة تهيئة الموقع
             <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
@@ -954,7 +952,7 @@ export function AdminDashboardPage() {
           {setupChecklist.map((item) => (
             <Link
               key={item.key}
-              to={item.href}
+              to={adminPath(item.href)}
               className="flex items-start gap-3 rounded-xl bg-sand-white/85 border border-olive/15 p-3.5 hover:border-olive"
             >
               {item.done ? (
@@ -976,7 +974,7 @@ export function AdminDashboardPage() {
         <section className="lg:col-span-8 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-olive-deep">أحدث الطلبات</h2>
-            <Link to="/admin/orders" className="text-xs font-bold text-olive hover:underline">عرض الكل</Link>
+            <Link to={adminPath('orders')} className="text-xs font-bold text-olive hover:underline">عرض الكل</Link>
           </div>
 
           {recentOrders.length === 0 ? (
@@ -996,7 +994,7 @@ export function AdminDashboardPage() {
                   {recentOrders.map((o) => (
                     <tr key={o.id} className="hover:bg-sand-white/60">
                       <td className="py-3 pl-3">
-                        <Link to={`/admin/orders/${o.id}`} className="font-latin font-bold text-olive-deep hover:underline">
+                        <Link to={adminPath(`orders/${o.id}`)} className="font-latin font-bold text-olive-deep hover:underline">
                           {o.orderNumber}
                         </Link>
                       </td>
@@ -1022,7 +1020,7 @@ export function AdminDashboardPage() {
         <section className="lg:col-span-4 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-olive-deep">مخزون منخفض</h2>
-            <Link to="/admin/products" className="text-xs font-bold text-olive hover:underline">إدارة</Link>
+            <Link to={adminPath('products')} className="text-xs font-bold text-olive hover:underline">إدارة</Link>
           </div>
 
           {lowStockProducts.length === 0 ? (
@@ -1032,7 +1030,7 @@ export function AdminDashboardPage() {
               {lowStockProducts.map((p) => (
                 <li key={p.id}>
                   <Link
-                    to={`/admin/products/${p.id}`}
+                    to={adminPath(`products/${p.id}`)}
                     className="flex items-center justify-between gap-2 rounded-xl bg-sand-white/80 p-3 border border-amber-300/60 hover:border-olive"
                   >
                     <span className="text-sm font-bold text-olive-deep truncate">{p.nameAr}</span>

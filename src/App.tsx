@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { SiteConfigProvider } from './context/SiteConfigContext';
@@ -14,6 +14,7 @@ import { TrackOrderPage } from './pages/store/TrackOrderPage';
 import { AuthPage } from './pages/store/AuthPage';
 import { ActivateAccountPage } from './pages/store/ActivateAccountPage';
 import { AccountOrdersPage } from './pages/store/AccountOrdersPage';
+import { ADMIN_BASE_PATH } from './lib/adminPath';
 
 // Lazy-loaded Admin bundle so shoppers never download admin code
 const AdminLayout = lazy(() =>
@@ -60,7 +61,21 @@ function AdminFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-sand-soft">
       <div className="surface-glass rounded-2xl px-8 py-6 text-sm font-bold text-olive-deep">
-        جاري تحميل لوحة الإدارة...
+        جاري التحميل...
+      </div>
+    </div>
+  );
+}
+
+function NotFoundPage() {
+  return (
+    <div className="flex min-h-[65vh] items-center justify-center px-4">
+      <div className="surface-plinth max-w-sm w-full rounded-[2rem] p-8 text-center space-y-4">
+        <div className="font-latin text-5xl font-extrabold text-olive-deep tabular-nums">404</div>
+        <h1 className="text-lg font-bold text-olive-deep">الصفحة غير موجودة</h1>
+        <Link to="/" className="inline-flex rounded-xl px-6 py-2.5 text-sm btn-sun">
+          الرئيسية
+        </Link>
       </div>
     </div>
   );
@@ -84,29 +99,30 @@ export default function App() {
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/activate-account" element={<ActivateAccountPage />} />
                 <Route path="/account/orders" element={<AccountOrdersPage />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Route>
 
-              {/* Lazy-loaded Admin Dashboard */}
-              <Route
-                path="/admin"
-                element={
-                  <Suspense fallback={<AdminFallback />}>
-                    <AdminLayout />
-                  </Suspense>
-                }
-              >
-                <Route index element={<AdminDashboardPage />} />
-                <Route path="orders" element={<AdminOrdersPage />} />
-                <Route path="orders/:id" element={<AdminOrderDetailPage />} />
-                <Route path="customers" element={<AdminCustomersPage />} />
-                <Route path="products" element={<AdminProductsPage />} />
-                <Route path="products/:id" element={<AdminProductFormPage />} />
-                <Route path="categories" element={<AdminCategoriesPage />} />
-                <Route path="banners" element={<AdminBannersPage />} />
-                <Route path="settings" element={<AdminSettingsPage />} />
-              </Route>
-
-              <Route path="*" element={<Navigate to="/" replace />} />
+              {/* Secret Admin Dashboard — mounted strictly at VITE_ADMIN_PATH */}
+              {ADMIN_BASE_PATH && (
+                <Route
+                  path={ADMIN_BASE_PATH}
+                  element={
+                    <Suspense fallback={<AdminFallback />}>
+                      <AdminLayout />
+                    </Suspense>
+                  }
+                >
+                  <Route index element={<AdminDashboardPage />} />
+                  <Route path="orders" element={<AdminOrdersPage />} />
+                  <Route path="orders/:id" element={<AdminOrderDetailPage />} />
+                  <Route path="customers" element={<AdminCustomersPage />} />
+                  <Route path="products" element={<AdminProductsPage />} />
+                  <Route path="products/:id" element={<AdminProductFormPage />} />
+                  <Route path="categories" element={<AdminCategoriesPage />} />
+                  <Route path="banners" element={<AdminBannersPage />} />
+                  <Route path="settings" element={<AdminSettingsPage />} />
+                </Route>
+              )}
             </Routes>
           </BrowserRouter>
           <Toaster

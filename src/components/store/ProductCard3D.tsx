@@ -101,7 +101,10 @@ export function ProductCard3D({ product }: ProductCard3DProps) {
           )}
 
           {/* Corner badges */}
-          <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-20 flex flex-col gap-1 sm:gap-1.5 items-start">
+          <div
+            className="absolute top-2 right-2 sm:top-3 sm:right-3 z-20 flex flex-col gap-1 sm:gap-1.5 items-start"
+            style={{ transform: tilt.active ? 'translateZ(18px)' : 'translateZ(0px)', transition: 'transform 220ms ease-out' }}
+          >
             {hasDiscount && (
               <span
                 dir="ltr"
@@ -147,11 +150,6 @@ export function ProductCard3D({ product }: ProductCard3DProps) {
           <h3 className="text-xs sm:text-base font-bold text-olive-deep leading-snug line-clamp-2 group-hover:text-olive">
             {product.nameAr}
           </h3>
-          {product.shortDescriptionAr && (
-            <p className="hidden sm:block mt-1.5 text-xs text-ink-soft line-clamp-2 leading-relaxed">
-              {product.shortDescriptionAr}
-            </p>
-          )}
 
           <div className="mt-auto pt-2.5 sm:pt-4 flex items-end justify-between gap-1.5 sm:gap-2">
             <div className="min-w-0">

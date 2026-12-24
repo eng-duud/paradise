@@ -109,8 +109,7 @@ export function TrackOrderPage() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-olive text-sun">
             <Lock className="h-7 w-7" />
           </div>
-          <h1 className="text-2xl font-bold text-olive-deep">سجّل الدخول لتتبع طلباتك</h1>
-          <p className="text-sm text-ink-soft">تظهر الطلبات لأصحاب الحسابات المفعّلة فقط لحماية خصوصية بياناتك.</p>
+          <h1 className="text-2xl font-bold text-olive-deep">تتبع الطلب</h1>
           <Link to="/auth?redirect=/track-order" className="inline-flex rounded-xl px-6 py-3 text-sm btn-sun">
             تسجيل الدخول
           </Link>
@@ -124,8 +123,7 @@ export function TrackOrderPage() {
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <div className="surface-plinth rounded-[2rem] p-8 space-y-4">
           <AlertTriangle className="mx-auto h-10 w-10 text-amber-700" />
-          <h1 className="text-2xl font-bold text-olive-deep">حسابك بانتظار التفعيل</h1>
-          <p className="text-sm text-ink-soft">فعّل حسابك أولاً عبر بوت تيليجرام أو واتساب المتجر.</p>
+          <h1 className="text-2xl font-bold text-olive-deep">بانتظار التفعيل</h1>
           <Link to="/activate-account?redirect=/track-order" className="inline-flex rounded-xl px-6 py-3 text-sm btn-sun">
             تفعيل الحساب
           </Link>
@@ -143,10 +141,7 @@ export function TrackOrderPage() {
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-olive text-sun shadow-sm">
             <PackageSearch className="h-6 w-6" />
           </span>
-          <div>
-            <h1 className="text-2xl font-bold text-olive-deep">تتبع الطلب</h1>
-            <p className="text-sm text-ink-soft">أدخل رقم الطلب لمتابعة حالة التحويل والشحن ضمن حسابك.</p>
-          </div>
+          <h1 className="text-2xl font-bold text-olive-deep">تتبع الطلب</h1>
         </div>
 
         <form onSubmit={handleSubmitLookup} className="grid grid-cols-1 sm:grid-cols-12 gap-3">

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Edit3, Trash2, UploadCloud, FolderOpen, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError, apiFetch, apiUrl, type CategoryDTO } from '../../lib/api';
+import { adminPath } from '../../lib/adminPath';
 
 interface CategoryDraft {
   id?: string;
@@ -128,10 +129,7 @@ export function AdminCategoriesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">الأقسام والتصنيفات</h1>
-          <p className="text-sm text-ink-soft mt-1">
-            نظّم منتجات متجر بارادايس ضمن أقسام واضحة بصور جذابة.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">الأقسام</h1>
         </div>
         <button
           type="button"
@@ -348,7 +346,7 @@ export function AdminCategoriesPage() {
                     </span>
                   </div>
                   <Link
-                    to={`/admin/products?category=${encodeURIComponent(cat.slug)}`}
+                    to={adminPath(`products?category=${encodeURIComponent(cat.slug)}`)}
                     title={`عرض منتجات قسم ${cat.nameAr}`}
                     className="shrink-0 rounded-full bg-olive/12 hover:bg-sun/70 px-2.5 py-0.5 text-[11px] font-bold text-olive-deep tabular-nums"
                   >

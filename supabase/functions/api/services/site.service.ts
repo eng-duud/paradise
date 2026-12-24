@@ -43,66 +43,50 @@ export async function computeSetupChecklist(settings: Row): Promise<SetupCheckli
       key: 'identity',
       labelAr: 'تهيئة الهوية والشعار والوصف',
       done: hasIdentity && Boolean(settings.logoUrl),
-      href: '/admin/settings?tab=identity',
-      hintAr: settings.logoUrl
-        ? 'تم ضبط الاسم والشعار والوصف.'
-        : 'أضف شعار المتجر (Logo) ووصف SEO من تبويب الهوية.',
+      href: 'settings?tab=identity',
+      hintAr: '',
     },
     {
       key: 'contact',
-      labelAr: 'إضافة بيانات التواصل والعنوان',
+      labelAr: 'بيانات التواصل',
       done: hasContact,
-      href: '/admin/settings?tab=identity',
-      hintAr: hasContact
-        ? 'بيانات التواصل مهيأة وتظهر في الفوتر.'
-        : 'أدخل رقم الهاتف أو البريد أو العنوان ليظهر للعملاء.',
+      href: 'settings?tab=identity',
+      hintAr: '',
     },
     {
       key: 'currency',
-      labelAr: 'ضبط سعر الصرف (يمني ← سعودي)',
+      labelAr: 'سعر الصرف',
       done: exchangeRate > 0,
-      href: '/admin/settings?tab=currency',
-      hintAr: `السعر الحالي: 1 ر.س = ${exchangeRate} ر.ي`,
+      href: 'settings?tab=currency',
+      hintAr: `1 ر.س = ${exchangeRate} ر.ي`,
     },
     {
       key: 'shipping',
-      labelAr: 'إضافة مناطق ورسوم الشحن',
+      labelAr: 'مناطق الشحن',
       done: activeZonesCount > 0,
-      href: '/admin/settings?tab=shipping',
-      hintAr:
-        activeZonesCount > 0
-          ? `${activeZonesCount} مناطق شحن نشطة.`
-          : 'أضف مدينة أو منطقة شحن واحدة على الأقل لتفعيل الطلبات.',
+      href: 'settings?tab=shipping',
+      hintAr: activeZonesCount > 0 ? `${activeZonesCount}` : '0',
     },
     {
       key: 'payments',
-      labelAr: 'إضافة حسابات الدفع والمحافظ',
+      labelAr: 'حسابات الدفع',
       done: activePaymentsCount > 0,
-      href: '/admin/settings?tab=payments',
-      hintAr:
-        activePaymentsCount > 0
-          ? `${activePaymentsCount} حسابات دفع نشطة.`
-          : 'أضف حساباً بنكياً أو محفظة لاستلام التحويلات.',
+      href: 'settings?tab=payments',
+      hintAr: activePaymentsCount > 0 ? `${activePaymentsCount}` : '0',
     },
     {
       key: 'banners',
-      labelAr: 'إضافة بانر ترويجي رئيسي',
+      labelAr: 'البانرات',
       done: activeBannersCount > 0,
-      href: '/admin/banners',
-      hintAr:
-        activeBannersCount > 0
-          ? `${activeBannersCount} بانرات نشطة.`
-          : 'أضف بانراً لإبراز العروض في الصفحة الرئيسية.',
+      href: 'banners',
+      hintAr: activeBannersCount > 0 ? `${activeBannersCount}` : '0',
     },
     {
       key: 'products',
-      labelAr: 'إضافة منتجات نشطة للمتجر',
+      labelAr: 'المنتجات',
       done: activeProductsCount > 0,
-      href: '/admin/products',
-      hintAr:
-        activeProductsCount > 0
-          ? `${activeProductsCount} منتجات متوفرة في المتجر.`
-          : 'أضف منتجك الأول للبدء بالبيع.',
+      href: 'products',
+      hintAr: activeProductsCount > 0 ? `${activeProductsCount}` : '0',
     },
   ];
 }

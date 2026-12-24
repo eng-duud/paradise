@@ -104,10 +104,10 @@ export function CatalogPage() {
       <div className="surface-glass rounded-[1.5rem] sm:rounded-[1.75rem] p-4 sm:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">جميع المنتجات</h1>
-            <p className="text-sm text-ink-soft mt-1 tabular-nums">
-              {pagination ? `${pagination.total} منتج متاح للتصفح` : 'تصفح تشكيلة بارادايس'}
-            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">المنتجات</h1>
+            {pagination && (
+              <p className="text-sm text-ink-soft mt-1 tabular-nums">{pagination.total} منتج</p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">

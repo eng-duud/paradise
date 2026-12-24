@@ -100,44 +100,53 @@ export function HomePage() {
                 </div>
               )}
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.4rem] font-bold leading-[1.18] tracking-tight text-olive-deep">
-                {settings.heroTitleAr || `أهلاً بك في ${settings.storeNameAr}`}
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-extrabold leading-[1.15] tracking-tight text-olive-deep">
+                {settings.heroTitleAr || settings.storeNameAr}
               </h1>
 
-              <p className="max-w-xl text-base sm:text-lg leading-relaxed text-ink-soft">
-                {settings.heroSubtitleAr || settings.taglineAr}
-              </p>
+              {(settings.heroSubtitleAr || settings.taglineAr) && (
+                <p className="max-w-lg text-base sm:text-lg leading-relaxed text-ink-soft">
+                  {settings.heroSubtitleAr || settings.taglineAr}
+                </p>
+              )}
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <SmartCtaLink
                   href={settings.heroCtaLink}
                   className="inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-base btn-sun"
                 >
-                  {settings.heroCtaTextAr || 'تصفح المنتجات'}
+                  {settings.heroCtaTextAr || 'تسوق الآن'}
                   <ArrowLeft className="h-5 w-5" />
                 </SmartCtaLink>
                 <Link
                   to="/track-order"
                   className="inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-base btn-outline-olive"
                 >
-                  تتبع طلبك
+                  تتبع الطلب
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-4 text-xs sm:text-sm font-semibold text-olive">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 text-xs font-semibold text-olive">
+                {settings.freeShippingThresholdYer ? (
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <Truck className="h-4 w-4 text-olive-deep" />
+                    شحن مجاني فوق {fmtYer(settings.freeShippingThresholdYer)}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Truck className="h-4 w-4 text-olive-deep" />
+                    شحن سريع
+                  </span>
+                )}
+                {settings.showSarEquivalent && (
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <RefreshCw className="h-4 w-4 text-olive-deep" />
+                    1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar} {settings.primaryCurrencyLabel}
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-olive-deep" />
-                  تحويل موثق ومراجعة سريعة
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Truck className="h-4 w-4 text-olive-deep" />
-                  {settings.freeShippingThresholdYer
-                    ? `شحن مجاني فوق ${fmtYer(settings.freeShippingThresholdYer)}`
-                    : 'توصيل لجميع المدن'}
-                </span>
-                <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <RefreshCw className="h-4 w-4 text-olive-deep" />
-                  1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar} {settings.primaryCurrencyLabel}
+                  دفع موثّق
                 </span>
               </div>
             </motion.div>
@@ -147,7 +156,7 @@ export function HomePage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-              className="lg:col-span-6 h-[340px] sm:h-[420px] lg:h-[470px]"
+              className="lg:col-span-6 h-[360px] sm:h-[440px] lg:h-[490px]"
             >
               <Suspense fallback={<Hero3DFallback />}>
                 <Hero3DScene />
@@ -160,13 +169,10 @@ export function HomePage() {
       {/* ==================== CATEGORIES ==================== */}
       {categories.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex items-end justify-between gap-4 mb-8">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-olive-deep">تسوق حسب القسم</h2>
-              <p className="mt-1 text-sm text-ink-soft">أقسام منتقاة تجمع كل احتياجاتك اليومية في مكان واحد.</p>
-            </div>
+          <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-olive-deep">الأقسام</h2>
             <Link to="/products" className="text-sm font-bold text-olive hover:text-olive-deep inline-flex items-center gap-1">
-              كل الأقسام
+              الكل
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </div>
@@ -240,12 +246,7 @@ export function HomePage() {
       {/* ==================== FEATURED PRODUCTS ==================== */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6 sm:mb-8">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-olive-deep">اختيارات {settings.storeNameAr} المميزة</h2>
-            <p className="mt-1 text-sm text-ink-soft">
-              أسعار واضحة بالريال اليمني مع تحويل فوري للسعودي حسب سعر الصرف الحالي.
-            </p>
-          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-olive-deep">المنتجات المميزة</h2>
           <div className="flex items-center gap-3">
             <div
               role="group"

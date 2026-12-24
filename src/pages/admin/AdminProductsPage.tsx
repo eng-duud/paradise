@@ -25,6 +25,7 @@ import {
   type ProductDTO,
 } from '../../lib/api';
 import { useSiteConfig } from '../../context/SiteConfigContext';
+import { adminPath } from '../../lib/adminPath';
 
 type StockFilter = 'ALL' | 'IN_STOCK' | 'LOW' | 'OUT';
 type StatusFilter = 'ALL' | 'ACTIVE' | 'HIDDEN';
@@ -293,12 +294,9 @@ export function AdminProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">المنتجات والمخزون</h1>
-          <p className="text-sm text-ink-soft mt-1">
-            أدِر المنتجات، فعّل أو أخفِ الظهور، وعدّل المخزون مباشرةً بأسعار يمنية وتحويل تلقائي للسعودي.
-          </p>
         </div>
         <Link
-          to="/admin/products/new"
+          to={adminPath('products/new')}
           className="inline-flex items-center gap-1.5 rounded-xl px-5 py-3 text-sm btn-sun"
         >
           <Plus className="h-4 w-4" />
@@ -718,7 +716,7 @@ export function AdminProductsPage() {
                             <Copy className="h-3.5 w-3.5" />
                           </button>
                           <Link
-                            to={`/admin/products/${p.id}`}
+                            to={adminPath(`products/${p.id}`)}
                             title="تعديل"
                             aria-label="تعديل"
                             className="shrink-0 rounded-lg p-1.5 bg-sand-white border border-olive/15 hover:bg-sun text-olive-deep"

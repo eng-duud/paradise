@@ -7,7 +7,6 @@ import {
   Menu,
   X,
   PackageSearch,
-  ShieldCheck,
   MapPin,
   Phone,
   Mail,
@@ -36,7 +35,7 @@ function buildWaDigits(raw: string): string {
 
 export function StoreLayout() {
   const { settings } = useSiteConfig();
-  const { user, isAdmin, isPendingApproval } = useAuth();
+  const { user, isPendingApproval } = useAuth();
   const openDrawer = useCartStore((s) => s.openDrawer);
   const totalCount = useCartStore((s) => s.items.reduce((sum, i) => sum + i.quantity, 0));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -70,11 +69,9 @@ export function StoreLayout() {
   };
 
   const accountHref = user
-    ? isAdmin
-      ? '/admin'
-      : isPendingApproval
-        ? '/activate-account'
-        : '/account/orders'
+    ? isPendingApproval
+      ? '/activate-account'
+      : '/account/orders'
     : '/auth';
 
   const whatsappDigits = settings.contactWhatsappDisplay
@@ -136,11 +133,6 @@ export function StoreLayout() {
             <NavLink to="/track-order" className={navLinkClass}>
               تتبع الطلب
             </NavLink>
-            {isAdmin && (
-              <NavLink to="/admin" className={navLinkClass}>
-                لوحة الإدارة
-              </NavLink>
-            )}
           </nav>
 
           <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-xs items-center relative">
@@ -179,7 +171,7 @@ export function StoreLayout() {
                   : 'تسجيل الدخول'
               }
             >
-              {isAdmin ? <ShieldCheck className="h-4 w-4 text-olive" /> : <User className="h-4 w-4 text-olive" />}
+              <User className="h-4 w-4 text-olive" />
               <span className="hidden sm:inline">
                 {user ? (isPendingApproval ? 'تفعيل الحساب' : user.name.split(' ')[0]) : 'حسابي'}
               </span>
@@ -226,13 +218,8 @@ export function StoreLayout() {
                 تتبع الطلب
               </NavLink>
               <NavLink to="/cart" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
-                سلة التسوق
+                السلة
               </NavLink>
-              {isAdmin && (
-                <NavLink to="/admin" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
-                  لوحة الإدارة
-                </NavLink>
-              )}
             </div>
           </div>
         )}
@@ -248,9 +235,11 @@ export function StoreLayout() {
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-4">
               <BrandLogo inverted />
-              <p className="text-sm leading-relaxed text-sand-light/85">
-                {settings.footerAboutAr || settings.descriptionAr}
-              </p>
+              {(settings.footerAboutAr || settings.descriptionAr) && (
+                <p className="text-sm leading-relaxed text-sand-light/85">
+                  {settings.footerAboutAr || settings.descriptionAr}
+                </p>
+              )}
               {socialEntries.length > 0 && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   {socialEntries.map(([key, url]) => (
@@ -276,75 +265,81 @@ export function StoreLayout() {
                 <li>
                   <Link to="/track-order" className="inline-flex items-center gap-1.5 hover:text-sun">
                     <PackageSearch className="h-4 w-4" />
-                    تتبع طلبك وإعادة رفع الإيصال
+                    تتبع الطلب
                   </Link>
                 </li>
-                <li><Link to={accountHref} className="hover:text-sun">{user ? (isPendingApproval ? 'تفعيل حسابي' : 'حسابي / طلباتي') : 'تسجيل الدخول / حساب جديد'}</Link></li>
+                <li><Link to={accountHref} className="hover:text-sun">{user ? (isPendingApproval ? 'تفعيل الحساب' : 'طلباتي') : 'تسجيل الدخول'}</Link></li>
               </ul>
             </div>
 
-            <div>
-              <h3 className="text-sm font-bold text-sun mb-4">التواصل والموقع</h3>
-              <ul className="space-y-2.5 text-sm text-sand-light/85">
-                {settings.contactPhone && (
-                  <li className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-sun shrink-0" />
-                    <span dir="ltr" className="tabular-nums">{settings.contactPhone}</span>
-                  </li>
-                )}
-                {settings.contactWhatsappDisplay && whatsappDigits && (
-                  <li className="flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4 text-sun shrink-0" />
-                    <a
-                      href={`https://wa.me/${whatsappDigits}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      dir="ltr"
-                      className="hover:text-sun tabular-nums"
-                    >
-                      {settings.contactWhatsappDisplay}
-                    </a>
-                  </li>
-                )}
-                {settings.contactEmail && (
-                  <li className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-sun shrink-0" />
-                    <span className="truncate">{settings.contactEmail}</span>
-                  </li>
-                )}
-                {settings.addressAr && (
-                  <li className="flex items-start gap-2">
-                    <MapPin className="h-4 w-4 text-sun shrink-0 mt-0.5" />
-                    <span>{settings.addressAr}</span>
-                  </li>
-                )}
-                {settings.workingHoursAr && (
-                  <li className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-sun shrink-0" />
-                    <span>{settings.workingHoursAr}</span>
-                  </li>
-                )}
-              </ul>
-            </div>
+            {(settings.contactPhone || settings.contactWhatsappDisplay || settings.contactEmail || settings.addressAr || settings.workingHoursAr) && (
+              <div>
+                <h3 className="text-sm font-bold text-sun mb-4">التواصل</h3>
+                <ul className="space-y-2.5 text-sm text-sand-light/85">
+                  {settings.contactPhone && (
+                    <li className="flex items-center gap-2">
+                      <Phone className="h-4 w-4 text-sun shrink-0" />
+                      <span dir="ltr" className="tabular-nums">{settings.contactPhone}</span>
+                    </li>
+                  )}
+                  {settings.contactWhatsappDisplay && whatsappDigits && (
+                    <li className="flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4 text-sun shrink-0" />
+                      <a
+                        href={`https://wa.me/${whatsappDigits}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        dir="ltr"
+                        className="hover:text-sun tabular-nums"
+                      >
+                        {settings.contactWhatsappDisplay}
+                      </a>
+                    </li>
+                  )}
+                  {settings.contactEmail && (
+                    <li className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-sun shrink-0" />
+                      <span className="truncate">{settings.contactEmail}</span>
+                    </li>
+                  )}
+                  {settings.addressAr && (
+                    <li className="flex items-start gap-2">
+                      <MapPin className="h-4 w-4 text-sun shrink-0 mt-0.5" />
+                      <span>{settings.addressAr}</span>
+                    </li>
+                  )}
+                  {settings.workingHoursAr && (
+                    <li className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-sun shrink-0" />
+                      <span>{settings.workingHoursAr}</span>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
 
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold text-sun mb-4">الشحن والاسترجاع</h3>
-              {settings.shippingPolicyAr && (
-                <p className="text-xs leading-relaxed text-sand-light/80">{settings.shippingPolicyAr}</p>
-              )}
-              {settings.returnPolicyAr && (
-                <p className="text-xs leading-relaxed text-sand-light/80 border-t border-white/15 pt-3">
-                  {settings.returnPolicyAr}
-                </p>
-              )}
-            </div>
+            {(settings.shippingPolicyAr || settings.returnPolicyAr) && (
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-sun mb-4">السياسات</h3>
+                {settings.shippingPolicyAr && (
+                  <p className="text-xs leading-relaxed text-sand-light/80">{settings.shippingPolicyAr}</p>
+                )}
+                {settings.returnPolicyAr && (
+                  <p className="text-xs leading-relaxed text-sand-light/80 border-t border-white/15 pt-3">
+                    {settings.returnPolicyAr}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-sand-light/75">
             <p>{settings.copyrightText || `© ${new Date().getFullYear()} ${settings.storeNameAr}`}</p>
-            <p className="tabular-nums">
-              الأسعار بالريال اليمني ({settings.primaryCurrencyLabel}) مع حساب تلقائي بالريال السعودي ({settings.secondaryCurrencyLabel})
-            </p>
+            {settings.showSarEquivalent && (
+              <p className="tabular-nums">
+                1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar} {settings.primaryCurrencyLabel}
+              </p>
+            )}
           </div>
         </div>
       </footer>

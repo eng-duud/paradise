@@ -67,7 +67,7 @@ describe('schemas validation', () => {
   it('rejects compareAtPriceYer <= priceYer in productSchema', () => {
     const base = {
       categoryId: 'cat-1',
-      nameAr: 'منتج تجريبي',
+      nameAr: 'منتج اختبار',
       slug: 'test-product',
       priceYer: 10000,
     };
