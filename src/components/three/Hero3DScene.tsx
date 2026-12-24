@@ -199,7 +199,7 @@ function ParadiseSculpture({ drag }: { drag: React.MutableRefObject<DragState> }
   });
 
   return (
-    <group ref={rootRef} position={[0, -0.22, 0]}>
+    <group ref={rootRef} position={[0, -0.04, 0]} scale={0.82}>
       <FlutedPlinth />
 
       {/* Elevated warm ivory side step */}
@@ -506,7 +506,7 @@ export default function Hero3DScene() {
         <Canvas
           shadows
           dpr={dpr}
-          camera={{ position: [0, 0.42, 5.45], fov: 36 }}
+          camera={{ position: [0, 0.36, 6.2], fov: 35 }}
           gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.06 }}
         >
           <ambientLight intensity={0.55} color="#FFF8EC" />
