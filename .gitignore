@@ -5,13 +5,11 @@ build/
 .env.local
 .env.*.local
 *.log
-server/uploads/
 uploads/
 coverage/
 .DS_Store
 .vscode/
 .idea/
-client/dist/
-server/dist/
-shared/dist/
 *.tsbuildinfo
+.vercel/
+supabase/.temp/

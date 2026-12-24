@@ -5,79 +5,87 @@
 - الثانوي (30%): `#5B5E3C` (زيتوني داكن)
 - الملفت للنظر (10%): `#FFD21F` (ذهبي مشرق)
 
-## التقنيات المستخدمة
-- **الواجهة (`client/`):** React 19 + Vite + TypeScript + Tailwind CSS v4 + Three.js / React Three Fiber + Framer Motion + TanStack Query + Zustand
-- **الخادم (`server/`):** Node.js + Express + TypeScript + Prisma ORM + PostgreSQL + Cloudinary
-- **المشترك (`shared/`):** Zod schemas + تحويل العملات (`YER -> SAR`) + تطبيع أرقام الهواتف + آلة حالات الطلب
+## المعمارية (بدون Monorepo — مشروع واحد بسيط)
+- **الواجهة الأمامية (`Vercel`):** React 19 + Vite + TypeScript + Tailwind CSS v4 + Three.js / React Three Fiber + Framer Motion + TanStack Query + Zustand (`src/` + `public/` + `index.html`).
+- **الباك إند بالكامل (`Supabase`):**
+  - قاعدة البيانات: **PostgreSQL** (`supabase/migrations/0001_init.sql` + `0002_rls.sql` مع تفعيل **RLS** لإغلاق الوصول العام المباشر).
+  - الخادم / API: **Supabase Edge Function** واحدة (`supabase/functions/api/`) مبنية على **Hono** + `postgres.js` (Transactions ذرية للمخزون والطلبات) + `jose` (JWT) + `bcryptjs`.
+- **الصور والإيصالات (`Cloudinary`):** رفع الصور العامة والإيصالات الخاصة الموقّعة (`authenticated`) عبر Cloudinary REST API + Web Crypto.
+- **الأنواع والمخططات المشتركة (`supabase/functions/_shared/`):** مصدر واحد لـ Zod schemas، تحويل العملات (`YER -> SAR`)، تطبيع أرقام الهواتف، وآلة حالات الطلب — مشترك مباشرة بين الواجهة وEdge Function.
 
-## التشغيل المحلي (Development)
-1. انسخ ملف البيئة:
+---
+
+## خطوات النشر (Vercel + Supabase + Cloudinary)
+
+### 1. إعداد Supabase (قاعدة البيانات + الباك إند)
+1. أنشئ مشروعاً جديداً على [Supabase](https://supabase.com) واحفظ:
+   - `PROJECT_REF` (موجود في رابط المشروع: `https://<PROJECT_REF>.supabase.co`).
+   - كلمة مرور قاعدة البيانات (`DB_PASSWORD`).
+2. اربط المشروع وطبّق مخطط الجداول وسياسات الأمان (RLS):
    ```bash
-   cp .env.example .env
-   ln -sf ../.env server/.env
+   npx supabase login
+   npx supabase link --project-ref <YOUR_PROJECT_REF>
+   npx supabase db push
    ```
-2. شغّل قاعدة بيانات PostgreSQL عبر Docker:
+   *(ملاحظة: عدّل `project_id` في `supabase/config.toml` أيضاً إذا أردت.)*
+3. أضف البيانات الأولية وحساب الأدمن (مرة واحدة فقط):
    ```bash
-   npm run db:up
-   ```
-3. ثبّت الحزم، ادفع مخطط Prisma، وأضف البيانات الأولية:
-   ```bash
-   npm install
-   npm run build -w shared
-   npm run db:push
+   DATABASE_URL="postgresql://postgres:<DB_PASSWORD>@db.<YOUR_PROJECT_REF>.supabase.co:5432/postgres?sslmode=require" \
+   ADMIN_SEED_PHONE="+967770000000" \
+   ADMIN_SEED_PASSWORD="StrongPassword123!" \
    npm run db:seed
    ```
-4. شغّل المشروع كاملاً:
+4. اضبط أسرار (Secrets) دالة الـ API في Supabase:
    ```bash
-   npm run dev
+   npx supabase secrets set \
+     NODE_ENV=production \
+     JWT_SECRET="$(openssl rand -hex 32)" \
+     CLIENT_ORIGIN="https://your-store.vercel.app" \
+     COOKIE_SAMESITE=lax \
+     COOKIE_SECURE=true \
+     CLOUDINARY_CLOUD_NAME="your_cloud_name" \
+     CLOUDINARY_API_KEY="your_api_key" \
+     CLOUDINARY_API_SECRET="your_api_secret" \
+     CLOUDINARY_FOLDER="paradise-store" \
+     TELEGRAM_MODE=disabled
    ```
-   - المتجر: `http://localhost:5173`
-   - لوحة الإدارة: `http://localhost:5173/admin`
-   - بيانات دخول الأدمن الافتراضية من `.env`:
-     - رقم الهاتف: `ADMIN_SEED_PHONE` (افتراضياً `+967770000000` أو `770000000`)
-     - كلمة المرور: `ADMIN_SEED_PASSWORD` (افتراضياً `ChangeMe123!` — **غيّرها فوراً في الإنتاج**)
+   *(لتفعيل بوت تيليجرام التلقائي: اضبط `TELEGRAM_MODE=webhook` و`TELEGRAM_BOT_TOKEN` و`TELEGRAM_BOT_USERNAME` و`TELEGRAM_WEBHOOK_SECRET` ثم سجّل الـ Webhook على `https://<YOUR_PROJECT_REF>.supabase.co/functions/v1/api/auth/telegram/webhook`.)*
+5. انشر دالة الـ API (**مع `--no-verify-jwt`** لأن التطبيق يدير المصادقة بنفسه):
+   ```bash
+   npx supabase functions deploy api --no-verify-jwt
+   ```
 
-## نظام تفعيل الحسابات (إلزامي قبل إتمام الطلبات)
-لا يُسمح بإتمام الطلبات أو تتبعها أو إعادة رفع الإيصالات إلا للمستخدمين المسجّلين **والمفعّلين** (`status = ACTIVE`). تُنشأ جميع الحسابات الجديدة بحالة `PENDING_APPROVAL` وتُفعَّل بإحدى طريقتين:
-1. **بوت تيليجرام التلقائي (`TELEGRAM`):** يحصل العميل في صفحة `/activate-account` على شيفرة ربط مؤقتة (`PRD-XXXX-XXXX` صالحة 15 دقيقة)، يرسلها للبوت، ويشارك جهة اتصاله الأصلية (`request_contact: true`)، فيتحقق الخادم من ملكية الجهة ومطابقة الرقم ويرسل كود `OTP` من 6 أرقام لتفعيل الحساب فورياً.
-2. **التوثيق اليدوي عبر واتساب (`WHATSAPP`):** يُولَّد لكل عميل كود فريد (`WA-XXXXXX`) مع زر رسالة واتساب جاهزة إلى رقم `contactWhatsappDisplay` المحدّد في إعدادات المتجر. يطابق الأدمن رقم المرسل والكود في `/admin/customers?segment=PENDING` ويضغط **توثيق واتساب**.
-3. **تحكم إداري مباشر (`ADMIN` / `SUSPENDED`):** إمكانية التفعيل الإداري أو الإيقاف الفوري لأي حساب من لوحة الإدارة.
+### 2. إعداد Vercel (الواجهة الأمامية فقط)
+1. افتح ملف `vercel.json` في جذر المستودع واستبدل `YOUR_PROJECT_REF` بمعرّف مشروعك في Supabase:
+   ```json
+   {
+     "source": "/api/:path*",
+     "destination": "https://<YOUR_PROJECT_REF>.supabase.co/functions/v1/api/:path*"
+   }
+   ```
+2. ارفع المشروع إلى GitHub واستورده في **Vercel**:
+   - **Root Directory:** اتركه فارغاً (الجذر `.`).
+   - **Framework Preset:** `Vite`.
+   - **Output Directory:** `dist`.
+   - **Environment Variables:** اترك `VITE_API_URL` فارغاً (البروكسي في `vercel.json` يجعل `/api/*` على نفس النطاق تماماً لتفادي حجب الكوكيز في Safari/Brave).
+3. بعد النشر تحقق من:
+   - `https://your-store.vercel.app/api/health` ← يجب أن يرجع `{"status":"ok","storageDriver":"cloudinary",...}`.
+   - `https://your-store.vercel.app/api/site` ← يجب أن يرجع إعدادات المتجر من Supabase.
 
-### متغيرات تيليجرام الاختيارية (`.env`)
-- `TELEGRAM_MODE`: `disabled` (افتراضي)، `polling` (مناسب للتطوير المحلي أو VPS)، أو `webhook` (موصى به للإنتاج مع HTTPS).
-- `TELEGRAM_BOT_TOKEN`: توكن البوت من `@BotFather`.
-- `TELEGRAM_BOT_USERNAME`: اسم مستخدم البوت بدون `@`.
-- `TELEGRAM_WEBHOOK_SECRET`: سر التحقق من ترويسة `X-Telegram-Bot-Api-Secret-Token` عند استخدام وضع `webhook`.
-  - مسار الـ Webhook في الخادم: `POST /api/auth/telegram/webhook`.
+> **ملاحظة:** الخطة المجانية في Supabase تُوقف المشروع تلقائياً بعد 7 أيام من عدم النشاط. كما يُحدَّد حجم رفع كل صورة أو إيصال بـ **`3.8 MB`** لضمان استقرار الدالة السحابية، وتُرفع صور المنتج المتعددة تلقائياً صورةً تلو الأخرى.
 
-## النشر في الإنتاج (Vercel + Backend + PostgreSQL + Cloudinary)
-1. **قاعدة البيانات:** أنشئ قاعدة PostgreSQL سحابية (مثل Neon أو Supabase أو Railway) وضع الرابط في `DATABASE_URL`.
-2. **التخزين (`Cloudinary`):** أضف `CLOUDINARY_CLOUD_NAME` و`CLOUDINARY_API_KEY` و`CLOUDINARY_API_SECRET` واضبط `STORAGE_DRIVER=cloudinary` (في الإنتاج يُمنع التخزين المحلي تماماً وتُحفظ إيصالات الدفع كملفات `authenticated` خاصة لا يراها إلا الأدمن).
-3. **الخادم (`server/`):** انشره على Render أو Railway أو VPS:
-   - Build Command: `npm install && npm run build -w shared && npm run build -w server && npm run db:migrate:deploy -w server`
-   - Start Command: `npm run start -w server`
-   - المتغيرات المطلوبة: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_ORIGIN=https://your-store.vercel.app`, `COOKIE_SAMESITE=none`, `COOKIE_SECURE=true`, `STORAGE_DRIVER=cloudinary`, ومفاتيح Cloudinary، ومتغيرات تيليجرام إن كان مفعّلاً.
-   - ملاحظة: استخدم `npm run db:migrate:deploy -w server` بدلاً من `db:push` في الإنتاج لتطبيق الهجرات الموثقة بأمان.
-4. **الواجهة (`client/`) على Vercel:**
-   - اختر **Root Directory** ليكون `client` (أو أنشئ مشروع Vercel يشير لمجلد `client`).
-   - Framework Preset: `Vite`
-   - Build Command: `cd .. && npm install && npm run build -w shared && npm run build -w client`
-   - Output Directory: `dist`
-   - **موصى به بشدة (لتفادي حجب كوكيز الطرف الثالث في Safari/Brave):** أضف قاعدة Rewrite داخل `client/vercel.json` قبل قاعدة SPA لتوجيه `/api/:path*` إلى رابط الخادم الخلفي، مع ترك `VITE_API_URL` فارغاً:
-     ```json
-     {
-       "rewrites": [
-         { "source": "/api/:path*", "destination": "https://your-backend-domain.com/api/:path*" },
-         { "source": "/(.*)", "destination": "/index.html" }
-       ]
-     }
-     ```
-   - البديل (نطاقات مختلفة): اضبط `VITE_API_URL=https://your-backend-domain.com` مع `COOKIE_SAMESITE=none` و`COOKIE_SECURE=true`.
+---
 
-## الاختبارات والتحقق
+## التشغيل والاختبار محلياً
 ```bash
+npm install
 npm run typecheck
 npm run test
 npm run build
+npm run dev
 ```
-
+لتشغيل دالة الباك إند محلياً مع الواجهة:
+```bash
+npx supabase start
+npx supabase functions serve api --no-verify-jwt --env-file .env
+```

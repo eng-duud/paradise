@@ -1,0 +1,16 @@
+-- Lock down all application tables from direct public PostgREST access (anon / authenticated).
+-- All reads and writes go through the `api` Supabase Edge Function using the database owner connection.
+
+ALTER TABLE "User" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "SiteSettings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ShippingZone" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "PaymentAccount" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Banner" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Category" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Product" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ProductImage" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ProductVariant" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Order" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "OrderItem" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "PaymentReceipt" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "OrderStatusHistory" ENABLE ROW LEVEL SECURITY;

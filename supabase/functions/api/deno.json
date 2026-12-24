@@ -1,0 +1,12 @@
+{
+  "imports": {
+    "hono": "npm:hono@^4.7.4",
+    "hono/cookie": "npm:hono@^4.7.4/cookie",
+    "hono/cors": "npm:hono@^4.7.4/cors",
+    "hono/secure-headers": "npm:hono@^4.7.4/secure-headers",
+    "postgres": "npm:postgres@^3.4.5",
+    "zod": "npm:zod@^3.24.2",
+    "jose": "npm:jose@^6.0.8",
+    "bcryptjs": "npm:bcryptjs@^3.0.2"
+  }
+}
