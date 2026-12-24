@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   ShoppingBag,
@@ -44,6 +44,20 @@ export function StoreLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -216,63 +230,6 @@ export function StoreLayout() {
             </button>
           </div>
         </div>
-
-        {/* Animated Mobile Menu */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden border-t border-olive/12 bg-sand-card/98 backdrop-blur-xl lg:hidden"
-            >
-              <div className="px-4 py-4 space-y-4">
-                <form onSubmit={handleSearch} className="relative flex items-center">
-                  <Search className="absolute right-3.5 h-4 w-4 text-olive/70 pointer-events-none" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ابحث عن منتج..."
-                    className="input-paradise pr-10 py-2.5 text-sm"
-                  />
-                </form>
-
-                <nav className="grid grid-cols-1 gap-1.5" aria-label="قائمة الجوال">
-                  <NavLink to="/" end onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
-                    <Home className="h-4 w-4" />
-                    الرئيسية
-                  </NavLink>
-                  <NavLink to="/products" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
-                    <LayoutGrid className="h-4 w-4" />
-                    المنتجات
-                  </NavLink>
-                  <NavLink to="/track-order" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
-                    <PackageSearch className="h-4 w-4" />
-                    تتبع الطلب
-                  </NavLink>
-                  <NavLink to="/cart" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
-                    <ShoppingBag className="h-4 w-4" />
-                    سلة التسوق
-                    {totalCount > 0 && (
-                      <span className="mr-auto rounded-full bg-sun px-2 py-0.5 text-[11px] font-bold text-ink-deep tabular-nums">
-                        {totalCount}
-                      </span>
-                    )}
-                  </NavLink>
-                </nav>
-
-                {settings.showSarEquivalent && (
-                  <div className="rounded-xl bg-sand-white/80 border border-olive/12 px-3.5 py-2 text-xs font-semibold text-olive-deep tabular-nums text-center">
-                    سعر الصرف المعتمد: 1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar}{' '}
-                    {settings.primaryCurrencyLabel}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </header>
 
       <main className="flex-1">
@@ -411,6 +368,155 @@ export function StoreLayout() {
           </div>
         </div>
       </footer>
+
+      {/* Mobile RTL Slide-In Side Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 z-50 bg-olive-deep/45 backdrop-blur-sm lg:hidden"
+            />
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 340, damping: 34 }}
+              className="fixed inset-y-0 right-0 z-50 flex w-[84vw] max-w-xs flex-col bg-sand-card shadow-2xl border-l border-white/70 lg:hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label="القائمة الرئيسية"
+            >
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between border-b border-olive/12 bg-sand-white/75 px-5 py-4">
+                <Link
+                  to="/"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label={settings.storeNameAr}
+                  className="shrink-0"
+                >
+                  <BrandLogo />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-olive/15 bg-sand-white text-olive-deep hover:bg-sand-light cursor-pointer"
+                  aria-label="إغلاق القائمة"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Drawer Body */}
+              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+                <form onSubmit={handleSearch} className="relative flex items-center">
+                  <Search className="absolute right-3.5 h-4 w-4 text-olive/70 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="ابحث عن منتج..."
+                    aria-label="ابحث عن منتج"
+                    className="input-paradise pr-10 py-2.5 text-sm"
+                  />
+                </form>
+
+                <nav className="flex flex-col gap-1.5" aria-label="قائمة الجوال">
+                  {[
+                    { to: '/', label: 'الرئيسية', icon: Home, end: true },
+                    { to: '/products', label: 'المنتجات', icon: LayoutGrid },
+                    { to: '/track-order', label: 'تتبع الطلب', icon: PackageSearch },
+                  ].map(({ to, label, icon: Icon, end }) => (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      end={end}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-bold transition-all ${
+                          isActive
+                            ? 'bg-olive text-sand-white shadow-xs'
+                            : 'text-olive-deep/90 hover:bg-sand-white/85'
+                        }`
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{label}</span>
+                    </NavLink>
+                  ))}
+
+                  <NavLink
+                    to="/cart"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-bold transition-all ${
+                        isActive
+                          ? 'bg-olive text-sand-white shadow-xs'
+                          : 'text-olive-deep/90 hover:bg-sand-white/85'
+                      }`
+                    }
+                  >
+                    <ShoppingBag className="h-4 w-4 shrink-0" />
+                    <span>سلة التسوق</span>
+                    {totalCount > 0 && (
+                      <span className="mr-auto rounded-full bg-sun px-2 py-0.5 text-[11px] font-bold text-ink-deep tabular-nums">
+                        {totalCount}
+                      </span>
+                    )}
+                  </NavLink>
+
+                  <NavLink
+                    to={accountHref}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-bold transition-all ${
+                        isActive
+                          ? 'bg-olive text-sand-white shadow-xs'
+                          : isPendingApproval
+                            ? 'bg-amber-100/90 text-amber-950 border border-amber-300/70'
+                            : 'text-olive-deep/90 hover:bg-sand-white/85'
+                      }`
+                    }
+                  >
+                    <User className="h-4 w-4 shrink-0" />
+                    <span className="truncate">
+                      {user ? (isPendingApproval ? 'تفعيل الحساب' : user.name) : 'حسابي / تسجيل الدخول'}
+                    </span>
+                  </NavLink>
+                </nav>
+              </div>
+
+              {/* Drawer Footer */}
+              {(settings.showSarEquivalent || whatsappDigits) && (
+                <div className="border-t border-olive/12 bg-sand-white/70 p-4 space-y-2.5">
+                  {settings.showSarEquivalent && (
+                    <div className="rounded-xl bg-sand-card border border-olive/12 px-3 py-2 text-xs font-semibold text-olive-deep tabular-nums text-center">
+                      1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar}{' '}
+                      {settings.primaryCurrencyLabel}
+                    </div>
+                  )}
+                  {whatsappDigits && (
+                    <a
+                      href={`https://wa.me/${whatsappDigits}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2.5 text-xs font-bold text-white shadow-xs"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      تواصل عبر واتساب
+                    </a>
+                  )}
+                </div>
+              )}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       <CartDrawer />
     </div>
