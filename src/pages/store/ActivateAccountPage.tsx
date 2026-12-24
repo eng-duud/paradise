@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertTriangle,
-  KeyRound,
   ArrowLeft,
   LogOut,
 } from 'lucide-react';
@@ -35,7 +34,7 @@ function safeRedirect(raw: string | null, fallback: string): string {
 }
 
 export function ActivateAccountPage() {
-  const { user, isLoading, isActiveUser, telegramEnabled, telegramBotUsername, refreshUser, setUser, logout } =
+  const { user, isLoading, isActiveUser, telegramEnabled, telegramBotUsername, refreshUser, logout } =
     useAuth();
   const { settings } = useSiteConfig();
   const cartCount = useCartStore((s) => s.items.reduce((sum, i) => sum + i.quantity, 0));
@@ -49,8 +48,6 @@ export function ActivateAccountPage() {
 
   const [pairing, setPairing] = useState<TelegramPairingCipherDTO | null>(null);
   const [loadingCipher, setLoadingCipher] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [verifying, setVerifying] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [waCode, setWaCode] = useState<string>(user?.whatsappVerificationCode ?? '');
@@ -108,12 +105,12 @@ export function ActivateAccountPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, isActiveUser]);
 
-  // Background poll every 12 seconds to detect manual WhatsApp/Admin activation automatically
+  // Poll frequently so Telegram activation redirects the customer immediately.
   useEffect(() => {
     if (!user || isActiveUser) return;
     const timer = window.setInterval(() => {
       void refreshUser().catch(() => undefined);
-    }, 12_000);
+    }, 3_000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, isActiveUser]);
@@ -142,29 +139,6 @@ export function ActivateAccountPage() {
       toast.error(err instanceof ApiError ? err.message : 'تعذّر توليد الشيفرة');
     } finally {
       setLoadingCipher(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!otpCode.trim()) return;
-    setVerifying(true);
-    try {
-      const res = await apiFetch<{ user: typeof user }>('/api/auth/activation/verify', {
-        method: 'POST',
-        body: JSON.stringify({ code: otpCode.trim() }),
-      });
-      if (res.user) {
-        setUser(res.user);
-      } else {
-        await refreshUser();
-      }
-      toast.success('تم تفعيل حسابك بنجاح عبر تيليجرام!');
-      navigate(redirectTarget, { replace: true });
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'كود التفعيل غير صحيح');
-    } finally {
-      setVerifying(false);
     }
   };
 
@@ -281,7 +255,7 @@ export function ActivateAccountPage() {
 
       {/* Dual Activation Methods */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Method 1: Automated Telegram Cipher -> OTP */}
+        {/* Method 1: Automated Telegram verification */}
         <section className="surface-glass rounded-[1.75rem] p-6 flex flex-col gap-5 border-2 border-olive/15">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -301,7 +275,7 @@ export function ActivateAccountPage() {
           <ol className="space-y-2 text-xs text-ink-soft leading-relaxed list-decimal list-inside">
             <li>انسخ شيفرة الربط بالأسفل أو اضغط زر فتح بوت تيليجرام مباشرةً.</li>
             <li>في البوت، اضغط زر <strong>مشاركة رقم هاتفي</strong> للتحقق من ملكية الرقم.</li>
-            <li>سيرسل لك البوت فوراً <strong>كود تفعيل من 6 أرقام</strong> — أدخله هنا.</li>
+            <li>بعد مطابقة الرقم، سيُفعّل البوت حسابك تلقائياً دون إدخال أي كود إضافي.</li>
           </ol>
 
           <div className="rounded-2xl bg-sand-white border border-olive/20 p-4 space-y-2.5">
@@ -353,31 +327,13 @@ export function ActivateAccountPage() {
             </div>
           )}
 
-          <form onSubmit={handleVerifyOtp} className="mt-auto pt-3 border-t border-olive/15 space-y-3">
-            <label className="flex items-center gap-1.5 text-xs font-bold text-olive-deep">
-              <KeyRound className="h-4 w-4 text-olive" />
-              أدخل كود التفعيل (6 أرقام) المستلم من البوت:
-            </label>
-            <div className="flex gap-2">
-              <input
-                dir="ltr"
-                inputMode="numeric"
-                maxLength={10}
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                placeholder="123456"
-                className="input-paradise text-center font-latin text-lg font-bold tracking-[0.25em] tabular-nums"
-              />
-              <button
-                type="submit"
-                disabled={verifying || !otpCode.trim()}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm btn-sun cursor-pointer disabled:opacity-50"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                {verifying ? 'جاري التحقق...' : 'تفعيل'}
-              </button>
+          <div className="mt-auto rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-3 text-xs text-sky-950">
+            <div className="flex items-center gap-2 font-bold">
+              <CheckCircle2 className="h-4 w-4" />
+              لا حاجة لإدخال كود تفعيل
             </div>
-          </form>
+            <p className="mt-1 leading-relaxed">بمجرد مشاركة رقمك الصحيح مع البوت، ستتحدث هذه الصفحة تلقائياً وينقلك الموقع إلى حسابك.</p>
+          </div>
         </section>
 
         {/* Method 2: WhatsApp Code -> Manual Admin Verification */}
@@ -471,7 +427,7 @@ export function ActivateAccountPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sand-card/80 border border-olive/10 px-5 py-3.5 text-xs text-ink-soft">
         <span className="inline-flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-olive" />
-          يتم فحص حالة التفعيل تلقائياً كل 12 ثانية — ستنتقل مباشرةً بمجرد تفعيل حسابك.
+          يتم فحص حالة التفعيل تلقائياً كل 3 ثوانٍ — ستنتقل مباشرةً بمجرد تفعيل حسابك.
         </span>
         <Link to="/products" className="inline-flex items-center gap-1 font-bold text-olive hover:text-olive-deep">
           متابعة تصفح المنتجات

@@ -6,7 +6,6 @@ import type { Row } from '../lib/mappers.ts';
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const CIPHER_TTL_MS = 15 * 60 * 1000;
-const OTP_TTL_MS = 10 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 
 function randomIndex(max: number): number {
@@ -21,12 +20,6 @@ function randomFromAlphabet(length: number): string {
     out += CODE_ALPHABET[randomIndex(CODE_ALPHABET.length)];
   }
   return out;
-}
-
-function randomSixDigitOtp(): string {
-  const buf = new Uint32Array(1);
-  crypto.getRandomValues(buf);
-  return String(100000 + (buf[0] % 900000));
 }
 
 export function normalizeCipherInput(raw: string): string {
@@ -227,21 +220,20 @@ export async function processTelegramUpdate(
       return { handled: true, reason: 'TELEGRAM_ALREADY_LINKED' };
     }
 
-    const otpCode = randomSixDigitOtp();
-    const otpHash = await hmacVerificationHash('otp', otpCode);
-    const otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
-
     await sql`
       UPDATE "User"
       SET
+        "status" = 'ACTIVE',
+        "verificationMethod" = 'TELEGRAM',
+        "verifiedAt" = NOW() AT TIME ZONE 'UTC',
         "telegramUserId" = ${fromId},
         "telegramUsername" = ${msg.from.username ?? null},
         "pendingTelegramUserId" = NULL,
         "pendingTelegramChatId" = NULL,
         "pairingCipherHash" = NULL,
         "pairingCipherExpiresAt" = NULL,
-        "activationCodeHash" = ${otpHash},
-        "activationCodeExpiresAt" = ${otpExpiresAt.toISOString()},
+        "activationCodeHash" = NULL,
+        "activationCodeExpiresAt" = NULL,
         "activationAttempts" = 0,
         "updatedAt" = NOW() AT TIME ZONE 'UTC'
       WHERE "id" = ${String(pendingUser.id)}
@@ -250,13 +242,12 @@ export async function processTelegramUpdate(
     await sendTelegramMessage({
       chat_id: chatId,
       text:
-        `✅ تم التحقق من رقمك بنجاح!\n\n` +
-        `كود تفعيل حسابك في بارادايس هو:\n${otpCode}\n\n` +
-        `أدخل هذا الكود في صفحة تفعيل الحساب (صالح لمدة 10 دقائق). لا تشاركه مع أي شخص.`,
+        `✅ تم التحقق من رقمك وتفعيل حسابك في بارادايس بنجاح!\n\n` +
+        `ارجع إلى الموقع، وسيتم تحويلك تلقائياً إلى حسابك خلال لحظات.`,
       reply_markup: removeKeyboard,
     });
 
-    return { handled: true, reason: 'OTP_ISSUED' };
+    return { handled: true, reason: 'ACCOUNT_ACTIVATED' };
   }
 
   // Step 1: Pairing cipher command or message
