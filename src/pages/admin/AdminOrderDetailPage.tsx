@@ -9,6 +9,12 @@ import {
   ZoomIn,
   X,
   Lock,
+  User,
+  MapPin,
+  Phone,
+  Package,
+  Receipt,
+  History,
 } from 'lucide-react';
 import {
   ALLOWED_STATUS_TRANSITIONS,
@@ -104,12 +110,25 @@ export function AdminOrderDetailPage() {
     }
   };
 
-  if (isLoading) return <div className="h-96 animate-pulse rounded-3xl bg-sand-card" />;
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-16 animate-pulse rounded-2xl bg-sand-card" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 h-96 animate-pulse rounded-3xl bg-sand-card" />
+          <div className="lg:col-span-5 h-96 animate-pulse rounded-3xl bg-sand-card" />
+        </div>
+      </div>
+    );
+  }
+
   if (!order) {
     return (
-      <div className="text-center py-16 space-y-4">
+      <div className="surface-glass rounded-[1.75rem] text-center py-16 px-6 space-y-4">
         <p className="text-lg font-bold text-olive-deep">الطلب غير موجود</p>
-        <Link to={adminPath('orders')} className="inline-flex rounded-xl px-5 py-2 text-sm btn-sun">العودة للطلبات</Link>
+        <Link to={adminPath('orders')} className="inline-flex rounded-xl px-5 py-2.5 text-sm btn-sun">
+          العودة للطلبات
+        </Link>
       </div>
     );
   }
@@ -120,14 +139,21 @@ export function AdminOrderDetailPage() {
 
   return (
     <div className="space-y-6">
+      {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link to={adminPath('orders')} className="rounded-xl p-2 bg-sand-card hover:bg-sand-white text-olive-deep">
+        <div className="flex items-center gap-3.5">
+          <Link
+            to={adminPath('orders')}
+            aria-label="العودة إلى الطلبات"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-sand-white/90 border border-olive/18 hover:border-olive text-olive-deep shadow-xs"
+          >
             <ArrowRight className="h-5 w-5" />
           </Link>
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="font-latin text-2xl font-bold text-olive-deep">{order.orderNumber}</h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-latin text-2xl sm:text-3xl font-bold text-olive-deep tracking-tight">
+                {order.orderNumber}
+              </h1>
               <OrderStatusBadge status={order.status} />
             </div>
             <p className="text-xs text-ink-soft mt-0.5 tabular-nums">
@@ -137,95 +163,118 @@ export function AdminOrderDetailPage() {
         </div>
 
         {order.stockRestored && (
-          <span className="rounded-full bg-emerald-100 border border-emerald-300 px-3 py-1 text-xs font-bold text-emerald-900">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 px-3.5 py-1.5 text-xs font-bold text-emerald-900">
+            <CheckCircle2 className="h-3.5 w-3.5" />
             تمت إعادة الكميات للمخزون
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Receipts & Decision Panel */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Receipts & Decision Panel + Items */}
         <div className="lg:col-span-7 space-y-6">
-          <section className="surface-plinth rounded-[1.75rem] p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-olive-deep flex items-center gap-2">
-                <Lock className="h-4 w-4 text-olive" />
+          <section className="surface-plinth rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-olive/12 pb-3.5">
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive text-sun">
+                  <Lock className="h-4 w-4" />
+                </span>
                 إيصالات الدفع الخاصة (روابط موقّعة مؤقتة)
               </h2>
-              <span className="text-xs font-semibold text-olive tabular-nums">{order.receipts.length} إيصال</span>
+              <span className="rounded-full bg-olive/12 px-2.5 py-0.5 text-xs font-bold text-olive-deep tabular-nums">
+                {order.receipts.length} إيصال
+              </span>
             </div>
 
-            <div className="space-y-4">
-              {order.receipts.map((receipt, idx) => (
-                <div key={receipt.id} className="rounded-2xl bg-sand-white border border-olive/15 p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-olive-deep">
-                      إيصال #{order.receipts.length - idx} — {RECEIPT_STATUS_LABELS[receipt.status]}
-                    </span>
-                    <span className="text-ink-soft tabular-nums">
-                      {new Date(receipt.uploadedAt).toLocaleString('ar-YE')}
-                    </span>
+            {order.receipts.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-olive/20 bg-sand-white/60 py-8 text-center text-xs text-ink-soft">
+                لا توجد إيصالات مرفوعة لهذا الطلب بعد.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {order.receipts.map((receipt, idx) => (
+                  <div
+                    key={receipt.id}
+                    className="rounded-2xl bg-sand-white border border-olive/15 p-4 space-y-3 shadow-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-olive/10 pb-2.5">
+                      <span className="font-bold text-olive-deep">
+                        إيصال #{order.receipts.length - idx} — {RECEIPT_STATUS_LABELS[receipt.status]}
+                      </span>
+                      <span className="text-ink-soft tabular-nums">
+                        {new Date(receipt.uploadedAt).toLocaleString('ar-YE')}
+                      </span>
+                    </div>
+
+                    {(receipt.senderName || receipt.transferReference) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl bg-sand-light/65 px-3 py-2 text-xs text-ink-soft">
+                        {receipt.senderName && (
+                          <div>
+                            اسم المرسل: <strong className="text-olive-deep">{receipt.senderName}</strong>
+                          </div>
+                        )}
+                        {receipt.transferReference && (
+                          <div>
+                            رقم العملية:{' '}
+                            <strong className="font-latin text-olive-deep">{receipt.transferReference}</strong>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {receipt.signedUrl && (
+                      <div className="relative group">
+                        <img
+                          src={apiUrl(receipt.signedUrl)}
+                          alt="إيصال التحويل"
+                          onClick={() => setZoomUrl(apiUrl(receipt.signedUrl!))}
+                          className="max-h-72 w-full object-contain rounded-xl bg-sand-light border border-sand-border/50 cursor-zoom-in"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setZoomUrl(apiUrl(receipt.signedUrl!))}
+                          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-xl bg-olive-deep/90 hover:bg-olive-deep px-3 py-1.5 text-xs font-bold text-sand-white shadow-sm cursor-pointer"
+                        >
+                          <ZoomIn className="h-3.5 w-3.5 text-sun" />
+                          تكبير
+                        </button>
+                      </div>
+                    )}
+
+                    {receipt.rejectionReason && (
+                      <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-900">
+                        <strong>سبب الرفض:</strong> {receipt.rejectionReason}
+                      </div>
+                    )}
                   </div>
-
-                  {(receipt.senderName || receipt.transferReference) && (
-                    <div className="flex flex-wrap gap-4 text-xs text-ink-soft">
-                      {receipt.senderName && <span>اسم المرسل: <strong>{receipt.senderName}</strong></span>}
-                      {receipt.transferReference && (
-                        <span>رقم العملية: <strong className="font-latin">{receipt.transferReference}</strong></span>
-                      )}
-                    </div>
-                  )}
-
-                  {receipt.signedUrl && (
-                    <div className="relative group">
-                      <img
-                        src={apiUrl(receipt.signedUrl)}
-                        alt="إيصال التحويل"
-                        onClick={() => setZoomUrl(apiUrl(receipt.signedUrl!))}
-                        className="max-h-72 w-full object-contain rounded-xl bg-sand-light border border-sand-border/50 cursor-zoom-in"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setZoomUrl(apiUrl(receipt.signedUrl!))}
-                        className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-lg bg-olive-deep/85 px-3 py-1.5 text-xs font-bold text-sand-white cursor-pointer"
-                      >
-                        <ZoomIn className="h-3.5 w-3.5" />
-                        تكبير
-                      </button>
-                    </div>
-                  )}
-
-                  {receipt.rejectionReason && (
-                    <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-900">
-                      <strong>سبب الرفض:</strong> {receipt.rejectionReason}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
             {order.status === 'PENDING_PAYMENT_REVIEW' && (
-              <div className="border-t border-olive/15 pt-4 space-y-3">
+              <div className="border-t border-olive/15 pt-5 space-y-3.5">
                 <h3 className="text-sm font-bold text-olive-deep">اتخاذ قرار مراجعة الإيصال</h3>
-                <textarea
-                  rows={2}
-                  value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
-                  placeholder="سبب الرفض (مطلوب عند الرفض أو طلب إعادة رفع الإيصال)..."
-                  className="input-paradise text-sm"
-                />
-                <input
-                  value={adminNote}
-                  onChange={(e) => setAdminNote(e.target.value)}
-                  placeholder="ملاحظة داخلية للإدارة (اختياري)"
-                  className="input-paradise text-sm"
-                />
-                <div className="flex flex-wrap gap-2.5">
+                <div className="space-y-2.5">
+                  <textarea
+                    rows={2}
+                    value={rejectionReason}
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    placeholder="سبب الرفض (مطلوب عند الرفض أو طلب إعادة رفع الإيصال)..."
+                    className="input-paradise text-sm"
+                  />
+                  <input
+                    value={adminNote}
+                    onChange={(e) => setAdminNote(e.target.value)}
+                    placeholder="ملاحظة داخلية للإدارة (اختياري)"
+                    className="input-paradise text-sm"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2.5 pt-1">
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void handleReviewReceipt('APPROVE')}
-                    className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm btn-sun cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm btn-sun cursor-pointer disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     قبول الإيصال وتأكيد الطلب
@@ -234,7 +283,7 @@ export function AdminOrderDetailPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void handleReviewReceipt('REJECT_RETRY')}
-                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm bg-amber-200 text-amber-950 font-bold hover:bg-amber-300 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm bg-amber-200 text-amber-950 font-bold hover:bg-amber-300 cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCcw className="h-4 w-4" />
                     طلب إعادة رفع
@@ -243,7 +292,7 @@ export function AdminOrderDetailPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void handleReviewReceipt('REJECT_FINAL')}
-                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm bg-rose-100 text-rose-900 font-bold hover:bg-rose-200 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm bg-rose-100 text-rose-900 font-bold hover:bg-rose-200 cursor-pointer disabled:opacity-50"
                   >
                     <XCircle className="h-4 w-4" />
                     رفض نهائي وإلغاء
@@ -253,7 +302,7 @@ export function AdminOrderDetailPage() {
             )}
 
             {order.status !== 'PENDING_PAYMENT_REVIEW' && nextTransitions.length > 0 && (
-              <div className="border-t border-olive/15 pt-4 space-y-3">
+              <div className="border-t border-olive/15 pt-5 space-y-3">
                 <h3 className="text-sm font-bold text-olive-deep">تحديث مرحلة الطلب</h3>
                 <input
                   value={adminNote}
@@ -268,7 +317,7 @@ export function AdminOrderDetailPage() {
                       type="button"
                       disabled={busy}
                       onClick={() => void handleStatusChange(next)}
-                      className={`rounded-xl px-4 py-2 text-sm font-bold cursor-pointer ${
+                      className={`rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer disabled:opacity-50 ${
                         next === 'CANCELLED'
                           ? 'bg-rose-100 text-rose-900 hover:bg-rose-200'
                           : 'btn-olive'
@@ -283,21 +332,34 @@ export function AdminOrderDetailPage() {
           </section>
 
           {/* Items */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-3">
-            <h2 className="text-lg font-bold text-olive-deep">المنتجات المطلوبة</h2>
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-olive/10 pb-3.5">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/12 text-olive-deep">
+                  <Package className="h-4 w-4" />
+                </span>
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">المنتجات المطلوبة</h2>
+              </div>
+              <span className="text-xs font-bold text-ink-soft tabular-nums">
+                {order.items.length} صنف
+              </span>
+            </div>
+
             <ul className="divide-y divide-olive/10 text-sm">
               {order.items.map((item) => (
-                <li key={item.id} className="py-3 flex items-center justify-between gap-3">
-                  <div>
+                <li key={item.id} className="py-3.5 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
                     <p className="font-bold text-olive-deep">{item.productNameAr}</p>
-                    <p className="text-xs text-ink-soft tabular-nums">
+                    <p className="text-xs text-ink-soft mt-0.5 tabular-nums">
                       {item.variantLabelAr ? `${item.variantLabelAr} • ` : ''}
                       {fmtYer(item.unitPriceYer)} × {item.quantity}
                     </p>
                   </div>
-                  <div className="text-left tabular-nums">
-                    <div className="font-bold">{fmtYer(item.lineTotalYer)}</div>
-                    <div className="text-xs text-olive">{fmtSar(item.lineTotalSar, order.sarRoundingModeSnapshot)}</div>
+                  <div className="text-left shrink-0 tabular-nums">
+                    <div className="font-bold text-olive-deep">{fmtYer(item.lineTotalYer)}</div>
+                    <div className="text-xs text-olive font-semibold">
+                      {fmtSar(item.lineTotalSar, order.sarRoundingModeSnapshot)}
+                    </div>
                   </div>
                 </li>
               ))}
@@ -307,51 +369,106 @@ export function AdminOrderDetailPage() {
 
         {/* Customer, Financial Snapshot & Audit History */}
         <div className="lg:col-span-5 space-y-6">
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-3 text-sm">
-            <h2 className="text-lg font-bold text-olive-deep">بيانات العميل والشحن</h2>
-            <div className="space-y-1.5">
-              <p><span className="text-ink-soft">الاسم:</span> <strong>{order.customerName}</strong></p>
-              <p><span className="text-ink-soft">الهاتف:</span> <strong dir="ltr" className="tabular-nums">{order.customerPhone}</strong></p>
-              <p><span className="text-ink-soft">المدينة:</span> <strong>{order.cityNameSnapshot}</strong></p>
-              <p><span className="text-ink-soft">العنوان:</span> {order.addressDetails}</p>
-              {order.customerNotes && <p><span className="text-ink-soft">ملاحظات العميل:</span> {order.customerNotes}</p>}
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4 text-sm">
+            <div className="flex items-center gap-2 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/12 text-olive-deep">
+                <User className="h-4 w-4" />
+              </span>
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep">بيانات العميل والشحن</h2>
+            </div>
+
+            <dl className="space-y-2.5 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="text-ink-soft shrink-0">الاسم</dt>
+                <dd className="font-bold text-olive-deep text-left">{order.customerName}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <dt className="text-ink-soft shrink-0 inline-flex items-center gap-1">
+                  <Phone className="h-3.5 w-3.5 text-olive/70" />
+                  الهاتف
+                </dt>
+                <dd dir="ltr" className="font-latin font-bold text-olive-deep tabular-nums">
+                  {order.customerPhone}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <dt className="text-ink-soft shrink-0 inline-flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5 text-olive/70" />
+                  المدينة
+                </dt>
+                <dd className="font-bold text-olive-deep text-left">{order.cityNameSnapshot}</dd>
+              </div>
+              <div className="rounded-xl bg-sand-white/80 border border-olive/12 p-3 space-y-1">
+                <dt className="text-xs font-bold text-ink-soft">تفاصيل العنوان</dt>
+                <dd className="text-xs text-olive-deep leading-relaxed">{order.addressDetails}</dd>
+              </div>
+              {order.customerNotes && (
+                <div className="rounded-xl bg-sun/20 border border-sun-hover/40 p-3 space-y-1">
+                  <dt className="text-xs font-bold text-ink-deep">ملاحظات العميل</dt>
+                  <dd className="text-xs text-olive-deep leading-relaxed">{order.customerNotes}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-3 text-sm">
+            <div className="flex items-center gap-2 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sun text-ink-deep">
+                <Receipt className="h-4 w-4" />
+              </span>
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep">اللقطة المالية المثبّتة</h2>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex justify-between gap-3">
+                <span className="text-ink-soft">طريقة الدفع</span>
+                <strong className="text-olive-deep text-left">
+                  {order.paymentMethodNameSnapshot} ({order.paymentCurrencySnapshot})
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-ink-soft">المجموع الفرعي</span>
+                <span className="font-bold text-olive-deep tabular-nums">{fmtYer(order.subtotalYer)}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-ink-soft">رسوم الشحن</span>
+                <span className="font-bold text-olive-deep tabular-nums">{fmtYer(order.shippingFeeYer)}</span>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-olive/15 pt-3 text-base font-bold text-olive-deep">
+                <span>الإجمالي (يمني)</span>
+                <span className="tabular-nums">{fmtYer(order.totalYer)}</span>
+              </div>
+              <div className="flex justify-between items-center rounded-xl bg-olive text-sand-white px-4 py-3 font-bold shadow-xs">
+                <span>المقابل (سعودي مثبّت)</span>
+                <span className="text-sun text-base tabular-nums">
+                  {fmtSar(order.totalSarSnapshot, order.sarRoundingModeSnapshot)}
+                </span>
+              </div>
+              <p className="text-[11px] text-ink-soft text-center tabular-nums pt-0.5">
+                سعر الصرف وقت الطلب: 1 ر.س = {order.exchangeRateSnapshot} ر.ي
+              </p>
             </div>
           </section>
 
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-2.5 text-sm">
-            <h2 className="text-lg font-bold text-olive-deep">اللقطة المالية المثبّتة</h2>
-            <div className="flex justify-between">
-              <span className="text-ink-soft">طريقة الدفع</span>
-              <strong>{order.paymentMethodNameSnapshot} ({order.paymentCurrencySnapshot})</strong>
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/12 text-olive-deep">
+                <History className="h-4 w-4" />
+              </span>
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep">سجل الحالات</h2>
             </div>
-            <div className="flex justify-between">
-              <span className="text-ink-soft">المجموع الفرعي</span>
-              <span className="font-bold tabular-nums">{fmtYer(order.subtotalYer)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-soft">رسوم الشحن</span>
-              <span className="font-bold tabular-nums">{fmtYer(order.shippingFeeYer)}</span>
-            </div>
-            <div className="flex justify-between border-t border-olive/15 pt-2 text-base font-bold text-olive-deep">
-              <span>الإجمالي (يمني)</span>
-              <span className="tabular-nums">{fmtYer(order.totalYer)}</span>
-            </div>
-            <div className="flex justify-between rounded-xl bg-olive text-sand-white px-3.5 py-2.5 font-bold">
-              <span>المقابل (سعودي مثبّت)</span>
-              <span className="text-sun tabular-nums">{fmtSar(order.totalSarSnapshot, order.sarRoundingModeSnapshot)}</span>
-            </div>
-            <p className="text-[11px] text-ink-soft text-center tabular-nums">
-              سعر الصرف وقت الطلب: 1 ر.س = {order.exchangeRateSnapshot} ر.ي
-            </p>
-          </section>
 
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-3">
-            <h2 className="text-lg font-bold text-olive-deep">سجل الحالات</h2>
-            <ol className="space-y-3 text-xs">
-              {order.statusHistory.map((h) => (
-                <li key={h.id} className="border-r-2 border-olive pr-3 space-y-0.5">
+            <ol className="relative border-r-2 border-olive/25 pr-4 space-y-4 text-xs mr-1.5">
+              {order.statusHistory.map((h, idx) => (
+                <li key={h.id} className="relative space-y-0.5">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -right-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-sand-card ${
+                      idx === 0 ? 'bg-sun ring-2 ring-olive/30' : 'bg-olive'
+                    }`}
+                  />
                   <div className="font-bold text-olive-deep">{ORDER_STATUS_LABELS[h.toStatus]}</div>
-                  {h.note && <div className="text-ink-soft">{h.note}</div>}
+                  {h.note && <div className="text-ink-soft leading-relaxed">{h.note}</div>}
                   <div className="text-[11px] text-ink-soft/75 tabular-nums">
                     {new Date(h.createdAt).toLocaleString('ar-YE')}
                   </div>
@@ -371,7 +488,8 @@ export function AdminOrderDetailPage() {
           <button
             type="button"
             onClick={() => setZoomUrl(null)}
-            className="absolute top-5 left-5 flex h-10 w-10 items-center justify-center rounded-full bg-sand-white text-olive-deep cursor-pointer"
+            aria-label="إغلاق المعاينة"
+            className="absolute top-5 left-5 flex h-10 w-10 items-center justify-center rounded-full bg-sand-white text-olive-deep shadow-float cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>

@@ -1,12 +1,10 @@
-import { normalizePhoneNumber, type TelegramPairingCipherDTO } from '../../_shared/index.ts';
-import { getSql, isPgUniqueViolation, toDate } from '../config/db.ts';
+import { normalizePhoneNumber } from '../../_shared/index.ts';
+import { getSql, isPgUniqueViolation } from '../config/db.ts';
 import { getEnv } from '../config/env.ts';
 import { AppError } from '../lib/errors.ts';
 import type { Row } from '../lib/mappers.ts';
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const CIPHER_TTL_MS = 15 * 60 * 1000;
-const MAX_OTP_ATTEMPTS = 5;
 
 function randomIndex(max: number): number {
   const buf = new Uint32Array(1);
@@ -20,31 +18,6 @@ function randomFromAlphabet(length: number): string {
     out += CODE_ALPHABET[randomIndex(CODE_ALPHABET.length)];
   }
   return out;
-}
-
-export function normalizeCipherInput(raw: string): string {
-  return raw.trim().toUpperCase().replace(/\s+/g, '');
-}
-
-async function hmacSha256Hex(secret: string, value: string): Promise<string> {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(value));
-  return Array.from(new Uint8Array(sig))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-export async function hmacVerificationHash(purpose: 'cipher' | 'otp', value: string): Promise<string> {
-  const env = getEnv();
-  const normalized = purpose === 'cipher' ? normalizeCipherInput(value) : value.trim();
-  return hmacSha256Hex(`${env.JWT_SECRET}:verify:${purpose}`, normalized);
 }
 
 export function timingSafeEqualStr(a: string, b: string): boolean {
@@ -89,39 +62,6 @@ export async function ensureWhatsappVerificationCode(
   throw new AppError(500, 'تعذر توليد كود توثيق واتساب فريد، حاول مجدداً', 'CODE_GENERATION_FAILED');
 }
 
-export async function issueTelegramPairingCipher(userId: string): Promise<TelegramPairingCipherDTO> {
-  const env = getEnv();
-  const sql = getSql();
-  const cipher = `PRD-${randomFromAlphabet(4)}-${randomFromAlphabet(4)}`;
-  const expiresAt = new Date(Date.now() + CIPHER_TTL_MS);
-  const cipherHash = await hmacVerificationHash('cipher', cipher);
-
-  await sql`
-    UPDATE "User"
-    SET
-      "pairingCipherHash" = ${cipherHash},
-      "pairingCipherExpiresAt" = ${expiresAt.toISOString()},
-      "pendingTelegramUserId" = NULL,
-      "pendingTelegramChatId" = NULL,
-      "updatedAt" = NOW() AT TIME ZONE 'UTC'
-    WHERE "id" = ${userId}
-  `;
-
-  const botUsername = env.TELEGRAM_BOT_USERNAME;
-  const deepLink =
-    env.isTelegramConfigured && botUsername
-      ? `https://t.me/${encodeURIComponent(botUsername)}?start=${encodeURIComponent(cipher)}`
-      : null;
-
-  return {
-    cipher,
-    expiresAt: expiresAt.toISOString(),
-    botUsername,
-    deepLink,
-    telegramEnabled: env.isTelegramConfigured,
-  };
-}
-
 export interface TelegramUpdate {
   update_id?: number;
   message?: {
@@ -158,6 +98,14 @@ function normalizeTelegramPhone(raw: string): string | null {
   return normalizePhoneNumber(withPlus) ?? normalizePhoneNumber(cleaned);
 }
 
+const CONTACT_REQUEST_MARKUP = {
+  keyboard: [[{ text: '📱 مشاركة رقم هاتفي', request_contact: true }]],
+  one_time_keyboard: true,
+  resize_keyboard: true,
+};
+
+const REMOVE_KEYBOARD_MARKUP = { remove_keyboard: true };
+
 export async function processTelegramUpdate(
   update: TelegramUpdate
 ): Promise<{ handled: boolean; reason: string }> {
@@ -169,53 +117,74 @@ export async function processTelegramUpdate(
   const sql = getSql();
   const fromId = String(msg.from.id);
   const chatId = String(msg.chat.id);
-  const removeKeyboard = { remove_keyboard: true };
 
-  // Step 2: Native contact verification
+  // Direct phone-number contact verification
   if (msg.contact) {
     if (msg.contact.user_id !== msg.from.id) {
       await sendTelegramMessage({
         chat_id: chatId,
-        text: '⚠️ لا يمكن قبول جهة اتصال محوّلة. يرجى استخدام زر مشاركة رقمك الشخصي بالأسفل فقط.',
+        text: '⚠️ لا يمكن قبول جهة اتصال محوّلة. يرجى الضغط على زر «مشاركة رقم هاتفي» بالأسفل لمشاركة رقمك الشخصي فقط.',
+        reply_markup: CONTACT_REQUEST_MARKUP,
       });
       return { handled: true, reason: 'CONTACT_NOT_OWNED_BY_SENDER' };
     }
 
-    const pendingRows = await sql<Row[]>`
-      SELECT * FROM "User"
-      WHERE "pendingTelegramUserId" = ${fromId} AND "status" = 'PENDING_APPROVAL'
-      LIMIT 1
-    `;
-    const pendingUser = pendingRows[0];
-    if (!pendingUser) {
+    const normalizedContactPhone = normalizeTelegramPhone(msg.contact.phone_number);
+    if (!normalizedContactPhone) {
       await sendTelegramMessage({
         chat_id: chatId,
-        text: '⚠️ لا يوجد طلب ربط نشط لحسابك حالياً. أرسل شيفرة الربط الجديدة من صفحة تفعيل الحساب في متجر بارادايس.',
-        reply_markup: removeKeyboard,
+        text: '⚠️ تعذّر قراءة رقم الهاتف المشارك. يرجى التأكد من رقمك والمحاولة مرة أخرى أو التواصل مع إدارة متجر بارادايس.',
+        reply_markup: REMOVE_KEYBOARD_MARKUP,
       });
-      return { handled: true, reason: 'NO_PENDING_PAIRING' };
+      return { handled: true, reason: 'INVALID_PHONE_NUMBER' };
     }
 
-    const normalizedContactPhone = normalizeTelegramPhone(msg.contact.phone_number);
-    if (!normalizedContactPhone || normalizedContactPhone !== String(pendingUser.phone)) {
+    const userRows = await sql<Row[]>`
+      SELECT * FROM "User"
+      WHERE "phone" = ${normalizedContactPhone}
+      LIMIT 1
+    `;
+    const user = userRows[0];
+
+    if (!user) {
       await sendTelegramMessage({
         chat_id: chatId,
-        text: `❌ رقم الهاتف المشارك لا يطابق الرقم المسجّل في حساب بارادايس (${String(pendingUser.phone)}). يرجى التسجيل بنفس رقم تيليجرام أو استخدام طريقة التوثيق عبر واتساب.`,
-        reply_markup: removeKeyboard,
+        text:
+          `❌ هذا الرقم (${normalizedContactPhone}) غير مسجّل في متجر بارادايس.\n\n` +
+          `يرجى إنشاء حساب جديد على الموقع باستخدام نفس رقم هاتفك هذا، ثم العودة هنا ومشاركة رقمك لتفعيله فوراً.`,
+        reply_markup: REMOVE_KEYBOARD_MARKUP,
       });
-      return { handled: true, reason: 'PHONE_MISMATCH' };
+      return { handled: true, reason: 'USER_NOT_FOUND' };
+    }
+
+    if (user.status === 'SUSPENDED') {
+      await sendTelegramMessage({
+        chat_id: chatId,
+        text: '⚠️ هذا الحساب موقوف حالياً. يرجى التواصل مع إدارة متجر بارادايس.',
+        reply_markup: REMOVE_KEYBOARD_MARKUP,
+      });
+      return { handled: true, reason: 'ACCOUNT_SUSPENDED' };
+    }
+
+    if (user.status === 'ACTIVE') {
+      await sendTelegramMessage({
+        chat_id: chatId,
+        text: '✅ حسابك في بارادايس مفعّل بالفعل! يمكنك العودة إلى الموقع والمتابعة مباشرةً.',
+        reply_markup: REMOVE_KEYBOARD_MARKUP,
+      });
+      return { handled: true, reason: 'ALREADY_ACTIVE' };
     }
 
     const linkedRows = await sql<Array<{ id: string }>>`
       SELECT "id" FROM "User"
-      WHERE "telegramUserId" = ${fromId} AND "id" <> ${String(pendingUser.id)}
+      WHERE "telegramUserId" = ${fromId} AND "id" <> ${String(user.id)}
       LIMIT 1
     `;
     if (linkedRows.length > 0) {
       await sendTelegramMessage({
         chat_id: chatId,
-        text: '❌ حساب تيليجرام هذا مرتبط مسبقاً بحساب آخر في المتجر.',
-        reply_markup: removeKeyboard,
+        text: '❌ حساب تيليجرام هذا مرتبط مسبقاً بحساب آخر في متجر بارادايس.',
+        reply_markup: REMOVE_KEYBOARD_MARKUP,
       });
       return { handled: true, reason: 'TELEGRAM_ALREADY_LINKED' };
     }
@@ -236,198 +205,36 @@ export async function processTelegramUpdate(
         "activationCodeExpiresAt" = NULL,
         "activationAttempts" = 0,
         "updatedAt" = NOW() AT TIME ZONE 'UTC'
-      WHERE "id" = ${String(pendingUser.id)}
+      WHERE "id" = ${String(user.id)}
     `;
 
     await sendTelegramMessage({
       chat_id: chatId,
       text:
-        `✅ تم التحقق من رقمك وتفعيل حسابك في بارادايس بنجاح!\n\n` +
-        `ارجع إلى الموقع، وسيتم تحويلك تلقائياً إلى حسابك خلال لحظات.`,
-      reply_markup: removeKeyboard,
+        `✅ تم التحقق من رقمك وتفعيل حسابك في متجر بارادايس بنجاح!\n\n` +
+        `ارجع الآن إلى الموقع، وستتحدث الصفحة تلقائياً خلال لحظات.`,
+      reply_markup: REMOVE_KEYBOARD_MARKUP,
     });
 
     return { handled: true, reason: 'ACCOUNT_ACTIVATED' };
   }
 
-  // Step 1: Pairing cipher command or message
+  // Any /start command or text message immediately prompts for phone number sharing
   const rawText = msg.text?.trim() ?? '';
   if (!rawText) {
     return { handled: false, reason: 'EMPTY_TEXT' };
   }
 
-  let candidateCipher = rawText;
-  if (rawText.startsWith('/start')) {
-    const parts = rawText.split(/\s+/);
-    if (parts.length < 2) {
-      await sendTelegramMessage({
-        chat_id: chatId,
-        text: 'مرحباً بك في بوت توثيق متجر بارادايس 🌿\nأرسل شيفرة الربط الظاهرة في صفحة تفعيل الحساب (مثال: PRD-XXXX-XXXX) لبدء التحقق.',
-      });
-      return { handled: true, reason: 'START_WITHOUT_CIPHER' };
-    }
-    candidateCipher = parts.slice(1).join('');
-  }
-
-  const normalizedCipher = normalizeCipherInput(candidateCipher);
-  if (!/^PRD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedCipher)) {
-    await sendTelegramMessage({
-      chat_id: chatId,
-      text: 'يرجى إرسال شيفرة الربط الصحيحة كما تظهر في صفحة تفعيل الحساب (مثال: PRD-XXXX-XXXX).',
-    });
-    return { handled: true, reason: 'INVALID_CIPHER_FORMAT' };
-  }
-
-  const cipherHash = await hmacVerificationHash('cipher', normalizedCipher);
-  const rows = await sql<Row[]>`
-    SELECT * FROM "User"
-    WHERE "pairingCipherHash" = ${cipherHash}
-      AND "pairingCipherExpiresAt" > (NOW() AT TIME ZONE 'UTC')
-    LIMIT 1
-  `;
-  const user = rows[0];
-  if (!user) {
-    await sendTelegramMessage({
-      chat_id: chatId,
-      text: '❌ شيفرة الربط غير صحيحة أو منتهية الصلاحية. اطلب شيفرة جديدة من صفحة تفعيل الحساب في الموقع.',
-    });
-    return { handled: true, reason: 'CIPHER_NOT_FOUND_OR_EXPIRED' };
-  }
-
-  if (user.status === 'ACTIVE') {
-    await sendTelegramMessage({
-      chat_id: chatId,
-      text: '✅ حسابك مفعّل بالفعل! يمكنك تسجيل الدخول وإتمام طلباتك مباشرةً.',
-      reply_markup: removeKeyboard,
-    });
-    return { handled: true, reason: 'ALREADY_ACTIVE' };
-  }
-
-  if (user.status === 'SUSPENDED') {
-    await sendTelegramMessage({
-      chat_id: chatId,
-      text: '⚠️ هذا الحساب موقوف حالياً. يرجى التواصل مع إدارة متجر بارادايس.',
-      reply_markup: removeKeyboard,
-    });
-    return { handled: true, reason: 'ACCOUNT_SUSPENDED' };
-  }
-
-  await sql.begin(async (tx) => {
-    await tx`
-      UPDATE "User"
-      SET "pendingTelegramUserId" = NULL, "pendingTelegramChatId" = NULL, "updatedAt" = NOW() AT TIME ZONE 'UTC'
-      WHERE "pendingTelegramUserId" = ${fromId} AND "id" <> ${String(user.id)}
-    `;
-    await tx`
-      UPDATE "User"
-      SET "pendingTelegramUserId" = ${fromId}, "pendingTelegramChatId" = ${chatId}, "updatedAt" = NOW() AT TIME ZONE 'UTC'
-      WHERE "id" = ${String(user.id)}
-    `;
-  });
+  const firstName = msg.from.first_name?.trim();
+  const greeting = firstName ? `مرحباً ${firstName} 🌿` : 'مرحباً بك في بوت متجر بارادايس 🌿';
 
   await sendTelegramMessage({
     chat_id: chatId,
     text:
-      `مرحباً ${String(user.name)} 🌿\n` +
-      `تم العثور على طلب تفعيل حسابك.\n\n` +
-      `لإصدار كود التفعيل تلقائياً، اضغط الزر بالأسفل لمشاركة رقم هاتفك الموثّق في تيليجرام:`,
-    reply_markup: {
-      keyboard: [[{ text: '📱 مشاركة رقم هاتفي للتحقق', request_contact: true }]],
-      one_time_keyboard: true,
-      resize_keyboard: true,
-    },
+      `${greeting}\n\n` +
+      `لتوثيق وتفعيل حسابك في متجر بارادايس تلقائياً، اضغط على زر «مشاركة رقم هاتفي» بالأسفل للتحقق من رقمك المسجّل في الموقع.`,
+    reply_markup: CONTACT_REQUEST_MARKUP,
   });
 
   return { handled: true, reason: 'CONTACT_REQUESTED' };
-}
-
-export async function verifyTelegramActivationCode(userId: string, rawCode: string): Promise<Row> {
-  const sql = getSql();
-  const rows = await sql<Row[]>`SELECT * FROM "User" WHERE "id" = ${userId} LIMIT 1`;
-  const user = rows[0];
-  if (!user) {
-    throw new AppError(404, 'المستخدم غير موجود', 'USER_NOT_FOUND');
-  }
-  if (user.status === 'SUSPENDED') {
-    throw new AppError(403, 'هذا الحساب موقوف من الإدارة', 'ACCOUNT_SUSPENDED');
-  }
-  if (user.status === 'ACTIVE') {
-    return user;
-  }
-
-  const hash = user.activationCodeHash as string | null;
-  const expiresAt = toDate(user.activationCodeExpiresAt as string | Date | null);
-  if (!hash || !expiresAt) {
-    throw new AppError(
-      400,
-      'لم يصدر كود تفعيل بعد. أرسل شيفرة الربط إلى بوت تيليجرام أولاً أو استخدم طريقة واتساب.',
-      'OTP_NOT_ISSUED'
-    );
-  }
-
-  if (expiresAt.getTime() < Date.now()) {
-    await sql`
-      UPDATE "User"
-      SET "activationCodeHash" = NULL, "activationCodeExpiresAt" = NULL, "activationAttempts" = 0, "updatedAt" = NOW() AT TIME ZONE 'UTC'
-      WHERE "id" = ${userId}
-    `;
-    throw new AppError(400, 'انتهت صلاحية كود التفعيل، يرجى توليد شيفرة ربط جديدة', 'OTP_EXPIRED');
-  }
-
-  const attempts = Number(user.activationAttempts ?? 0);
-  if (attempts >= MAX_OTP_ATTEMPTS) {
-    await sql`
-      UPDATE "User"
-      SET "activationCodeHash" = NULL, "activationCodeExpiresAt" = NULL, "activationAttempts" = 0, "updatedAt" = NOW() AT TIME ZONE 'UTC'
-      WHERE "id" = ${userId}
-    `;
-    throw new AppError(
-      429,
-      'تم تجاوز عدد المحاولات المسموح به. يرجى توليد شيفرة ربط جديدة.',
-      'TOO_MANY_ATTEMPTS'
-    );
-  }
-
-  const candidateHash = await hmacVerificationHash('otp', rawCode);
-  if (!timingSafeEqualStr(candidateHash, hash)) {
-    const nextAttempts = attempts + 1;
-    if (nextAttempts >= MAX_OTP_ATTEMPTS) {
-      await sql`
-        UPDATE "User"
-        SET "activationCodeHash" = NULL, "activationCodeExpiresAt" = NULL, "activationAttempts" = 0, "updatedAt" = NOW() AT TIME ZONE 'UTC'
-        WHERE "id" = ${userId}
-      `;
-    } else {
-      await sql`
-        UPDATE "User"
-        SET "activationAttempts" = ${nextAttempts}, "updatedAt" = NOW() AT TIME ZONE 'UTC'
-        WHERE "id" = ${userId}
-      `;
-    }
-    const remaining = Math.max(0, MAX_OTP_ATTEMPTS - nextAttempts);
-    throw new AppError(
-      400,
-      remaining > 0
-        ? `كود التفعيل غير صحيح. تبقّت لك ${remaining} محاولات.`
-        : 'كود التفعيل غير صحيح وتم إبطاله لكثرة المحاولات. يرجى طلب شيفرة ربط جديدة.',
-      'INVALID_OTP'
-    );
-  }
-
-  const updated = await sql<Row[]>`
-    UPDATE "User"
-    SET
-      "status" = 'ACTIVE',
-      "verificationMethod" = 'TELEGRAM',
-      "verifiedAt" = NOW() AT TIME ZONE 'UTC',
-      "activationCodeHash" = NULL,
-      "activationCodeExpiresAt" = NULL,
-      "activationAttempts" = 0,
-      "pairingCipherHash" = NULL,
-      "pairingCipherExpiresAt" = NULL,
-      "updatedAt" = NOW() AT TIME ZONE 'UTC'
-    WHERE "id" = ${userId}
-    RETURNING *
-  `;
-  return updated[0];
 }

@@ -3,7 +3,6 @@ import bcrypt from 'bcryptjs';
 import {
   loginSchema,
   registerSchema,
-  verifyActivationCodeSchema,
 } from '../../_shared/index.ts';
 import { getSql, newId } from '../config/db.ts';
 import { getEnv } from '../config/env.ts';
@@ -17,14 +16,11 @@ import {
   type AuthenticatedUser,
 } from '../lib/auth.ts';
 import { AppError } from '../lib/errors.ts';
-import type { Row } from '../lib/mappers.ts';
 import { checkRateLimit } from '../lib/rate-limit.ts';
 import {
   ensureWhatsappVerificationCode,
-  issueTelegramPairingCipher,
   processTelegramUpdate,
   timingSafeEqualStr,
-  verifyTelegramActivationCode,
   type TelegramUpdate,
 } from '../services/telegram.service.ts';
 
@@ -60,10 +56,7 @@ authRoutes.post('/register', async (c) => {
   `;
   const created = createdRows[0];
 
-  const [whatsappCode, telegramPairing] = await Promise.all([
-    ensureWhatsappVerificationCode(created.id),
-    issueTelegramPairingCipher(created.id),
-  ]);
+  const whatsappCode = await ensureWhatsappVerificationCode(created.id);
 
   const token = await signAuthToken(created.id, created.role);
   setAuthCookie(c, token);
@@ -72,7 +65,6 @@ authRoutes.post('/register', async (c) => {
   return c.json(
     {
       user: mapAuthUser({ ...created, whatsappVerificationCode: whatsappCode }),
-      telegramPairing,
       telegramEnabled: env.isTelegramConfigured,
       telegramBotUsername: env.TELEGRAM_BOT_USERNAME,
     },
@@ -139,14 +131,17 @@ authRoutes.get('/me', async (c) => {
   });
 });
 
-authRoutes.post('/activation/cipher', async (c) => {
-  checkRateLimit(c, 'activation', 25, 10 * 60 * 1000, 'محاولات تفعيل كثيرة، يرجى الانتظار قليلاً');
+authRoutes.get('/activation/status', async (c) => {
   const user = await requireAuthUser(c);
-  if (user.status === 'ACTIVE' || user.role === 'ADMIN') {
-    throw new AppError(400, 'حسابك مفعّل بالفعل', 'ALREADY_ACTIVE');
-  }
-  const telegramPairing = await issueTelegramPairingCipher(user.id);
-  return c.json({ telegramPairing });
+  const env = getEnv();
+  return c.json({
+    status: user.status,
+    verificationMethod: user.verificationMethod,
+    verifiedAt: user.verifiedAt,
+    telegramEnabled: env.isTelegramConfigured,
+    botUsername: env.TELEGRAM_BOT_USERNAME,
+    user: mapAuthUser(user),
+  });
 });
 
 authRoutes.post('/activation/whatsapp-code', async (c) => {
@@ -158,17 +153,6 @@ authRoutes.post('/activation/whatsapp-code', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { regenerate?: unknown };
   const whatsappVerificationCode = await ensureWhatsappVerificationCode(user.id, Boolean(body?.regenerate));
   return c.json({ whatsappVerificationCode });
-});
-
-authRoutes.post('/activation/verify', async (c) => {
-  checkRateLimit(c, 'activation', 25, 10 * 60 * 1000, 'محاولات تفعيل كثيرة، يرجى الانتظار قليلاً');
-  const user = await requireAuthUser(c);
-  const body = await c.req.json().catch(() => ({}));
-  const input = verifyActivationCodeSchema.parse(body);
-  const updated = (await verifyTelegramActivationCode(user.id, input.code)) as Row;
-  return c.json({
-    user: mapAuthUser(updated as unknown as AuthenticatedUser),
-  });
 });
 
 authRoutes.post('/telegram/webhook', async (c) => {

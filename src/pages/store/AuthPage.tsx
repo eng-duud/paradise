@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
@@ -74,18 +75,23 @@ export function AuthPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14">
-      <div className="surface-plinth rounded-[2rem] p-7 sm:p-8 space-y-6">
-        <div className="flex flex-col items-center text-center">
+    <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
+      <div className="surface-plinth rounded-[2rem] p-7 sm:p-9 space-y-6">
+        <div className="flex flex-col items-center text-center space-y-2">
           <BrandLogo />
+          <p className="text-xs font-medium text-ink-soft pt-1">
+            {mode === 'login'
+              ? 'سجّل دخولك لمتابعة طلباتك وإتمام مشترياتك بسهولة'
+              : 'أنشئ حسابك الجديد خلال ثوانٍ للبدء بالتسوق'}
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 rounded-2xl bg-sand-light p-1 border border-olive/15">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-sand-light p-1 border border-olive/14">
           <button
             type="button"
             onClick={() => setMode('login')}
-            className={`rounded-xl py-2 text-sm font-bold cursor-pointer ${
-              mode === 'login' ? 'bg-olive text-sand-white shadow-sm' : 'text-olive-deep'
+            className={`rounded-xl py-2.5 text-sm font-bold cursor-pointer ${
+              mode === 'login' ? 'bg-olive text-sand-white shadow-xs' : 'text-olive-deep hover:bg-sand-white/60'
             }`}
           >
             تسجيل الدخول
@@ -93,8 +99,8 @@ export function AuthPage() {
           <button
             type="button"
             onClick={() => setMode('register')}
-            className={`rounded-xl py-2 text-sm font-bold cursor-pointer ${
-              mode === 'register' ? 'bg-olive text-sand-white shadow-sm' : 'text-olive-deep'
+            className={`rounded-xl py-2.5 text-sm font-bold cursor-pointer ${
+              mode === 'register' ? 'bg-olive text-sand-white shadow-xs' : 'text-olive-deep hover:bg-sand-white/60'
             }`}
           >
             حساب جديد
@@ -143,11 +149,16 @@ export function AuthPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-2xl py-3.5 text-base btn-sun disabled:opacity-60 cursor-pointer"
+            className="w-full rounded-2xl py-3.5 text-base btn-sun disabled:opacity-60 cursor-pointer mt-1"
           >
             {submitting ? 'جاري التحقق...' : mode === 'login' ? 'دخول' : 'إنشاء الحساب والمتابعة للتفعيل'}
           </button>
         </form>
+
+        <div className="pt-2 border-t border-olive/10 flex items-center justify-center gap-2 text-[11px] font-medium text-ink-soft">
+          <ShieldCheck className="h-4 w-4 text-olive shrink-0" />
+          <span>بياناتك محمية ومشفّرة بالكامل</span>
+        </div>
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   ImageIcon,
   Lock,
   AlertTriangle,
+  ShoppingBag,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSiteConfig } from '../../context/SiteConfigContext';
@@ -171,22 +172,22 @@ export function CheckoutPage() {
 
   if (createdOrder) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-14">
+      <div className="mx-auto max-w-2xl px-4 py-14 sm:py-16">
         <div className="surface-plinth rounded-[2rem] p-8 sm:p-10 text-center space-y-6">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-olive text-sun shadow-card">
             <CheckCircle2 className="h-9 w-9" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">تم استلام طلبك بنجاح!</h1>
-            <p className="text-sm text-ink-soft leading-relaxed">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-olive-deep">تم استلام طلبك بنجاح!</h1>
+            <p className="text-sm text-ink-soft leading-relaxed max-w-md mx-auto">
               تم حجز الكميات مؤقتاً وإرفاق إيصال التحويل لمراجعته من فريق {settings.storeNameAr}. احتفظ برقم الطلب لمتابعة حالته.
             </p>
           </div>
 
-          <div className="rounded-2xl bg-sand-white border border-olive/20 p-5 space-y-3 text-sm">
+          <div className="rounded-2xl bg-sand-white border border-olive/15 p-5 space-y-3 text-sm shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-ink-soft">رقم الطلب</span>
-              <span className="font-latin font-bold text-lg text-olive-deep select-all">
+              <span className="font-latin font-extrabold text-lg text-olive-deep select-all">
                 {createdOrder.orderNumber}
               </span>
             </div>
@@ -200,13 +201,13 @@ export function CheckoutPage() {
                 {fmtSar(createdOrder.totalSarSnapshot, createdOrder.sarRoundingModeSnapshot)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs text-ink-soft border-t border-olive/10 pt-2">
+            <div className="flex items-center justify-between text-xs text-ink-soft border-t border-olive/10 pt-2.5">
               <span>سعر الصرف وقت الطلب</span>
-              <span className="tabular-nums">1 ر.س = {createdOrder.exchangeRateSnapshot} ر.ي</span>
+              <span className="tabular-nums font-semibold">1 ر.س = {createdOrder.exchangeRateSnapshot} ر.ي</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link
               to={`/track-order?order=${encodeURIComponent(createdOrder.orderNumber)}`}
               className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun"
@@ -225,8 +226,8 @@ export function CheckoutPage() {
 
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12">
-        <div className="h-72 animate-pulse rounded-[2rem] bg-sand-light" />
+      <div className="mx-auto max-w-4xl px-4 py-12">
+        <div className="h-72 rounded-[2rem] skeleton-shimmer" />
       </div>
     );
   }
@@ -234,12 +235,12 @@ export function CheckoutPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <div className="surface-plinth rounded-[2rem] p-8 text-center space-y-5">
+        <div className="surface-plinth rounded-[2rem] p-8 sm:p-10 text-center space-y-5">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-olive text-sun shadow-card">
             <Lock className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-2xl font-bold text-olive-deep">سجّل الدخول لإتمام طلبك</h1>
+            <h1 className="text-2xl font-extrabold text-olive-deep">سجّل الدخول لإتمام طلبك</h1>
             <p className="text-sm text-ink-soft leading-relaxed">
               لضمان أمان طلباتك وموثوقيتها، يتطلب إتمام الطلب وجود حساب مسجّل ومفعّل. سلتك محفوظة كما هي ولن تفقد أي منتج.
             </p>
@@ -263,12 +264,12 @@ export function CheckoutPage() {
   if (isPendingApproval) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <div className="surface-plinth rounded-[2rem] p-8 text-center space-y-5">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-200 text-amber-950 shadow-card">
+        <div className="surface-plinth rounded-[2rem] p-8 sm:p-10 text-center space-y-5">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 border border-amber-300 text-amber-900 shadow-xs">
             <AlertTriangle className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-2xl font-bold text-olive-deep">حسابك بانتظار التفعيل</h1>
+            <h1 className="text-2xl font-extrabold text-olive-deep">حسابك بانتظار التفعيل</h1>
             <p className="text-sm text-ink-soft leading-relaxed">
               قبل إتمام الطلب، فعّل حسابك خلال لحظات عبر <strong>بوت تيليجرام التلقائي</strong> أو{' '}
               <strong>كود واتساب المتجر</strong>. سلتك محفوظة بالكامل.
@@ -288,31 +289,58 @@ export function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-olive-deep">سلتك فارغة</h1>
-        <p className="text-sm text-ink-soft">أضف منتجات أولاً قبل الانتقال لصفحة الدفع.</p>
-        <Link to="/products" className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun">
-          تصفح المنتجات
-        </Link>
+      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+        <div className="surface-plinth rounded-[2rem] p-10 space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-olive/10 text-olive">
+            <ShoppingBag className="h-7 w-7" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-olive-deep">سلتك فارغة</h1>
+          <p className="text-sm text-ink-soft">أضف منتجات أولاً قبل الانتقال لصفحة الدفع.</p>
+          <Link to="/products" className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun">
+            تصفح المنتجات
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">إتمام الطلب</h1>
-        <p className="text-sm text-ink-soft mt-1">
-          سيتم ربط هذا الطلب مباشرةً بحسابك الموثّق ({user.name}).
-        </p>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10 sm:px-6 space-y-6">
+      {/* Header + Compact Step Strip */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="space-y-1">
+          <span className="section-eyebrow">الدفع الآمن</span>
+          <h1 className="section-title text-2xl sm:text-3xl">إتمام الطلب</h1>
+          <p className="text-sm text-ink-soft">
+            سيتم ربط هذا الطلب مباشرةً بحسابك الموثّق ({user.name}).
+          </p>
+        </div>
+
+        <ol className="flex flex-wrap items-center gap-2 text-xs font-bold text-olive-deep">
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-sand-white/85 border border-olive/15 px-3 py-1.5">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-olive text-[11px] text-sun">1</span>
+            التوصيل
+          </li>
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-sand-white/85 border border-olive/15 px-3 py-1.5">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-olive text-[11px] text-sun">2</span>
+            الحساب البنكي
+          </li>
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-sand-white/85 border border-olive/15 px-3 py-1.5">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-olive text-[11px] text-sun">3</span>
+            الإيصال
+          </li>
+        </ol>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:gap-8 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-6">
           {/* 1. Customer & Shipping Info */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-lg font-bold text-olive-deep flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-olive text-xs font-bold text-sun">1</span>
+          <section className="surface-glass rounded-[1.75rem] p-6 sm:p-7 space-y-5">
+            <h2 className="text-lg font-extrabold text-olive-deep flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-olive text-xs font-bold text-sun shadow-xs">
+                1
+              </span>
               بيانات المستلم والتوصيل
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -345,7 +373,7 @@ export function CheckoutPage() {
                 required
                 value={shippingZoneId}
                 onChange={(e) => setShippingZoneId(e.target.value)}
-                className="input-paradise font-semibold"
+                className="input-paradise font-semibold cursor-pointer"
               >
                 {shippingZones.length === 0 && (
                   <option value="">لا توجد مناطق شحن مضافة بعد</option>
@@ -382,14 +410,16 @@ export function CheckoutPage() {
           </section>
 
           {/* 2. Payment Account Selection */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-lg font-bold text-olive-deep flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-olive text-xs font-bold text-sun">2</span>
+          <section className="surface-glass rounded-[1.75rem] p-6 sm:p-7 space-y-5">
+            <h2 className="text-lg font-extrabold text-olive-deep flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-olive text-xs font-bold text-sun shadow-xs">
+                2
+              </span>
               اختر حساب التحويل البنكي أو المحفظة
             </h2>
 
             {paymentAccounts.length === 0 ? (
-              <div className="rounded-xl bg-amber-100 border border-amber-300 p-4 text-sm text-amber-950">
+              <div className="rounded-xl bg-amber-50 border border-amber-300 p-4 text-sm text-amber-950">
                 لم يتم تهيئة حسابات الدفع بعد من لوحة الإدارة.
               </div>
             ) : (
@@ -400,15 +430,19 @@ export function CheckoutPage() {
                     <div
                       key={acc.id}
                       onClick={() => setPaymentAccountId(acc.id)}
-                      className={`rounded-2xl border-2 p-4 cursor-pointer ${
+                      className={`rounded-2xl border-2 p-4 sm:p-5 cursor-pointer transition-all ${
                         active
                           ? 'border-olive bg-sand-white shadow-sm'
-                          : 'border-olive/15 bg-sand-white/60 hover:border-olive/40'
+                          : 'border-olive/14 bg-sand-white/65 hover:border-olive/40'
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${active ? 'bg-olive text-sun' : 'bg-olive/10 text-olive'}`}>
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                              active ? 'bg-olive text-sun' : 'bg-olive/10 text-olive'
+                            }`}
+                          >
                             {acc.type === 'BANK' ? <Building2 className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}
                           </span>
                           <div>
@@ -416,12 +450,14 @@ export function CheckoutPage() {
                             <div className="text-xs text-ink-soft">باسم: {acc.accountHolder}</div>
                           </div>
                         </div>
-                        <span className="rounded-full bg-olive/10 px-2.5 py-1 text-[11px] font-bold text-olive-deep">
-                          {acc.currency === 'YER' ? `تحويل باليمني (${fmtYer(totalYer)})` : `تحويل بالسعودي (${fmtSar(totalSar)})`}
+                        <span className="rounded-full bg-olive/10 px-3 py-1 text-[11px] font-bold text-olive-deep tabular-nums">
+                          {acc.currency === 'YER'
+                            ? `تحويل باليمني (${fmtYer(totalYer)})`
+                            : `تحويل بالسعودي (${fmtSar(totalSar)})`}
                         </span>
                       </div>
 
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-sand-light px-3.5 py-2.5 border border-sand-border/40">
+                      <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl bg-sand-light/90 px-4 py-2.5 border border-olive/12">
                         <div>
                           <span className="text-[11px] text-ink-soft block">رقم الحساب / المحفظة</span>
                           <span dir="ltr" className="font-latin font-bold text-base text-olive-deep tabular-nums tracking-wide">
@@ -434,7 +470,7 @@ export function CheckoutPage() {
                             e.stopPropagation();
                             void handleCopyAccount(acc.id, acc.accountNumber);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-sand-white px-3 py-1.5 text-xs font-bold text-olive-deep border border-olive/20 hover:bg-sun cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-sand-white px-3.5 py-2 text-xs font-bold text-olive-deep border border-olive/20 hover:bg-sun hover:border-sun cursor-pointer"
                         >
                           {copiedId === acc.id ? <Check className="h-3.5 w-3.5 text-olive" /> : <Copy className="h-3.5 w-3.5" />}
                           {copiedId === acc.id ? 'تم النسخ' : 'نسخ'}
@@ -442,7 +478,7 @@ export function CheckoutPage() {
                       </div>
 
                       {acc.instructionsAr && (
-                        <p className="mt-2.5 text-xs text-ink-soft leading-relaxed">{acc.instructionsAr}</p>
+                        <p className="mt-3 text-xs text-ink-soft leading-relaxed">{acc.instructionsAr}</p>
                       )}
                     </div>
                   );
@@ -452,9 +488,11 @@ export function CheckoutPage() {
           </section>
 
           {/* 3. Receipt Upload */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-lg font-bold text-olive-deep flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-olive text-xs font-bold text-sun">3</span>
+          <section className="surface-glass rounded-[1.75rem] p-6 sm:p-7 space-y-5">
+            <h2 className="text-lg font-extrabold text-olive-deep flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-olive text-xs font-bold text-sun shadow-xs">
+                3
+              </span>
               رفع صورة إيصال التحويل
             </h2>
 
@@ -487,7 +525,7 @@ export function CheckoutPage() {
                 onChange={handleFileChange}
                 className="sr-only"
               />
-              <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-olive/35 bg-sand-white/75 p-6 text-center hover:border-olive hover:bg-sand-white">
+              <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-olive/30 bg-sand-white/80 p-7 text-center hover:border-olive hover:bg-sand-white transition-colors">
                 {receiptPreview ? (
                   <div className="space-y-3 w-full">
                     <img
@@ -514,10 +552,15 @@ export function CheckoutPage() {
           </section>
         </div>
 
-        {/* Order Summary */}
+        {/* Sticky Order Summary */}
         <aside className="lg:col-span-5">
-          <div className="surface-plinth rounded-[1.75rem] p-6 space-y-5 sticky top-24">
-            <h2 className="text-lg font-bold text-olive-deep">ملخص الطلب</h2>
+          <div className="surface-plinth rounded-[1.75rem] p-6 sm:p-7 space-y-5 sticky top-24">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-olive-deep">ملخص الطلب</h2>
+              <span className="rounded-full bg-olive/10 px-2.5 py-0.5 text-xs font-bold text-olive-deep tabular-nums">
+                {items.reduce((s, i) => s + i.quantity, 0)} قطعة
+              </span>
+            </div>
 
             <ul className="divide-y divide-olive/10 max-h-72 overflow-y-auto pl-1">
               {items.map((item) => (
@@ -535,7 +578,7 @@ export function CheckoutPage() {
               ))}
             </ul>
 
-            <div className="space-y-2.5 border-y border-olive/15 py-4 text-sm">
+            <div className="space-y-2.5 border-y border-olive/12 py-4 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-ink-soft">المجموع الفرعي</span>
                 <span className="font-bold tabular-nums">{fmtYer(subtotalYer)}</span>
@@ -543,28 +586,29 @@ export function CheckoutPage() {
               <div className="flex items-center justify-between">
                 <span className="text-ink-soft">الشحن ({selectedZone?.nameAr || '—'})</span>
                 <span className="font-bold text-olive tabular-nums">
-                  {qualifiesFree ? 'مجاني 🎉' : fmtYer(shippingFeeYer)}
+                  {qualifiesFree ? 'مجاني' : fmtYer(shippingFeeYer)}
                 </span>
               </div>
-              <div className="flex items-center justify-between pt-2 text-base font-bold text-olive-deep">
+              <div className="flex items-center justify-between pt-2 text-base font-extrabold text-olive-deep">
                 <span>الإجمالي بالريال اليمني</span>
                 <span className="text-xl tabular-nums">{fmtYer(totalYer)}</span>
               </div>
               {(settings.showSarEquivalent || selectedPayment?.currency === 'SAR') && (
-                <>
-                  <div className="flex items-center justify-between rounded-xl bg-olive text-sand-white px-4 py-3">
+                <div className="pt-1 space-y-2">
+                  <div className="flex items-center justify-between rounded-xl bg-olive text-sand-white px-4 py-3 shadow-xs">
                     <span className="text-xs font-semibold">المقابل بالريال السعودي</span>
-                    <span className="text-lg font-bold text-sun tabular-nums">{fmtSar(totalSar)}</span>
+                    <span className="text-lg font-extrabold text-sun tabular-nums">{fmtSar(totalSar)}</span>
                   </div>
                   <p className="text-[11px] text-ink-soft text-center tabular-nums">
-                    محتسب بسعر صرف 1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar} {settings.primaryCurrencyLabel} (يُثبّت لحظة إرسال الطلب)
+                    محتسب بسعر صرف 1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar}{' '}
+                    {settings.primaryCurrencyLabel} (يُثبّت لحظة إرسال الطلب)
                   </p>
-                </>
+                </div>
               )}
             </div>
 
             {selectedPayment && (
-              <div className="rounded-xl bg-sand-white/80 border border-olive/15 px-3.5 py-2.5 text-xs text-ink-soft flex items-center gap-2">
+              <div className="rounded-xl bg-sand-white/85 border border-olive/12 px-3.5 py-2.5 text-xs text-ink-soft flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-olive shrink-0" />
                 <span>
                   الدفع عبر <strong>{selectedPayment.nameAr}</strong> بعملة{' '}

@@ -127,10 +127,20 @@ export function AdminCategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Consistent Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">الأقسام</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep tracking-tight">الأقسام</h1>
+            <span className="rounded-full bg-olive/12 px-2.5 py-0.5 text-xs font-bold text-olive-deep tabular-nums">
+              {categories.length}
+            </span>
+          </div>
+          <p className="text-sm text-ink-soft mt-1">
+            نظّم أقسام المتجر وصورها وترتيب ظهورها في القائمة والصفحة الرئيسية.
+          </p>
         </div>
+
         <button
           type="button"
           onClick={() => {
@@ -155,16 +165,18 @@ export function AdminCategoriesPage() {
         <form
           ref={formRef}
           onSubmit={(e) => void handleSave(e)}
-          className="surface-plinth rounded-[1.75rem] p-6 space-y-4"
+          className="surface-plinth rounded-[1.75rem] p-5 sm:p-6 space-y-5"
         >
-          <h2 className="text-base font-bold text-olive-deep">
-            {draft.id ? 'تعديل القسم' : 'إضافة قسم جديد'}
-          </h2>
+          <div className="flex items-center justify-between gap-2 border-b border-olive/12 pb-3.5">
+            <h2 className="text-base sm:text-lg font-bold text-olive-deep">
+              {draft.id ? 'تعديل القسم' : 'إضافة قسم جديد'}
+            </h2>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
             {/* Image preview column */}
-            <div className="md:col-span-3 space-y-2">
-              <div className="relative h-36 w-full overflow-hidden rounded-2xl border border-olive/20 bg-sand-light flex items-center justify-center">
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="relative h-40 w-full overflow-hidden rounded-2xl border border-olive/20 bg-sand-light flex items-center justify-center">
                 {formImageSrc ? (
                   <img
                     src={formImageSrc}
@@ -172,23 +184,23 @@ export function AdminCategoriesPage() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex flex-col items-center gap-1 text-olive/45 text-xs">
+                  <div className="flex flex-col items-center gap-1.5 text-olive/45 text-xs">
                     <FolderOpen className="h-7 w-7" />
                     <span>لا توجد صورة</span>
                   </div>
                 )}
                 {previewUrl && (
-                  <span className="absolute top-2 right-2 rounded-full bg-sun px-2 py-0.5 text-[10px] font-bold text-ink-deep">
+                  <span className="absolute top-2 right-2 rounded-full bg-sun px-2 py-0.5 text-[10px] font-bold text-ink-deep shadow-xs">
                     جديدة
                   </span>
                 )}
                 {!previewUrl && draft.currentImageUrl && (
-                  <span className="absolute top-2 right-2 rounded-full bg-olive/90 px-2 py-0.5 text-[10px] font-bold text-sand-white">
+                  <span className="absolute top-2 right-2 rounded-full bg-olive/90 px-2 py-0.5 text-[10px] font-bold text-sand-white shadow-xs">
                     الحالية
                   </span>
                 )}
               </div>
-              <label className="w-full inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs btn-olive cursor-pointer">
+              <label className="w-full inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs btn-olive cursor-pointer">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -209,7 +221,7 @@ export function AdminCategoriesPage() {
             {/* Fields column */}
             <div className="md:col-span-9 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-olive-deep">اسم القسم *</label>
                   <input
                     required
@@ -219,7 +231,7 @@ export function AdminCategoriesPage() {
                     className="input-paradise"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-olive-deep">
                     الرابط المختصر *
                   </label>
@@ -237,7 +249,7 @@ export function AdminCategoriesPage() {
                     className="input-paradise text-left font-latin"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-olive-deep">الترتيب</label>
                   <input
                     type="number"
@@ -251,7 +263,8 @@ export function AdminCategoriesPage() {
                   />
                 </div>
               </div>
-              <div className="space-y-1">
+
+              <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">وصف قصير للقسم</label>
                 <input
                   placeholder="وصف قصير للقسم"
@@ -260,7 +273,8 @@ export function AdminCategoriesPage() {
                   className="input-paradise"
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-olive/12 pt-3">
                 <label className="inline-flex items-center gap-2 text-sm font-bold text-olive-deep cursor-pointer">
                   <input
                     type="checkbox"
@@ -274,7 +288,7 @@ export function AdminCategoriesPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-xl px-5 py-2 text-sm btn-sun cursor-pointer disabled:opacity-50"
+                    className="rounded-xl px-5 py-2.5 text-sm btn-sun cursor-pointer disabled:opacity-50"
                   >
                     {saving ? 'جاري الحفظ...' : 'حفظ'}
                   </button>
@@ -284,7 +298,7 @@ export function AdminCategoriesPage() {
                       setDraft(null);
                       setImageFile(null);
                     }}
-                    className="rounded-xl px-5 py-2 text-sm btn-outline-olive cursor-pointer"
+                    className="rounded-xl px-5 py-2.5 text-sm btn-outline-olive cursor-pointer"
                   >
                     إلغاء
                   </button>
@@ -296,17 +310,27 @@ export function AdminCategoriesPage() {
       )}
 
       {isLoading ? (
-        <div className="h-48 animate-pulse rounded-2xl bg-sand-card" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-64 animate-pulse rounded-2xl bg-sand-card" />
+          ))}
+        </div>
+      ) : categories.length === 0 ? (
+        <div className="surface-glass rounded-[1.75rem] p-12 text-center space-y-3">
+          <FolderOpen className="h-10 w-10 text-olive/35 mx-auto" />
+          <p className="text-sm font-bold text-olive-deep">لا توجد أقسام مضافة بعد</p>
+          <p className="text-xs text-ink-soft">أضف أول قسم لتنظيم منتجات متجر بارادايس.</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {categories.map((cat) => (
             <div
               key={cat.id}
-              className={`surface-glass rounded-2xl overflow-hidden flex flex-col transition-opacity ${
+              className={`surface-glass rounded-2xl overflow-hidden flex flex-col transition-all hover:-translate-y-0.5 ${
                 !cat.isActive ? 'opacity-80' : ''
               }`}
             >
-              <div className="relative h-40 bg-sand-light flex items-center justify-center">
+              <div className="relative h-40 bg-sand-light flex items-center justify-center overflow-hidden">
                 {cat.imageUrl ? (
                   <img
                     src={apiUrl(cat.imageUrl)}
@@ -336,8 +360,12 @@ export function AdminCategoriesPage() {
                   />
                   {cat.isActive ? 'نشط' : 'مخفي'}
                 </button>
+                <span className="absolute top-2.5 left-2.5 rounded-full bg-ink-deep/65 backdrop-blur-xs px-2 py-0.5 text-[10px] font-bold text-sand-white tabular-nums">
+                  #{cat.sortOrder}
+                </span>
               </div>
-              <div className="p-4 flex-1 flex flex-col gap-2">
+
+              <div className="p-4 flex-1 flex flex-col gap-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="font-bold text-olive-deep truncate">{cat.nameAr}</h3>
@@ -348,17 +376,23 @@ export function AdminCategoriesPage() {
                   <Link
                     to={adminPath(`products?category=${encodeURIComponent(cat.slug)}`)}
                     title={`عرض منتجات قسم ${cat.nameAr}`}
-                    className="shrink-0 rounded-full bg-olive/12 hover:bg-sun/70 px-2.5 py-0.5 text-[11px] font-bold text-olive-deep tabular-nums"
+                    className="shrink-0 rounded-full bg-olive/12 hover:bg-sun/70 px-2.5 py-0.5 text-[11px] font-bold text-olive-deep tabular-nums transition-colors"
                   >
                     {cat.productCount ?? 0} منتج
                   </Link>
                 </div>
 
-                <div className="mt-auto pt-2 flex items-center gap-2">
+                {cat.descriptionAr && (
+                  <p className="text-xs text-ink-soft line-clamp-2 leading-relaxed">
+                    {cat.descriptionAr}
+                  </p>
+                )}
+
+                <div className="mt-auto pt-3 border-t border-olive/10 flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => openEditForm(cat)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-xs btn-outline-olive cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs btn-outline-olive cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     تعديل
@@ -369,7 +403,7 @@ export function AdminCategoriesPage() {
                     rel="noopener noreferrer"
                     title="معاينة القسم في المتجر"
                     aria-label="معاينة القسم في المتجر"
-                    className="rounded-lg p-1.5 bg-sand-white border border-olive/15 text-olive-deep hover:border-olive"
+                    className="rounded-xl p-2 bg-sand-white border border-olive/15 text-olive-deep hover:border-olive"
                   >
                     <ExternalLink className="h-4 w-4" />
                   </Link>
@@ -377,7 +411,7 @@ export function AdminCategoriesPage() {
                     type="button"
                     onClick={() => void handleDelete(cat.id)}
                     aria-label={`حذف قسم ${cat.nameAr}`}
-                    className="rounded-lg p-1.5 bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer"
+                    className="rounded-xl p-2 bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

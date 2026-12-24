@@ -13,6 +13,10 @@ import {
   Edit3,
   CheckCircle2,
   Calculator,
+  Megaphone,
+  Phone,
+  FileText,
+  Sparkles,
 } from 'lucide-react';
 import {
   convertYerToSar,
@@ -256,7 +260,13 @@ export function AdminSettingsPage() {
   };
 
   if (isLoading || !form) {
-    return <div className="h-96 animate-pulse rounded-3xl bg-sand-card" />;
+    return (
+      <div className="space-y-6">
+        <div className="h-16 animate-pulse rounded-2xl bg-sand-card" />
+        <div className="h-14 animate-pulse rounded-2xl bg-sand-card" />
+        <div className="h-96 animate-pulse rounded-3xl bg-sand-card" />
+      </div>
+    );
   }
 
   const tabs = [
@@ -277,9 +287,12 @@ export function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Consistent Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">تهيئة بيانات الموقع الأساسية</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep tracking-tight">
+            تهيئة بيانات الموقع الأساسية
+          </h1>
           <p className="text-sm text-ink-soft mt-1">
             تحكّم بكل بيانات متجر <strong>{form.storeNameAr}</strong> من هنا؛ أي تعديل ينعكس فوراً في الواجهة الأمامية.
           </p>
@@ -290,7 +303,7 @@ export function AdminSettingsPage() {
             type="button"
             disabled={saving}
             onClick={() => void handleSaveSettings()}
-            className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm btn-sun cursor-pointer disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             {saving ? 'جاري الحفظ...' : 'حفظ التغييرات'}
@@ -298,31 +311,49 @@ export function AdminSettingsPage() {
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 rounded-2xl bg-sand-card p-1.5 border border-olive/15">
-        {tabs.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => switchTab(id)}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer ${
-              activeTab === id
-                ? 'bg-olive text-sand-white shadow-sm'
-                : 'text-olive-deep hover:bg-sand-light'
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
+      {/* Segmented Navigation Tabs */}
+      <div
+        className="grid grid-cols-2 lg:grid-cols-4 gap-2 rounded-2xl bg-sand-card/90 p-1.5 border border-olive/15 shadow-xs"
+        role="tablist"
+        aria-label="أقسام الإعدادات"
+      >
+        {tabs.map(({ id, label, icon: Icon }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => switchTab(id)}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold cursor-pointer transition-all ${
+                isActive
+                  ? 'bg-olive text-sand-white shadow-sm'
+                  : 'text-olive-deep hover:bg-sand-light'
+              }`}
+            >
+              <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-sun' : 'text-olive'}`} />
+              <span className="truncate">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ==================== TAB 1: IDENTITY, HERO, CONTACT & SEO ==================== */}
       {activeTab === 'identity' && (
         <form onSubmit={handleSaveSettings} className="space-y-6">
           {/* Brand Assets Uploads */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-lg font-bold text-olive-deep">الشعار وأصول الهوية البصرية</h2>
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-2.5 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/12 text-olive-deep">
+                <Palette className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">الشعار وأصول الهوية البصرية</h2>
+                <p className="text-xs text-ink-soft">شعار المتجر، أيقونة المتصفح، وصورة المشاركة الاجتماعية</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {(
                 [
@@ -331,10 +362,10 @@ export function AdminSettingsPage() {
                   { key: 'og', label: 'صورة المشاركة (OG Image)', url: form.ogImageUrl, hint: 'نسبة 16:9 لمواقع التواصل' },
                 ] as const
               ).map((asset) => (
-                <div key={asset.key} className="rounded-2xl bg-sand-white p-4 border border-olive/15 space-y-3">
+                <div key={asset.key} className="rounded-2xl bg-sand-white/95 p-4 border border-olive/15 flex flex-col gap-3">
                   <div>
                     <p className="text-sm font-bold text-olive-deep">{asset.label}</p>
-                    <p className="text-xs text-ink-soft">{asset.hint}</p>
+                    <p className="text-xs text-ink-soft mt-0.5">{asset.hint}</p>
                   </div>
                   <div className="flex h-28 items-center justify-center rounded-xl bg-sand-light overflow-hidden border border-sand-border/40">
                     {asset.url ? (
@@ -343,7 +374,7 @@ export function AdminSettingsPage() {
                       <span className="text-xs text-ink-soft/70">لا توجد صورة مرفوعة</span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 mt-auto">
                     <label className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs btn-olive cursor-pointer">
                       <input
                         type="file"
@@ -374,8 +405,17 @@ export function AdminSettingsPage() {
           </section>
 
           {/* Store Identity & Hero */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-lg font-bold text-olive-deep">الاسم والوصف والقسم الرئيسي (Hero)</h2>
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-2.5 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sun text-ink-deep">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">الاسم والوصف والقسم الرئيسي (Hero)</h2>
+                <p className="text-xs text-ink-soft">نصوص العلامة التجارية والواجهة الترحيبية للمتجر</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">اسم المتجر بالعربية *</label>
@@ -443,17 +483,22 @@ export function AdminSettingsPage() {
                   dir="ltr"
                   value={form.heroCtaLink ?? ''}
                   onChange={(e) => setForm({ ...form, heroCtaLink: e.target.value })}
-                  className="input-paradise text-left"
+                  className="input-paradise text-left font-latin"
                 />
               </div>
             </div>
           </section>
 
           {/* Announcement Bar */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-olive-deep">شريط الإعلان العلوي</h2>
-              <label className="inline-flex items-center gap-2 text-sm font-bold text-olive-deep cursor-pointer">
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-olive/10 pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/12 text-olive-deep">
+                  <Megaphone className="h-4 w-4" />
+                </span>
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">شريط الإعلان العلوي</h2>
+              </div>
+              <label className="inline-flex items-center gap-2 rounded-xl bg-sand-white border border-olive/15 px-3.5 py-2 text-xs font-bold text-olive-deep cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.announcementEnabled}
@@ -479,15 +524,24 @@ export function AdminSettingsPage() {
                   value={form.announcementLink ?? ''}
                   onChange={(e) => setForm({ ...form, announcementLink: e.target.value })}
                   placeholder="/products"
-                  className="input-paradise text-left"
+                  className="input-paradise text-left font-latin"
                 />
               </div>
             </div>
           </section>
 
           {/* Contact & Socials */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-lg font-bold text-olive-deep">بيانات التواصل وحسابات السوشيال ميديا</h2>
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-2.5 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/12 text-olive-deep">
+                <Phone className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">بيانات التواصل وحسابات السوشيال ميديا</h2>
+                <p className="text-xs text-ink-soft">أرقام التواصل، واتساب التوثيق، العنوان، وروابط الشبكات الاجتماعية</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">رقم الهاتف للعرض</label>
@@ -520,7 +574,7 @@ export function AdminSettingsPage() {
                   type="email"
                   value={form.contactEmail}
                   onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
-                  className="input-paradise text-left"
+                  className="input-paradise text-left font-latin"
                 />
               </div>
               <div className="space-y-1.5">
@@ -541,40 +595,52 @@ export function AdminSettingsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
-              {(
-                [
-                  ['instagram', 'Instagram URL'],
-                  ['facebook', 'Facebook URL'],
-                  ['tiktok', 'TikTok URL'],
-                  ['x', 'X (Twitter) URL'],
-                  ['snapchat', 'Snapchat URL'],
-                  ['telegram', 'Telegram URL'],
-                  ['youtube', 'YouTube URL'],
-                ] as const
-              ).map(([key, placeholder]) => (
-                <div key={key} className="space-y-1">
-                  <label className="block text-[11px] font-bold text-olive capitalize">{key}</label>
-                  <input
-                    dir="ltr"
-                    value={form.socialLinks?.[key] ?? ''}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        socialLinks: { ...form.socialLinks, [key]: e.target.value },
-                      })
-                    }
-                    placeholder={placeholder}
-                    className="input-paradise text-xs text-left"
-                  />
-                </div>
-              ))}
+            <div className="border-t border-olive/10 pt-4">
+              <p className="text-xs font-bold text-olive-deep mb-3">روابط الشبكات الاجتماعية</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(
+                  [
+                    ['instagram', 'Instagram URL'],
+                    ['facebook', 'Facebook URL'],
+                    ['tiktok', 'TikTok URL'],
+                    ['x', 'X (Twitter) URL'],
+                    ['snapchat', 'Snapchat URL'],
+                    ['telegram', 'Telegram URL'],
+                    ['youtube', 'YouTube URL'],
+                  ] as const
+                ).map(([key, placeholder]) => (
+                  <div key={key} className="space-y-1">
+                    <label className="block text-[11px] font-bold text-olive capitalize">{key}</label>
+                    <input
+                      dir="ltr"
+                      value={form.socialLinks?.[key] ?? ''}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          socialLinks: { ...form.socialLinks, [key]: e.target.value },
+                        })
+                      }
+                      placeholder={placeholder}
+                      className="input-paradise text-xs text-left font-latin"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
 
           {/* Footer, Policies & SEO */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-lg font-bold text-olive-deep">الفوتر، السياسات، ومحركات البحث (SEO)</h2>
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-2.5 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/12 text-olive-deep">
+                <FileText className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">الفوتر، السياسات، ومحركات البحث (SEO)</h2>
+                <p className="text-xs text-ink-soft">نصوص التذييل، سياسات الشحن والاسترجاع، وبيانات الأرشفة</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">نبذة الفوتر</label>
@@ -634,9 +700,17 @@ export function AdminSettingsPage() {
 
       {/* ==================== TAB 2: CURRENCY & EXCHANGE RATE ==================== */}
       {activeTab === 'currency' && (
-        <form onSubmit={handleSaveSettings} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 surface-glass rounded-[1.75rem] p-6 space-y-5">
-            <h2 className="text-lg font-bold text-olive-deep">إعدادات العملة وسعر الصرف</h2>
+        <form onSubmit={handleSaveSettings} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-2.5 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sun text-ink-deep">
+                <Coins className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">إعدادات العملة وسعر الصرف</h2>
+                <p className="text-xs text-ink-soft">تحديث سعر التحويل وقاعدة التقريب دون التأثير على الطلبات السابقة</p>
+              </div>
+            </div>
 
             <div className="space-y-1.5">
               <label className="block text-sm font-bold text-olive-deep">
@@ -652,7 +726,7 @@ export function AdminSettingsPage() {
                 onChange={(e) => setForm({ ...form, exchangeRateYerPerSar: Number(e.target.value) })}
                 className="input-paradise text-xl font-bold text-right tabular-nums"
               />
-              <p className="text-xs text-ink-soft">
+              <p className="text-xs text-ink-soft leading-relaxed">
                 مثال: إذا كان 1 ريال سعودي يساوي 140 ريال يمني فاكتب <strong className="tabular-nums">140</strong> (أو 530 حسب السوق المعتمد).
                 الطلبات السابقة تحتفظ بلقطة السعر القديم ولا تتأثر.
               </p>
@@ -673,7 +747,7 @@ export function AdminSettingsPage() {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">رمز العملة الأساسية</label>
                 <input
@@ -692,23 +766,26 @@ export function AdminSettingsPage() {
               </div>
             </div>
 
-            <label className="inline-flex items-center gap-2.5 text-sm font-bold text-olive-deep cursor-pointer pt-1">
+            <label className="flex items-center gap-2.5 rounded-xl border border-olive/15 bg-sand-white/85 px-4 py-3 text-sm font-bold text-olive-deep cursor-pointer">
               <input
                 type="checkbox"
                 checked={form.showSarEquivalent}
                 onChange={(e) => setForm({ ...form, showSarEquivalent: e.target.checked })}
-                className="h-4 w-4 accent-olive"
+                className="h-4 w-4 accent-olive shrink-0"
               />
               عرض السعر المقابل بالريال السعودي بجانب السعر اليمني في المتجر
             </label>
           </div>
 
           <aside className="lg:col-span-5">
-            <div className="surface-plinth rounded-[1.75rem] p-6 space-y-4 sticky top-6">
-              <div className="flex items-center gap-2 text-olive-deep">
-                <Calculator className="h-5 w-5 text-olive" />
+            <div className="surface-plinth rounded-[1.75rem] p-5 sm:p-6 space-y-4 sticky top-20">
+              <div className="flex items-center gap-2.5 border-b border-olive/12 pb-3.5 text-olive-deep">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive text-sun">
+                  <Calculator className="h-4 w-4" />
+                </span>
                 <h3 className="text-base font-bold">حاسبة المعاينة الفورية</h3>
               </div>
+
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-ink-soft">أدخل أي سعر بالريال اليمني للتجربة</label>
                 <input
@@ -721,7 +798,7 @@ export function AdminSettingsPage() {
                 />
               </div>
 
-              <div className="rounded-2xl bg-olive text-sand-white p-5 space-y-2 text-center">
+              <div className="rounded-2xl bg-olive text-sand-white p-5 space-y-2 text-center shadow-xs">
                 <p className="text-xs text-sand-light/80 tabular-nums">
                   {previewAmountYer.toLocaleString('en-US')} {form.primaryCurrencyLabel} ÷ {form.exchangeRateYerPerSar || 140}
                 </p>
@@ -738,7 +815,7 @@ export function AdminSettingsPage() {
       {/* ==================== TAB 3: SHIPPING & ZONES ==================== */}
       {activeTab === 'shipping' && (
         <div className="space-y-6">
-          <div className="surface-glass rounded-[1.75rem] p-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="surface-glass rounded-[1.75rem] p-5 sm:p-6 flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1.5 flex-1 min-w-[240px] max-w-md">
               <label className="block text-sm font-bold text-olive-deep">
                 الحد الأدنى للشحن المجاني ({form.primaryCurrencyLabel}) — اتركه فارغاً للتعطيل
@@ -757,12 +834,12 @@ export function AdminSettingsPage() {
                 className="input-paradise text-right tabular-nums"
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => void handleSaveSettings()}
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm btn-olive cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm btn-olive cursor-pointer disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
                 حفظ حد الشحن المجاني
@@ -778,7 +855,7 @@ export function AdminSettingsPage() {
                     sortOrder: zones.length + 1,
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl px-5 py-3 text-sm btn-sun cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm btn-sun cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 إضافة منطقة
@@ -787,11 +864,11 @@ export function AdminSettingsPage() {
           </div>
 
           {zoneDraft && (
-            <form onSubmit={handleSaveZone} className="surface-plinth rounded-[1.75rem] p-6 space-y-4">
-              <h3 className="text-base font-bold text-olive-deep">
+            <form onSubmit={handleSaveZone} className="surface-plinth rounded-[1.75rem] p-5 sm:p-6 space-y-4">
+              <h3 className="text-base font-bold text-olive-deep border-b border-olive/12 pb-3">
                 {zoneDraft.id ? 'تعديل منطقة الشحن' : 'إضافة منطقة شحن جديدة'}
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
                 <input
                   required
                   placeholder="اسم المدينة / المنطقة"
@@ -824,7 +901,7 @@ export function AdminSettingsPage() {
                   مفعّلة
                 </label>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 pt-1">
                 <button type="submit" className="rounded-xl px-5 py-2 text-sm btn-sun cursor-pointer">حفظ</button>
                 <button type="button" onClick={() => setZoneDraft(null)} className="rounded-xl px-5 py-2 text-sm btn-outline-olive cursor-pointer">إلغاء</button>
               </div>
@@ -834,36 +911,44 @@ export function AdminSettingsPage() {
           <div className="surface-glass rounded-[1.75rem] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-right">
-                <thead className="bg-sand-light border-b border-olive/15 text-xs text-ink-soft">
+                <thead className="bg-sand-light/85 border-b border-olive/15 text-xs text-ink-soft">
                   <tr>
-                    <th className="p-4 font-bold">المدينة / المنطقة</th>
-                    <th className="p-4 font-bold">رسوم الشحن</th>
-                    <th className="p-4 font-bold">المدة المتوقعة</th>
-                    <th className="p-4 font-bold">الحالة</th>
-                    <th className="p-4 font-bold">إجراءات</th>
+                    <th className="py-3.5 pr-5 pl-3 font-bold">المدينة / المنطقة</th>
+                    <th className="py-3.5 px-3 font-bold">رسوم الشحن</th>
+                    <th className="py-3.5 px-3 font-bold">المدة المتوقعة</th>
+                    <th className="py-3.5 px-3 font-bold">الحالة</th>
+                    <th className="py-3.5 pl-5 pr-3 font-bold text-left">إجراءات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-olive/10">
                   {zones.map((z) => (
-                    <tr key={z.id} className="hover:bg-sand-white/60">
-                      <td className="p-4 font-bold text-olive-deep">{z.nameAr}</td>
-                      <td className="p-4 tabular-nums">
-                        <div className="font-bold">{z.feeYer.toLocaleString('en-US')} {form.primaryCurrencyLabel}</div>
-                        <div className="text-xs text-olive">≈ {z.feeSar} {form.secondaryCurrencyLabel}</div>
+                    <tr key={z.id} className="hover:bg-sand-white/70 transition-colors">
+                      <td className="py-3.5 pr-5 pl-3 font-bold text-olive-deep">{z.nameAr}</td>
+                      <td className="py-3.5 px-3 tabular-nums whitespace-nowrap">
+                        <div className="font-bold text-olive-deep">
+                          {z.feeYer.toLocaleString('en-US')} {form.primaryCurrencyLabel}
+                        </div>
+                        <div className="text-xs text-olive font-semibold">
+                          ≈ {z.feeSar} {form.secondaryCurrencyLabel}
+                        </div>
                       </td>
-                      <td className="p-4 text-ink-soft">{z.estimatedDaysAr}</td>
-                      <td className="p-4">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${z.isActive ? 'bg-olive text-sand-white' : 'bg-sand-border/50 text-ink-soft'}`}>
+                      <td className="py-3.5 px-3 text-ink-soft">{z.estimatedDaysAr}</td>
+                      <td className="py-3.5 px-3">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            z.isActive ? 'bg-olive text-sand-white' : 'bg-sand-border/50 text-ink-soft'
+                          }`}
+                        >
                           {z.isActive ? <CheckCircle2 className="h-3 w-3 text-sun" /> : null}
                           {z.isActive ? 'نشطة' : 'معطّلة'}
                         </span>
                       </td>
-                      <td className="p-4">
-                        <div className="flex items-center gap-2">
+                      <td className="py-3.5 pl-5 pr-3">
+                        <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setZoneDraft(z)}
-                            className="rounded-lg p-2 bg-sand-white hover:bg-sun text-olive-deep cursor-pointer"
+                            className="rounded-lg p-2 bg-sand-white border border-olive/15 hover:bg-sun text-olive-deep cursor-pointer"
                             aria-label="تعديل"
                           >
                             <Edit3 className="h-4 w-4" />
@@ -890,7 +975,7 @@ export function AdminSettingsPage() {
       {/* ==================== TAB 4: PAYMENT ACCOUNTS ==================== */}
       {activeTab === 'payments' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between gap-4">
+          <div className="surface-glass rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-ink-soft">
               تظهر هذه الحسابات والمحافظ للعميل في صفحة إتمام الطلب ليحوّل إليها ويرفع صورة الإيصال.
             </p>
@@ -916,8 +1001,8 @@ export function AdminSettingsPage() {
           </div>
 
           {paymentDraft && (
-            <form onSubmit={handleSavePayment} className="surface-plinth rounded-[1.75rem] p-6 space-y-4">
-              <h3 className="text-base font-bold text-olive-deep">
+            <form onSubmit={handleSavePayment} className="surface-plinth rounded-[1.75rem] p-5 sm:p-6 space-y-4">
+              <h3 className="text-base font-bold text-olive-deep border-b border-olive/12 pb-3">
                 {paymentDraft.id ? 'تعديل حساب الدفع' : 'إضافة حساب دفع جديد'}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -976,16 +1061,16 @@ export function AdminSettingsPage() {
                 onChange={(e) => setPaymentDraft({ ...paymentDraft, instructionsAr: e.target.value })}
                 className="input-paradise"
               />
-              <div className="flex items-center gap-2">
-                <button type="submit" className="rounded-xl px-5 py-2 text-sm btn-sun cursor-pointer">حفظ الحساب</button>
-                <button type="button" onClick={() => setPaymentDraft(null)} className="rounded-xl px-5 py-2 text-sm btn-outline-olive cursor-pointer">إلغاء</button>
+              <div className="flex items-center gap-2 pt-1">
+                <button type="submit" className="rounded-xl px-5 py-2.5 text-sm btn-sun cursor-pointer">حفظ الحساب</button>
+                <button type="button" onClick={() => setPaymentDraft(null)} className="rounded-xl px-5 py-2.5 text-sm btn-outline-olive cursor-pointer">إلغاء</button>
               </div>
             </form>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {accounts.map((acc) => (
-              <div key={acc.id} className="surface-glass rounded-2xl p-5 space-y-3">
+              <div key={acc.id} className="surface-glass rounded-2xl p-5 flex flex-col gap-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
@@ -996,22 +1081,29 @@ export function AdminSettingsPage() {
                     </div>
                     <p className="text-xs text-ink-soft mt-0.5">باسم: {acc.accountHolder}</p>
                   </div>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${acc.isActive ? 'bg-olive text-sand-white' : 'bg-sand-border/60 text-ink-soft'}`}>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      acc.isActive ? 'bg-olive text-sand-white' : 'bg-sand-border/60 text-ink-soft'
+                    }`}
+                  >
                     {acc.isActive ? 'نشط' : 'معطّل'}
                   </span>
                 </div>
 
-                <div dir="ltr" className="rounded-xl bg-sand-white px-4 py-2.5 text-right font-latin font-bold text-base text-olive-deep tabular-nums border border-olive/15">
+                <div
+                  dir="ltr"
+                  className="rounded-xl bg-sand-white px-4 py-3 text-right font-latin font-bold text-base text-olive-deep tabular-nums border border-olive/15"
+                >
                   {acc.accountNumber}
                 </div>
 
-                {acc.instructionsAr && <p className="text-xs text-ink-soft">{acc.instructionsAr}</p>}
+                {acc.instructionsAr && <p className="text-xs text-ink-soft leading-relaxed">{acc.instructionsAr}</p>}
 
-                <div className="flex items-center gap-2 pt-1">
+                <div className="mt-auto flex items-center gap-2 pt-2 border-t border-olive/10">
                   <button
                     type="button"
                     onClick={() => setPaymentDraft(acc)}
-                    className="inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs btn-outline-olive cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs btn-outline-olive cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                     تعديل
@@ -1019,7 +1111,7 @@ export function AdminSettingsPage() {
                   <button
                     type="button"
                     onClick={() => void handleDeletePayment(acc.id)}
-                    className="inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs bg-rose-100 text-rose-800 font-bold hover:bg-rose-200 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs bg-rose-100 text-rose-800 font-bold hover:bg-rose-200 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     حذف

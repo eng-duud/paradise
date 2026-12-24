@@ -7,13 +7,15 @@ import {
   Check,
   RefreshCw,
   ShieldCheck,
-  CheckCircle2,
+  Smartphone,
+  Sparkles,
   AlertTriangle,
   ArrowLeft,
   LogOut,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { ApiError, apiFetch, type TelegramPairingCipherDTO } from '../../lib/api';
+import { ApiError, apiFetch } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useCartStore } from '../../store/cartStore';
@@ -46,8 +48,6 @@ export function ActivateAccountPage() {
     cartCount > 0 ? '/checkout' : '/account/orders'
   );
 
-  const [pairing, setPairing] = useState<TelegramPairingCipherDTO | null>(null);
-  const [loadingCipher, setLoadingCipher] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [waCode, setWaCode] = useState<string>(user?.whatsappVerificationCode ?? '');
@@ -66,46 +66,31 @@ export function ActivateAccountPage() {
     }
   }, [isLoading, user, isActiveUser, navigate, redirectTarget]);
 
-  // Load initial Telegram pairing cipher + ensure WhatsApp code exists
+  // Ensure WhatsApp fallback verification code exists for manual activation
   useEffect(() => {
-    if (!user || isActiveUser) return;
+    if (!user || isActiveUser || user.whatsappVerificationCode) return;
     let cancelled = false;
 
-    const loadCodes = async () => {
-      setLoadingCipher(true);
+    const ensureWaCode = async () => {
       try {
-        const res = await apiFetch<{ telegramPairing: TelegramPairingCipherDTO }>(
-          '/api/auth/activation/cipher',
-          { method: 'POST' }
+        const res = await apiFetch<{ whatsappVerificationCode: string }>(
+          '/api/auth/activation/whatsapp-code',
+          { method: 'POST', body: JSON.stringify({ regenerate: false }) }
         );
-        if (!cancelled) setPairing(res.telegramPairing);
+        if (!cancelled) setWaCode(res.whatsappVerificationCode);
       } catch {
-        // Ignore initial cipher fetch error; user can retry manually
-      } finally {
-        if (!cancelled) setLoadingCipher(false);
-      }
-
-      if (!user.whatsappVerificationCode) {
-        try {
-          const res = await apiFetch<{ whatsappVerificationCode: string }>(
-            '/api/auth/activation/whatsapp-code',
-            { method: 'POST', body: JSON.stringify({ regenerate: false }) }
-          );
-          if (!cancelled) setWaCode(res.whatsappVerificationCode);
-        } catch {
-          // ignore
-        }
+        // Ignore; user can still use Telegram instant activation
       }
     };
 
-    void loadCodes();
+    void ensureWaCode();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, isActiveUser]);
+  }, [user?.id, isActiveUser, user?.whatsappVerificationCode]);
 
-  // Poll frequently so Telegram activation redirects the customer immediately.
+  // Poll every 3 seconds so Telegram activation redirects the customer immediately
   useEffect(() => {
     if (!user || isActiveUser) return;
     const timer = window.setInterval(() => {
@@ -126,22 +111,6 @@ export function ActivateAccountPage() {
     }
   };
 
-  const handleRegenerateCipher = async () => {
-    setLoadingCipher(true);
-    try {
-      const res = await apiFetch<{ telegramPairing: TelegramPairingCipherDTO }>(
-        '/api/auth/activation/cipher',
-        { method: 'POST' }
-      );
-      setPairing(res.telegramPairing);
-      toast.success('تم توليد شيفرة ربط جديدة صالحة لمدة 15 دقيقة');
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'تعذّر توليد الشيفرة');
-    } finally {
-      setLoadingCipher(false);
-    }
-  };
-
   const handleCheckStatusNow = async () => {
     setCheckingStatus(true);
     try {
@@ -150,7 +119,7 @@ export function ActivateAccountPage() {
         toast.success('تم تفعيل حسابك بنجاح!');
         navigate(redirectTarget, { replace: true });
       } else {
-        toast.info('الحساب لا يزال بانتظار التفعيل — أرسل كود واتساب أو أكمل التحقق عبر تيليجرام');
+        toast.info('الحساب لا يزال بانتظار التفعيل — شارك رقمك في بوت تيليجرام أو أرسل رسالة التوثيق عبر واتساب');
       }
     } catch {
       toast.error('تعذّر التحقق من حالة الحساب الآن');
@@ -161,8 +130,12 @@ export function ActivateAccountPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-12">
-        <div className="h-80 animate-pulse rounded-[2rem] bg-sand-light" />
+      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
+        <div className="h-44 animate-pulse rounded-[2rem] bg-sand-light/80" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="h-96 animate-pulse rounded-[1.75rem] bg-sand-light/70" />
+          <div className="h-96 animate-pulse rounded-[1.75rem] bg-sand-light/70" />
+        </div>
       </div>
     );
   }
@@ -170,14 +143,18 @@ export function ActivateAccountPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-olive-deep">يرجى تسجيل الدخول أولاً</h1>
-        <p className="text-sm text-ink-soft">أنشئ حساباً أو سجّل الدخول لتفعيل حسابك وإتمام طلباتك.</p>
-        <Link
-          to={`/auth?redirect=${encodeURIComponent(`/activate-account?redirect=${redirectTarget}`)}`}
-          className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun"
-        >
-          تسجيل الدخول / حساب جديد
-        </Link>
+        <div className="surface-plinth rounded-[2rem] p-8 space-y-4">
+          <h1 className="text-2xl font-bold text-olive-deep">يرجى تسجيل الدخول أولاً</h1>
+          <p className="text-sm text-ink-soft leading-relaxed">
+            أنشئ حساباً أو سجّل الدخول لتفعيل حسابك وإتمام طلباتك.
+          </p>
+          <Link
+            to={`/auth?redirect=${encodeURIComponent(`/activate-account?redirect=${redirectTarget}`)}`}
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun"
+          >
+            تسجيل الدخول / حساب جديد
+          </Link>
+        </div>
       </div>
     );
   }
@@ -195,36 +172,37 @@ export function ActivateAccountPage() {
       ? `https://wa.me/${storeWaDigits}?text=${encodeURIComponent(waMessage)}`
       : null;
 
-  const botUsername = pairing?.botUsername || telegramBotUsername;
-  const botAvailable = (pairing?.telegramEnabled ?? telegramEnabled) && Boolean(botUsername);
-  const botDeepLink =
-    pairing?.deepLink ||
-    (botAvailable && pairing?.cipher
-      ? `https://t.me/${encodeURIComponent(botUsername)}?start=${encodeURIComponent(pairing.cipher)}`
-      : null);
+  const botUsername = telegramBotUsername.trim();
+  const botAvailable = telegramEnabled && Boolean(botUsername);
+  const botDeepLink = botAvailable
+    ? `https://t.me/${encodeURIComponent(botUsername)}?start=verify`
+    : null;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12 sm:px-6 space-y-6">
       {/* Header Banner */}
-      <div className="surface-plinth rounded-[2rem] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-amber-200/80 border border-amber-500/40 px-3.5 py-1 text-xs font-bold text-amber-950">
-            <AlertTriangle className="h-3.5 w-3.5" />
+      <header className="surface-plinth rounded-[2rem] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="space-y-2.5">
+          <div className="inline-flex items-center gap-2 rounded-full bg-sun-soft border border-sun-hover/40 px-3.5 py-1 text-xs font-bold text-olive-deep">
+            <AlertTriangle className="h-3.5 w-3.5 text-olive" />
             حسابك بانتظار التفعيل
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">
+          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep tracking-tight">
             توثيق وتفعيل الحساب
           </h1>
           <p className="text-sm text-ink-soft leading-relaxed max-w-2xl">
-            لحماية حسابات العملاء ومنع الطلبات الوهمية، اختر إحدى الطريقتين بالأسفل لتفعيل حسابك{' '}
-            <strong dir="ltr" className="tabular-nums text-olive-deep">
+            لحماية حسابات العملاء ومنع الطلبات الوهمية، فعّل حسابك المسجّل بالرقم{' '}
+            <strong
+              dir="ltr"
+              className="inline-block rounded-lg bg-sand-white/90 border border-olive/15 px-2 py-0.5 font-latin tabular-nums text-olive-deep"
+            >
               {user.phone}
             </strong>{' '}
-            والبدء بإتمام طلباتك فوراً.
+            خلال ثوانٍ عبر تيليجرام، أو عبر واتساب المتجر.
           </p>
         </div>
 
-        <div className="shrink-0 flex flex-wrap items-center gap-2">
+        <div className="shrink-0 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             disabled={checkingStatus}
@@ -232,7 +210,7 @@ export function ActivateAccountPage() {
             className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs btn-outline-olive cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${checkingStatus ? 'animate-spin' : ''}`} />
-            تحقق من التفعيل الآن
+            تحقق من حالة التفعيل الآن
           </button>
           <button
             type="button"
@@ -245,127 +223,145 @@ export function ActivateAccountPage() {
                 toast.error(err instanceof ApiError ? err.message : 'تعذّر تسجيل الخروج حالياً');
               }
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-rose-900 bg-rose-50 border border-rose-200 hover:bg-rose-100 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-rose-900 bg-rose-50/90 border border-rose-200 hover:bg-rose-100 cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
             تسجيل الخروج
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Dual Activation Methods */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Method 1: Automated Telegram verification */}
-        <section className="surface-glass rounded-[1.75rem] p-6 flex flex-col gap-5 border-2 border-olive/15">
+      {/* Balanced 2-Column Activation Methods */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        {/* Method 1: Instant Telegram Activation */}
+        <section className="surface-glass rounded-[1.75rem] p-6 sm:p-7 flex flex-col gap-5 border-2 border-olive/25 relative overflow-hidden">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-sm">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-olive text-sand-white shadow-sm">
                 <Send className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="text-lg font-bold text-olive-deep">الطريقة 1: عبر بوت تيليجرام</h2>
-                <p className="text-xs font-semibold text-olive">تفعيل تلقائي فوري بدون SMS</p>
+                <h2 className="text-lg font-bold text-olive-deep">التفعيل الفوري عبر تيليجرام</h2>
+                <p className="text-xs font-semibold text-olive">تلقائي وفوري بمشاركة رقم هاتفك فقط</p>
               </div>
             </div>
-            <span className="rounded-full bg-olive text-sand-white px-2.5 py-0.5 text-[10px] font-bold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-sun text-ink-deep px-3 py-1 text-[11px] font-bold shadow-xs shrink-0">
+              <Sparkles className="h-3 w-3" />
               الأسرع
             </span>
           </div>
 
-          <ol className="space-y-2 text-xs text-ink-soft leading-relaxed list-decimal list-inside">
-            <li>انسخ شيفرة الربط بالأسفل أو اضغط زر فتح بوت تيليجرام مباشرةً.</li>
-            <li>في البوت، اضغط زر <strong>مشاركة رقم هاتفي</strong> للتحقق من ملكية الرقم.</li>
-            <li>بعد مطابقة الرقم، سيُفعّل البوت حسابك تلقائياً دون إدخال أي كود إضافي.</li>
-          </ol>
-
-          <div className="rounded-2xl bg-sand-white border border-olive/20 p-4 space-y-2.5">
-            <div className="flex items-center justify-between text-xs text-ink-soft">
-              <span>شيفرة الربط المؤقتة (15 دقيقة)</span>
-              <button
-                type="button"
-                disabled={loadingCipher}
-                onClick={() => void handleRegenerateCipher()}
-                className="inline-flex items-center gap-1 font-bold text-olive hover:text-olive-deep cursor-pointer"
-              >
-                <RefreshCw className={`h-3 w-3 ${loadingCipher ? 'animate-spin' : ''}`} />
-                تجديد الشيفرة
-              </button>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span
-                dir="ltr"
-                className="font-latin text-xl font-bold tracking-wider text-olive-deep tabular-nums select-all"
-              >
-                {pairing?.cipher || (loadingCipher ? '...' : '—')}
+          {/* Clear 2-Step Flow */}
+          <div className="space-y-3">
+            <div className="flex items-start gap-3.5 rounded-2xl bg-sand-white/90 border border-olive/15 p-4">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-olive text-sand-white text-xs font-bold font-latin">
+                1
               </span>
-              {pairing?.cipher && (
-                <button
-                  type="button"
-                  onClick={() => void copyText('cipher', pairing.cipher, 'شيفرة الربط')}
-                  className="inline-flex items-center gap-1 rounded-lg bg-sand-light px-3 py-1.5 text-xs font-bold text-olive-deep border border-olive/20 hover:bg-sun cursor-pointer"
-                >
-                  {copiedKey === 'cipher' ? <Check className="h-3.5 w-3.5 text-olive" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedKey === 'cipher' ? 'تم' : 'نسخ'}
-                </button>
-              )}
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-bold text-olive-deep">افتح بوت تيليجرام</h3>
+                <p className="text-xs text-ink-soft leading-relaxed">
+                  اضغط على الزر بالأسفل للانتقال مباشرةً إلى بوت متجر {settings.storeNameAr} الرسمي في تيليجرام.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5 rounded-2xl bg-sand-white/90 border border-olive/15 p-4">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-olive text-sand-white text-xs font-bold font-latin">
+                2
+              </span>
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-bold text-olive-deep">اضغط «مشاركة رقم هاتفي»</h3>
+                <p className="text-xs text-ink-soft leading-relaxed">
+                  بمجرد مشاركة رقمك الموثّق في تيليجرام، سيتحقق البوت من مطابقته لحسابك ويُفعّله تلقائياً وتتحدث هذه الصفحة فوراً.
+                </p>
+              </div>
             </div>
           </div>
 
-          {botAvailable && botDeepLink ? (
-            <a
-              href={botDeepLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold bg-sky-600 text-white hover:bg-sky-700 shadow-sm"
+          {/* Registered Phone Match Hint */}
+          <div className="rounded-2xl bg-olive-tint/70 border border-olive/15 px-4 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs text-olive-deep">
+              <Smartphone className="h-4 w-4 text-olive shrink-0" />
+              <span>تأكد أن حسابك في تيليجرام يحمل نفس الرقم:</span>
+            </div>
+            <span
+              dir="ltr"
+              className="font-latin text-xs font-bold tabular-nums text-olive-deep bg-sand-white px-2.5 py-1 rounded-lg border border-olive/15 shrink-0"
             >
-              <Send className="h-4 w-4" />
-              فتح بوت @{botUsername} وإرسال الشيفرة
-            </a>
-          ) : (
-            <div className="rounded-xl bg-amber-50 border border-amber-300/70 px-3.5 py-2.5 text-xs text-amber-950">
-              بوت تيليجرام غير مفعّل من إعدادات الخادم حالياً. يمكنك استخدام <strong>طريقة واتساب</strong> المجاورة لتفعيل حسابك فوراً من الإدارة.
-            </div>
-          )}
+              {user.phone}
+            </span>
+          </div>
 
-          <div className="mt-auto rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-3 text-xs text-sky-950">
-            <div className="flex items-center gap-2 font-bold">
-              <CheckCircle2 className="h-4 w-4" />
-              لا حاجة لإدخال كود تفعيل
+          {/* Primary CTA + Live Polling Status */}
+          <div className="mt-auto space-y-3 pt-1">
+            {botAvailable && botDeepLink ? (
+              <a
+                href={botDeepLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-3.5 px-5 text-sm btn-sun"
+              >
+                <Send className="h-4 w-4" />
+                فتح بوت تيليجرام للتفعيل الفوري
+                <ExternalLink className="h-3.5 w-3.5 opacity-75" />
+              </a>
+            ) : (
+              <div className="rounded-xl bg-amber-50 border border-amber-300/70 px-4 py-3 text-xs text-amber-950 leading-relaxed">
+                بوت تيليجرام غير مفعّل من إعدادات الخادم حالياً. يمكنك استخدام{' '}
+                <strong>طريقة واتساب</strong> المجاورة لتفعيل حسابك مباشرةً من الإدارة.
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={checkingStatus}
+              onClick={() => void handleCheckStatusNow()}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-xs btn-outline-olive cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${checkingStatus ? 'animate-spin' : ''}`} />
+              تحقق من حالة التفعيل الآن
+            </button>
+
+            <div className="flex items-center justify-center gap-2 rounded-xl bg-sand-white/80 border border-olive/10 px-3.5 py-2.5 text-xs text-ink-soft">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600" />
+              </span>
+              <span>فحص تلقائي مباشر كل 3 ثوانٍ — ستُحوَّل تلقائياً فور التفعيل</span>
             </div>
-            <p className="mt-1 leading-relaxed">بمجرد مشاركة رقمك الصحيح مع البوت، ستتحدث هذه الصفحة تلقائياً وينقلك الموقع إلى حسابك.</p>
           </div>
         </section>
 
-        {/* Method 2: WhatsApp Code -> Manual Admin Verification */}
-        <section className="surface-glass rounded-[1.75rem] p-6 flex flex-col gap-5 border-2 border-emerald-600/20">
+        {/* Method 2: WhatsApp Manual Verification */}
+        <section className="surface-glass rounded-[1.75rem] p-6 sm:p-7 flex flex-col gap-5 border-2 border-olive/15">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-700 text-white shadow-sm">
                 <MessageCircle className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="text-lg font-bold text-olive-deep">الطريقة 2: عبر واتساب المتجر</h2>
-                <p className="text-xs font-semibold text-emerald-800">مطابقة يدوية سريعة من الإدارة</p>
+                <h2 className="text-lg font-bold text-olive-deep">التفعيل اليدوي عبر واتساب</h2>
+                <p className="text-xs font-semibold text-emerald-800">مطابقة سريعة من إدارة المتجر</p>
               </div>
             </div>
-            <span className="rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 px-2.5 py-0.5 text-[10px] font-bold">
-              موثّق يدوياً
+            <span className="rounded-full bg-emerald-100/90 border border-emerald-300 text-emerald-900 px-3 py-1 text-[11px] font-bold shrink-0">
+              بديل يدوي
             </span>
           </div>
 
           <ol className="space-y-2 text-xs text-ink-soft leading-relaxed list-decimal list-inside">
             <li>
               تأكد من إرسال الرسالة من <strong>نفس رقم واتساب المسجّل</strong> ({' '}
-              <span dir="ltr" className="font-bold tabular-nums text-olive-deep">
+              <span dir="ltr" className="font-latin font-bold tabular-nums text-olive-deep">
                 {user.phone}
               </span>{' '}
               ).
             </li>
             <li>اضغط زر واتساب بالأسفل لإرسال رسالة جاهزة تحتوي على اسمك ورقمك وكود التوثيق.</li>
-            <li>تطابق الإدارة الرقم المرسِل مع الكود وتفعّل حسابك (تتحدث هذه الصفحة تلقائياً).</li>
+            <li>تطابق الإدارة الرقم المرسِل مع الكود وتفعّل حسابك (وتتحدث هذه الصفحة تلقائياً).</li>
           </ol>
 
-          <div className="rounded-2xl bg-sand-white border border-emerald-600/25 p-4 space-y-2.5">
+          <div className="rounded-2xl bg-sand-white border border-olive/15 p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-ink-soft">
               <span>كود توثيق واتساب الخاص بك</span>
               <span className="font-semibold text-emerald-800">مرتبط برقمك المسجّل</span>
@@ -373,7 +369,7 @@ export function ActivateAccountPage() {
             <div className="flex items-center justify-between gap-2">
               <span
                 dir="ltr"
-                className="font-latin text-2xl font-bold tracking-wider text-emerald-900 tabular-nums select-all"
+                className="font-latin text-xl font-bold tracking-wider text-olive-deep tabular-nums select-all"
               >
                 {waCode || '—'}
               </span>
@@ -381,9 +377,9 @@ export function ActivateAccountPage() {
                 <button
                   type="button"
                   onClick={() => void copyText('wa', waCode, 'كود توثيق واتساب')}
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 border border-emerald-300 hover:bg-emerald-100 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-sand-light px-3 py-1.5 text-xs font-bold text-olive-deep border border-olive/20 hover:bg-sun-soft cursor-pointer"
                 >
-                  {copiedKey === 'wa' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedKey === 'wa' ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
                   {copiedKey === 'wa' ? 'تم' : 'نسخ'}
                 </button>
               )}
@@ -395,16 +391,16 @@ export function ActivateAccountPage() {
             <pre className="whitespace-pre-wrap font-sans leading-relaxed text-[11px]">{waMessage}</pre>
           </div>
 
-          <div className="mt-auto space-y-2.5">
+          <div className="mt-auto space-y-2.5 pt-1">
             {waLink ? (
               <a
                 href={waLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-3.5 px-5 text-sm font-bold bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm"
               >
                 <MessageCircle className="h-4 w-4" />
-                إرسال كود التوثيق عبر واتساب
+                إرسال رسالة التوثيق عبر واتساب
               </a>
             ) : (
               <div className="rounded-xl bg-amber-50 border border-amber-300/70 px-3.5 py-2.5 text-xs text-amber-950">
@@ -415,7 +411,7 @@ export function ActivateAccountPage() {
             <button
               type="button"
               onClick={() => void copyText('waMsg', waMessage, 'رسالة التوثيق الكاملة')}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs btn-outline-olive cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-xs btn-outline-olive cursor-pointer"
             >
               {copiedKey === 'waMsg' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedKey === 'waMsg' ? 'تم نسخ الرسالة' : 'نسخ نص الرسالة الكامل'}
@@ -424,16 +420,17 @@ export function ActivateAccountPage() {
         </section>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sand-card/80 border border-olive/10 px-5 py-3.5 text-xs text-ink-soft">
+      {/* Footer Strip */}
+      <footer className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sand-card/85 border border-olive/15 px-5 py-3.5 text-xs text-ink-soft">
         <span className="inline-flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-olive" />
-          يتم فحص حالة التفعيل تلقائياً كل 3 ثوانٍ — ستنتقل مباشرةً بمجرد تفعيل حسابك.
+          <ShieldCheck className="h-4 w-4 text-olive shrink-0" />
+          توثيق رقم الهاتف يتم لمرة واحدة فقط لضمان أمان حسابك وسرعة تجهيز طلباتك.
         </span>
         <Link to="/products" className="inline-flex items-center gap-1 font-bold text-olive hover:text-olive-deep">
           متابعة تصفح المنتجات
           <ArrowLeft className="h-3.5 w-3.5" />
         </Link>
-      </div>
+      </footer>
     </div>
   );
 }

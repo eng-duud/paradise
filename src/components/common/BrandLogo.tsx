@@ -11,19 +11,21 @@ export function BrandLogo({ inverted = false, compact = false }: BrandLogoProps)
 
   if (settings.logoUrl) {
     return (
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3 select-none">
         <img
           src={apiUrl(settings.logoUrl)}
           alt={settings.storeNameAr}
-          className="h-9 w-9 rounded-xl object-cover shadow-sm border border-white/40 bg-sand-white"
+          className={`h-10 w-10 rounded-2xl object-cover shadow-sm bg-sand-white ${
+            inverted ? 'border border-white/25' : 'border border-olive/15'
+          }`}
         />
         {!compact && (
-          <div className="leading-tight">
-            <div className={`font-bold text-lg tracking-tight ${inverted ? 'text-sand-white' : 'text-olive-deep'}`}>
+          <div className="leading-none">
+            <div className={`font-extrabold text-lg sm:text-xl tracking-tight ${inverted ? 'text-sand-white' : 'text-olive-deep'}`}>
               {settings.storeNameAr}
             </div>
             <div
-              className={`font-latin text-[10px] font-semibold uppercase tracking-[0.22em] ${
+              className={`font-latin mt-1 text-[10px] font-semibold uppercase tracking-[0.24em] ${
                 inverted ? 'text-sun' : 'text-olive'
               }`}
             >
@@ -36,10 +38,12 @@ export function BrandLogo({ inverted = false, compact = false }: BrandLogoProps)
   }
 
   return (
-    <div className="flex items-center gap-2.5 select-none">
+    <div className="flex items-center gap-3 select-none">
       <div
-        className={`relative flex h-10 w-10 items-center justify-center rounded-2xl shadow-card ${
-          inverted ? 'bg-sun text-olive-deep' : 'bg-olive text-sand-white'
+        className={`relative flex h-10 w-10 items-center justify-center rounded-2xl shadow-card ring-1 ${
+          inverted
+            ? 'bg-sun text-olive-deep ring-white/20'
+            : 'bg-olive text-sand-white ring-olive-deep/10'
         }`}
       >
         <svg viewBox="0 0 36 36" className="h-6 w-6" fill="none" aria-hidden="true">
@@ -54,7 +58,7 @@ export function BrandLogo({ inverted = false, compact = false }: BrandLogoProps)
       </div>
       {!compact && (
         <div className="leading-none">
-          <div className={`font-bold text-xl tracking-tight ${inverted ? 'text-sand-white' : 'text-olive-deep'}`}>
+          <div className={`font-extrabold text-lg sm:text-xl tracking-tight ${inverted ? 'text-sand-white' : 'text-olive-deep'}`}>
             {settings.storeNameAr}
           </div>
           <div

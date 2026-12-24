@@ -11,6 +11,8 @@ import {
   Wand2,
   Images,
   PlusCircle,
+  Package,
+  Coins,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError, apiFetch, apiUrl, type CategoryDTO, type ProductDTO } from '../../lib/api';
@@ -391,18 +393,28 @@ export function AdminProductFormPage() {
 
   return (
     <div className="space-y-6">
+      {/* Consistent Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3.5">
           <Link
             to={adminPath('products')}
-            className="rounded-xl p-2 bg-sand-card hover:bg-sand-white text-olive-deep"
+            aria-label="العودة للمنتجات"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-sand-white/90 border border-olive/18 hover:border-olive text-olive-deep shadow-xs"
           >
             <ArrowRight className="h-5 w-5" />
           </Link>
-          <h1 className="text-2xl font-bold text-olive-deep">
-            {isNew ? 'إضافة منتج جديد' : 'تعديل المنتج'}
-          </h1>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep tracking-tight">
+              {isNew ? 'إضافة منتج جديد' : 'تعديل المنتج'}
+            </h1>
+            <p className="text-xs sm:text-sm text-ink-soft mt-0.5">
+              {isNew
+                ? 'أدخل تفاصيل المنتج والتسعير والمخزون، ثم ارفع صور المعرض.'
+                : `تعديل بيانات "${nameAr || 'المنتج'}" وصوره وخياراته.`}
+            </p>
+          </div>
         </div>
+
         <div className="flex flex-wrap items-center gap-2.5">
           {isNew && (
             <button
@@ -412,7 +424,7 @@ export function AdminProductFormPage() {
               onClick={() => {
                 saveModeRef.current = 'another';
               }}
-              className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm btn-outline-olive cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm btn-outline-olive cursor-pointer disabled:opacity-50"
             >
               <PlusCircle className="h-4 w-4" />
               حفظ وإضافة منتج جديد آخر
@@ -425,7 +437,7 @@ export function AdminProductFormPage() {
             onClick={() => {
               saveModeRef.current = 'default';
             }}
-            className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm btn-sun cursor-pointer disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             {saving ? 'جاري الحفظ...' : 'حفظ المنتج'}
@@ -436,11 +448,22 @@ export function AdminProductFormPage() {
       <form
         id="admin-product-form"
         onSubmit={(e) => void handleSave(e)}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
+        {/* Left / Main Column */}
         <div className="lg:col-span-8 space-y-6">
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-base font-bold text-olive-deep">المعلومات الأساسية</h2>
+          {/* Basic Info Section */}
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-2.5 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/12 text-olive-deep">
+                <Package className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-olive-deep">المعلومات الأساسية</h2>
+                <p className="text-xs text-ink-soft">الاسم، التصنيف، الرابط المختصر، والوصف</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">
@@ -453,6 +476,7 @@ export function AdminProductFormPage() {
                   className="input-paradise"
                 />
               </div>
+
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block text-xs font-bold text-olive-deep">
@@ -480,6 +504,7 @@ export function AdminProductFormPage() {
                   className="input-paradise text-left font-latin"
                 />
               </div>
+
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">القسم *</label>
                 <select
@@ -495,6 +520,7 @@ export function AdminProductFormPage() {
                   ))}
                 </select>
               </div>
+
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">
                   رمز المنتج SKU (اختياري)
@@ -506,6 +532,7 @@ export function AdminProductFormPage() {
                   className="input-paradise text-left font-latin"
                 />
               </div>
+
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">
                   حد تنبيه انخفاض المخزون
@@ -518,6 +545,7 @@ export function AdminProductFormPage() {
                   className="input-paradise tabular-nums"
                 />
               </div>
+
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">وصف مختصر</label>
                 <input
@@ -526,6 +554,7 @@ export function AdminProductFormPage() {
                   className="input-paradise"
                 />
               </div>
+
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">الوصف الكامل</label>
                 <textarea
@@ -539,8 +568,17 @@ export function AdminProductFormPage() {
           </section>
 
           {/* Pricing & Inventory */}
-          <section className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-            <h2 className="text-base font-bold text-olive-deep">التسعير (باليمني) والمخزون</h2>
+          <section className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-2.5 border-b border-olive/10 pb-3.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sun text-ink-deep">
+                <Coins className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-olive-deep">التسعير (باليمني) والمخزون</h2>
+                <p className="text-xs text-ink-soft">التسعير بالريال اليمني مع التحويل التلقائي للسعودي</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">
@@ -560,6 +598,7 @@ export function AdminProductFormPage() {
                   {settings.exchangeRateYerPerSar})
                 </p>
               </div>
+
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">
                   السعر قبل الخصم (اختياري)
@@ -573,6 +612,7 @@ export function AdminProductFormPage() {
                   className="input-paradise text-right tabular-nums"
                 />
               </div>
+
               {!hasVariants && (
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-olive-deep">
@@ -589,40 +629,46 @@ export function AdminProductFormPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap gap-5 pt-2">
-              <label className="inline-flex items-center gap-2 text-sm font-bold text-olive-deep cursor-pointer">
+            {/* Logical Toggle Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <label className="flex items-center gap-2.5 rounded-xl border border-olive/15 bg-sand-white/85 px-3.5 py-3 text-xs font-bold text-olive-deep cursor-pointer hover:border-olive">
                 <input
                   type="checkbox"
                   checked={hasVariants}
                   onChange={(e) => setHasVariants(e.target.checked)}
-                  className="h-4 w-4 accent-olive"
+                  className="h-4 w-4 accent-olive shrink-0"
                 />
-                المنتج يحتوي على خيارات/متغيرات (مقاس، لون، سعة...)
+                <span>خيارات/متغيرات (مقاس، لون...)</span>
               </label>
-              <label className="inline-flex items-center gap-2 text-sm font-bold text-olive-deep cursor-pointer">
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-olive/15 bg-sand-white/85 px-3.5 py-3 text-xs font-bold text-olive-deep cursor-pointer hover:border-olive">
                 <input
                   type="checkbox"
                   checked={isFeatured}
                   onChange={(e) => setIsFeatured(e.target.checked)}
-                  className="h-4 w-4 accent-olive"
+                  className="h-4 w-4 accent-olive shrink-0"
                 />
-                منتج مميز في الرئيسية
+                <span>منتج مميز في الرئيسية</span>
               </label>
-              <label className="inline-flex items-center gap-2 text-sm font-bold text-olive-deep cursor-pointer">
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-olive/15 bg-sand-white/85 px-3.5 py-3 text-xs font-bold text-olive-deep cursor-pointer hover:border-olive">
                 <input
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="h-4 w-4 accent-olive"
+                  className="h-4 w-4 accent-olive shrink-0"
                 />
-                ظاهر في المتجر
+                <span>ظاهر في المتجر</span>
               </label>
             </div>
 
             {hasVariants && (
-              <div className="space-y-3 border-t border-olive/15 pt-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-olive-deep">خيارات المنتج (Variants)</h3>
+              <div className="space-y-3 border-t border-olive/15 pt-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-olive-deep">خيارات المنتج (Variants)</h3>
+                    <p className="text-[11px] text-ink-soft">أضف المقاسات أو الألوان ولكل خيار مخزونه وسعره الاختياري</p>
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
@@ -631,101 +677,111 @@ export function AdminProductFormPage() {
                         { labelAr: '', attributes: {}, sku: '', priceYer: '', stock: 5, isActive: true },
                       ])
                     }
-                    className="inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs btn-olive cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs btn-olive cursor-pointer shrink-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     إضافة خيار
                   </button>
                 </div>
 
-                {variants.map((v, idx) => (
-                  <div
-                    key={v.id ?? idx}
-                    className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-xl bg-sand-white p-3 border border-olive/15"
-                  >
-                    <input
-                      required
-                      placeholder="اسم الخيار (مثال: مقاس L / زيتوني)"
-                      value={v.labelAr}
-                      onChange={(e) =>
-                        setVariants((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, labelAr: e.target.value } : it))
-                        )
-                      }
-                      className="sm:col-span-3 input-paradise py-2 text-xs"
-                    />
-                    <input
-                      type="number"
-                      min="1"
-                      placeholder="سعر مخصص"
-                      value={v.priceYer}
-                      onChange={(e) =>
-                        setVariants((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, priceYer: e.target.value } : it))
-                        )
-                      }
-                      className="sm:col-span-2 input-paradise py-2 text-xs tabular-nums"
-                    />
-                    <input
-                      required
-                      type="number"
-                      min="0"
-                      placeholder="المخزون"
-                      value={v.stock}
-                      onChange={(e) =>
-                        setVariants((prev) =>
-                          prev.map((it, i) =>
-                            i === idx ? { ...it, stock: Number(e.target.value) } : it
-                          )
-                        )
-                      }
-                      className="sm:col-span-2 input-paradise py-2 text-xs tabular-nums"
-                    />
-                    <input
-                      placeholder="SKU"
-                      dir="ltr"
-                      value={v.sku}
-                      onChange={(e) =>
-                        setVariants((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, sku: e.target.value } : it))
-                        )
-                      }
-                      className="sm:col-span-2 input-paradise py-2 text-xs font-latin"
-                    />
-                    <label className="sm:col-span-2 inline-flex items-center gap-1.5 text-xs font-bold text-olive-deep cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={v.isActive}
-                        onChange={(e) =>
-                          setVariants((prev) =>
-                            prev.map((it, i) => (i === idx ? { ...it, isActive: e.target.checked } : it))
-                          )
-                        }
-                        className="h-4 w-4 accent-olive"
-                      />
-                      {v.isActive ? 'نشط' : 'مخفي'}
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
-                      aria-label="حذف الخيار"
-                      className="sm:col-span-1 flex items-center justify-center rounded-lg p-2 bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                {variants.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-olive/20 bg-sand-white/60 py-6 text-center text-xs text-ink-soft">
+                    اضغط «إضافة خيار» لإضافة أول متغير للمنتج.
                   </div>
-                ))}
+                ) : (
+                  <div className="space-y-2.5">
+                    {variants.map((v, idx) => (
+                      <div
+                        key={v.id ?? idx}
+                        className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-xl bg-sand-white/95 p-3 border border-olive/15"
+                      >
+                        <input
+                          required
+                          placeholder="اسم الخيار (مثال: مقاس L / زيتوني)"
+                          value={v.labelAr}
+                          onChange={(e) =>
+                            setVariants((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, labelAr: e.target.value } : it))
+                            )
+                          }
+                          className="sm:col-span-3 input-paradise py-2 text-xs"
+                        />
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="سعر مخصص"
+                          value={v.priceYer}
+                          onChange={(e) =>
+                            setVariants((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, priceYer: e.target.value } : it))
+                            )
+                          }
+                          className="sm:col-span-2 input-paradise py-2 text-xs tabular-nums"
+                        />
+                        <input
+                          required
+                          type="number"
+                          min="0"
+                          placeholder="المخزون"
+                          value={v.stock}
+                          onChange={(e) =>
+                            setVariants((prev) =>
+                              prev.map((it, i) =>
+                                i === idx ? { ...it, stock: Number(e.target.value) } : it
+                              )
+                            )
+                          }
+                          className="sm:col-span-2 input-paradise py-2 text-xs tabular-nums"
+                        />
+                        <input
+                          placeholder="SKU"
+                          dir="ltr"
+                          value={v.sku}
+                          onChange={(e) =>
+                            setVariants((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, sku: e.target.value } : it))
+                            )
+                          }
+                          className="sm:col-span-2 input-paradise py-2 text-xs font-latin"
+                        />
+                        <label className="sm:col-span-2 inline-flex items-center gap-1.5 text-xs font-bold text-olive-deep cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={v.isActive}
+                            onChange={(e) =>
+                              setVariants((prev) =>
+                                prev.map((it, i) => (i === idx ? { ...it, isActive: e.target.checked } : it))
+                              )
+                            }
+                            className="h-4 w-4 accent-olive"
+                          />
+                          {v.isActive ? 'نشط' : 'مخفي'}
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
+                          aria-label="حذف الخيار"
+                          className="sm:col-span-1 flex items-center justify-center rounded-lg p-2 bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </section>
         </div>
 
-        {/* Product Images */}
+        {/* Product Images Sidebar */}
         <aside className="lg:col-span-4 space-y-4">
-          <section className="surface-plinth rounded-[1.75rem] p-6 space-y-4 sticky top-6">
-            <div className="flex items-center justify-between gap-2">
+          <section className="surface-plinth rounded-[1.75rem] p-5 sm:p-6 space-y-4 sticky top-20">
+            <div className="flex items-center justify-between gap-2 border-b border-olive/12 pb-3.5">
               <div className="flex items-center gap-2">
-                <Images className="h-4 w-4 text-olive" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive text-sun">
+                  <Images className="h-4 w-4" />
+                </span>
                 <h2 className="text-base font-bold text-olive-deep">صور المنتج</h2>
               </div>
               {!isNew && (
@@ -748,8 +804,8 @@ export function AdminProductFormPage() {
             </p>
 
             {isNew ? (
-              <div className="rounded-2xl border-2 border-dashed border-olive/25 bg-sand-white/75 p-5 text-center space-y-2">
-                <UploadCloud className="h-7 w-7 text-olive/60 mx-auto" />
+              <div className="rounded-2xl border-2 border-dashed border-olive/25 bg-sand-white/75 p-6 text-center space-y-2.5">
+                <UploadCloud className="h-8 w-8 text-olive/60 mx-auto" />
                 <p className="text-xs text-ink-soft leading-relaxed">
                   اضغط <strong>حفظ المنتج</strong> أولاً لتنتقل مباشرةً لرفع صور متعددة بالسحب
                   والإفلات وتعيين الصورة الأساسية.
@@ -779,7 +835,7 @@ export function AdminProductFormPage() {
                   className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-5 text-center transition-all cursor-pointer ${
                     isDragging
                       ? 'border-olive bg-sun-soft/60 scale-[1.01] shadow-inner'
-                      : 'border-olive/35 bg-sand-white/80 hover:border-olive hover:bg-sand-white'
+                      : 'border-olive/35 bg-sand-white/85 hover:border-olive hover:bg-sand-white'
                   } ${uploading ? 'opacity-70 pointer-events-none' : ''}`}
                 >
                   <input

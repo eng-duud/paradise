@@ -12,6 +12,8 @@ import {
   ChevronRight,
   ZoomIn,
   X,
+  Truck,
+  ShieldCheck,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -149,20 +151,31 @@ export function ProductDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="h-[520px] animate-pulse rounded-[2rem] bg-sand-light/80" />
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10 sm:px-6">
+        <div className="surface-plinth rounded-[2rem] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+          <div className="lg:col-span-6 aspect-square rounded-[1.75rem] skeleton-shimmer" />
+          <div className="lg:col-span-6 space-y-5 py-2">
+            <div className="h-5 w-28 rounded-full skeleton-shimmer" />
+            <div className="h-10 w-3/4 rounded-xl skeleton-shimmer" />
+            <div className="h-24 w-full rounded-2xl skeleton-shimmer" />
+            <div className="h-14 w-full rounded-2xl skeleton-shimmer" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error || !product) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-olive-deep">المنتج غير موجود</h1>
-        <Link to="/products" className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm btn-sun">
-          <ArrowRight className="h-4 w-4" />
-          العودة للمنتجات
-        </Link>
+      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+        <div className="surface-plinth rounded-[2rem] p-10 space-y-4">
+          <h1 className="text-2xl font-extrabold text-olive-deep">المنتج غير موجود</h1>
+          <p className="text-sm text-ink-soft">ربما تم حذف هذا المنتج أو تغيير رابطه.</p>
+          <Link to="/products" className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun">
+            <ArrowRight className="h-4 w-4" />
+            العودة للمنتجات
+          </Link>
+        </div>
       </div>
     );
   }
@@ -216,27 +229,35 @@ export function ProductDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 sm:px-6 space-y-12 sm:space-y-16">
-      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-olive">
-        <Link to="/" className="hover:underline">الرئيسية</Link>
-        <span>/</span>
-        <Link to="/products" className="hover:underline">المنتجات</Link>
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-9 sm:px-6 space-y-12 sm:space-y-16">
+      {/* Breadcrumb */}
+      <nav aria-label="مسار التصفح" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-olive">
+        <Link to="/" className="hover:text-olive-deep transition-colors">
+          الرئيسية
+        </Link>
+        <span className="text-olive/40">/</span>
+        <Link to="/products" className="hover:text-olive-deep transition-colors">
+          المنتجات
+        </Link>
         {product.categoryNameAr && (
           <>
-            <span>/</span>
-            <Link to={`/products?category=${product.categorySlug}`} className="hover:underline">
+            <span className="text-olive/40">/</span>
+            <Link to={`/products?category=${product.categorySlug}`} className="hover:text-olive-deep transition-colors">
               {product.categoryNameAr}
             </Link>
           </>
         )}
-      </div>
+        <span className="text-olive/40">/</span>
+        <span className="text-olive-deep truncate max-w-[220px]">{product.nameAr}</span>
+      </nav>
 
-      <div className="surface-plinth rounded-[1.5rem] sm:rounded-[2.25rem] p-4 sm:p-8 lg:p-10">
-        <div className="grid grid-cols-1 gap-7 lg:gap-10 lg:grid-cols-12">
-          {/* Interactive Multi-Image Gallery */}
-          <div className="lg:col-span-6 space-y-3 sm:space-y-4">
+      {/* Main 2-Column Product Plinth */}
+      <div className="surface-plinth rounded-[1.75rem] sm:rounded-[2.25rem] p-5 sm:p-8 lg:p-11">
+        <div className="grid grid-cols-1 gap-8 lg:gap-12 lg:grid-cols-12 items-start">
+          {/* Interactive Multi-Image Gallery (Right Column in RTL) */}
+          <div className="lg:col-span-6 space-y-3.5 sm:space-y-4 lg:sticky lg:top-24">
             <div
-              className={`group relative aspect-square w-full overflow-hidden rounded-[1.35rem] sm:rounded-[1.75rem] bg-sand-light border border-white/70 shadow-card select-none touch-pan-y ${
+              className={`group relative aspect-square w-full overflow-hidden rounded-[1.4rem] sm:rounded-[1.75rem] bg-sand-light border border-white/80 shadow-card select-none touch-pan-y ${
                 currentImage ? 'cursor-zoom-in' : ''
               }`}
               onPointerDown={handlePointerDown}
@@ -259,7 +280,7 @@ export function ProductDetailPage() {
                   />
                 </AnimatePresence>
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-olive/40">
+                <div className="flex h-full w-full items-center justify-center text-olive/35">
                   <ShoppingBag className="h-16 w-16" />
                 </div>
               )}
@@ -268,7 +289,7 @@ export function ProductDetailPage() {
               {totalImages > 1 && (
                 <div
                   dir="ltr"
-                  className="pointer-events-none absolute top-3 right-3 z-20 rounded-full bg-olive-deep/80 px-2.5 py-1 text-xs font-bold text-sand-white backdrop-blur-md shadow-sm tabular-nums"
+                  className="pointer-events-none absolute top-3.5 right-3.5 z-20 rounded-full bg-olive-deep/82 px-3 py-1 text-xs font-bold text-sand-white backdrop-blur-md shadow-sm tabular-nums"
                 >
                   {selectedImageIdx + 1} / {totalImages}
                 </div>
@@ -285,7 +306,7 @@ export function ProductDetailPage() {
                   }}
                   aria-label="تكبير الصورة"
                   title="تكبير الصورة"
-                  className="absolute top-3 left-3 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/90 text-olive-deep backdrop-blur-md shadow-sm hover:bg-sun hover:text-ink-deep cursor-pointer"
+                  className="absolute top-3.5 left-3.5 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/92 text-olive-deep backdrop-blur-md shadow-sm hover:bg-sun hover:text-ink-deep cursor-pointer"
                 >
                   <ZoomIn className="h-4 w-4 sm:h-5 sm:w-5" />
                 </button>
@@ -302,7 +323,7 @@ export function ProductDetailPage() {
                       goPrev();
                     }}
                     aria-label="الصورة السابقة"
-                    className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/88 text-olive-deep backdrop-blur-md shadow-card hover:bg-olive hover:text-sand-white cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/90 text-olive-deep backdrop-blur-md shadow-card hover:bg-olive hover:text-sand-white cursor-pointer"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
@@ -314,7 +335,7 @@ export function ProductDetailPage() {
                       goNext();
                     }}
                     aria-label="الصورة التالية"
-                    className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/88 text-olive-deep backdrop-blur-md shadow-card hover:bg-olive hover:text-sand-white cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/90 text-olive-deep backdrop-blur-md shadow-card hover:bg-olive hover:text-sand-white cursor-pointer"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -366,8 +387,8 @@ export function ProductDetailPage() {
                       aria-current={active ? 'true' : undefined}
                       className={`shrink-0 snap-start h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-xl border-2 cursor-pointer transition-all ${
                         active
-                          ? 'border-olive ring-2 ring-olive/25 opacity-100 shadow-sm'
-                          : 'border-white/60 opacity-70 hover:opacity-100 hover:border-olive/50'
+                          ? 'border-olive ring-2 ring-olive/25 opacity-100 shadow-xs'
+                          : 'border-white/70 opacity-70 hover:opacity-100 hover:border-olive/50'
                       }`}
                     >
                       <img
@@ -382,33 +403,43 @@ export function ProductDetailPage() {
             )}
           </div>
 
-          {/* Info */}
+          {/* Product Info & Purchase Panel (Left Column in RTL) */}
           <div className="lg:col-span-6 flex flex-col">
-            {product.categoryNameAr && (
-              <span className="inline-block w-fit rounded-full bg-olive/10 px-3 py-1 text-xs font-bold text-olive mb-3">
-                {product.categoryNameAr}
-              </span>
-            )}
-            <h1 className="text-2xl sm:text-4xl font-bold text-olive-deep leading-tight">{product.nameAr}</h1>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              {product.categoryNameAr && (
+                <Link
+                  to={`/products?category=${product.categorySlug}`}
+                  className="inline-block rounded-full bg-olive/10 px-3.5 py-1 text-xs font-bold text-olive hover:bg-olive hover:text-sand-white transition-colors"
+                >
+                  {product.categoryNameAr}
+                </Link>
+              )}
+              {(activeVariant?.sku || product.sku) && (
+                <span className="text-xs text-ink-soft/75 font-latin tabular-nums">
+                  SKU: {activeVariant?.sku ?? product.sku}
+                </span>
+              )}
+            </div>
 
-            {(activeVariant?.sku || product.sku) && (
-              <p className="mt-2 text-xs text-ink-soft/75 font-latin">SKU: {activeVariant?.sku ?? product.sku}</p>
-            )}
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-olive-deep leading-tight tracking-tight">
+              {product.nameAr}
+            </h1>
 
-            <div className="mt-5 rounded-2xl bg-sand-white/85 border border-white/80 p-4 flex flex-wrap items-center justify-between gap-4">
+            {/* Price & Availability Panel */}
+            <div className="mt-5 rounded-2xl bg-sand-white border border-olive/12 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="flex items-baseline gap-2.5 flex-wrap">
-                  <span className="text-2xl sm:text-3xl font-bold text-olive-deep tabular-nums">
+                  <span className="text-2xl sm:text-3xl font-extrabold text-olive-deep tabular-nums">
                     {fmtYer(effectivePriceYer)}
                   </span>
                   {hasDiscount && (
                     <>
-                      <span className="text-sm text-ink-soft/60 line-through tabular-nums">
+                      <span className="text-sm text-ink-soft/55 line-through tabular-nums">
                         {fmtYer(product.compareAtPriceYer!)}
                       </span>
                       <span
                         dir="ltr"
-                        className="rounded-full bg-sun px-2 py-0.5 text-xs font-bold text-ink-deep tabular-nums"
+                        className="rounded-full bg-sun px-2.5 py-0.5 text-xs font-extrabold text-ink-deep tabular-nums"
                       >
                         -{discountPercent}%
                       </span>
@@ -416,7 +447,7 @@ export function ProductDetailPage() {
                   )}
                 </div>
                 {settings.showSarEquivalent && (
-                  <div className="mt-1 text-sm font-bold text-olive tabular-nums">
+                  <div className="mt-1.5 text-sm font-bold text-olive tabular-nums">
                     المقابل بالريال السعودي: ≈ {fmtSar(effectivePriceSar)}
                   </div>
                 )}
@@ -424,17 +455,17 @@ export function ProductDetailPage() {
 
               <div className="flex items-center gap-1.5 text-xs font-bold">
                 {isOutOfStock ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1.5 text-rose-800">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-3 py-1.5 text-rose-800">
                     <AlertTriangle className="h-4 w-4" />
                     نفدت الكمية
                   </span>
                 ) : maxStock <= product.lowStockThreshold ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sun/45 px-3 py-1.5 text-ink-deep">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sun/45 border border-sun-hover/40 px-3 py-1.5 text-ink-deep">
                     <AlertTriangle className="h-4 w-4" />
-                    متبقي {maxStock} قطع فقط!
+                    متبقي {maxStock} قطع فقط
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-olive/15 px-3 py-1.5 text-olive-deep">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-olive/12 border border-olive/20 px-3 py-1.5 text-olive-deep">
                     <CheckCircle2 className="h-4 w-4 text-olive" />
                     متوفر ({maxStock} قطعة)
                   </span>
@@ -464,10 +495,10 @@ export function ProductDetailPage() {
                         }}
                         className={`rounded-xl px-4 py-2.5 text-sm font-bold border-2 cursor-pointer ${
                           selected
-                            ? 'bg-olive text-sand-white border-olive shadow-sm'
+                            ? 'bg-olive text-sand-white border-olive shadow-xs'
                             : vOut
                               ? 'bg-sand-light/60 text-ink-soft/60 border-sand-border/50 line-through'
-                              : 'bg-sand-white text-olive-deep border-olive/20 hover:border-olive'
+                              : 'bg-sand-white text-olive-deep border-olive/18 hover:border-olive'
                         }`}
                       >
                         <span>{variant.labelAr}</span>
@@ -483,9 +514,9 @@ export function ProductDetailPage() {
               </div>
             )}
 
-            {/* Quantity + Add to cart */}
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center rounded-2xl bg-sand-white border border-olive/25 p-1">
+            {/* Quantity + Add to Cart Row */}
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center rounded-2xl bg-sand-white border border-olive/20 p-1 shadow-xs">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -517,9 +548,26 @@ export function ProductDetailPage() {
               </button>
             </div>
 
+            {/* Compact Assurance Grid */}
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-olive-deep">
+                <Truck className="h-4 w-4 text-olive shrink-0" />
+                <span className="tabular-nums">
+                  {settings.freeShippingThresholdYer
+                    ? `شحن مجاني فوق ${fmtYer(settings.freeShippingThresholdYer)}`
+                    : 'توصيل سريع إلى مدينتك'}
+                </span>
+              </div>
+              <div className="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-olive-deep">
+                <ShieldCheck className="h-4 w-4 text-olive shrink-0" />
+                <span>تثبيت سعر الصرف لحظة الطلب</span>
+              </div>
+            </div>
+
+            {/* Product Description */}
             {product.descriptionAr && (
-              <div className="mt-8 border-t border-olive/15 pt-6">
-                <h2 className="text-base font-bold text-olive-deep mb-2">تفاصيل المنتج</h2>
+              <div className="mt-7 border-t border-olive/12 pt-6">
+                <h2 className="text-base font-extrabold text-olive-deep mb-2.5">تفاصيل المنتج</h2>
                 <p className="text-sm leading-loose text-ink-soft whitespace-pre-line">{product.descriptionAr}</p>
               </div>
             )}
@@ -529,9 +577,12 @@ export function ProductDetailPage() {
 
       {/* Related Products */}
       {related.length > 0 && (
-        <section className="space-y-5 sm:space-y-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-olive-deep">منتجات مشابهة قد تعجبك</h2>
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <section className="space-y-6">
+          <div className="space-y-1">
+            <span className="section-eyebrow">قد يعجبك أيضاً</span>
+            <h2 className="section-title text-xl sm:text-2xl">منتجات مشابهة</h2>
+          </div>
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
             {related.map((p) => (
               <ProductCard3D key={p.id} product={p} />
             ))}

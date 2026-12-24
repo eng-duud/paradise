@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Search, SlidersHorizontal, X, Grid2x2, LayoutGrid } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Grid2x2, LayoutGrid, PackageOpen, ChevronRight, ChevronLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, type CategoryDTO, type ProductListResponse } from '../../lib/api';
 import { ProductCard3D } from '../../components/store/ProductCard3D';
@@ -85,6 +85,7 @@ export function CatalogPage() {
   const categories = categoriesData?.categories ?? [];
   const products = data?.products ?? [];
   const pagination = data?.pagination;
+  const activeCategoryObj = categories.find((c) => c.slug === urlCategory);
 
   const clearFilters = () => {
     setSearchDraft('');
@@ -96,28 +97,35 @@ export function CatalogPage() {
   const hasFilters = Boolean(urlSearch || urlCategory || urlInStock || urlMin || urlMax);
   const gridClass =
     gridCols === 4
-      ? 'grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4'
-      : 'grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6';
+      ? 'grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4'
+      : 'grid grid-cols-2 gap-3.5 sm:gap-5 lg:gap-6';
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 sm:px-6 space-y-5 sm:space-y-6">
-      <div className="surface-glass rounded-[1.5rem] sm:rounded-[1.75rem] p-4 sm:p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">المنتجات</h1>
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:py-10 sm:px-6 space-y-6 sm:space-y-8">
+      {/* Structured Filter & Sort Control Card */}
+      <div className="surface-glass rounded-[1.5rem] sm:rounded-[2rem] p-5 sm:p-6 space-y-4 sm:space-y-5">
+        {/* Top Row: Title + Count + Search + Sort + Grid Switcher */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <h1 className="section-title text-2xl sm:text-3xl">
+              {activeCategoryObj ? activeCategoryObj.nameAr : 'جميع المنتجات'}
+            </h1>
             {pagination && (
-              <p className="text-sm text-ink-soft mt-1 tabular-nums">{pagination.total} منتج</p>
+              <span className="rounded-full bg-olive/10 px-3 py-1 text-xs font-bold text-olive-deep tabular-nums">
+                {pagination.total} منتج
+              </span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <div className="relative flex-1 min-w-[200px] sm:w-64 lg:w-72">
-              <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-olive/70" />
+              <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-olive/70 pointer-events-none" />
               <input
                 type="search"
                 value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 placeholder="ابحث بالاسم أو الوصف..."
+                aria-label="ابحث في المنتجات"
                 className="input-paradise pr-10 py-2.5 text-sm"
               />
             </div>
@@ -125,7 +133,7 @@ export function CatalogPage() {
             <select
               value={urlSort}
               onChange={(e) => updateParams({ sort: e.target.value })}
-              className="input-paradise w-auto py-2.5 text-sm font-semibold"
+              className="input-paradise w-auto py-2.5 text-sm font-semibold cursor-pointer"
               aria-label="ترتيب المنتجات"
             >
               <option value="newest">الأحدث</option>
@@ -138,7 +146,7 @@ export function CatalogPage() {
             <div
               role="group"
               aria-label="تخطيط شبكة المنتجات"
-              className="hidden md:inline-flex items-center rounded-xl bg-sand-white/90 border border-olive/20 p-1 shadow-sm"
+              className="hidden md:inline-flex items-center rounded-xl bg-sand-white/95 border border-olive/18 p-1 shadow-xs"
             >
               <button
                 type="button"
@@ -147,12 +155,12 @@ export function CatalogPage() {
                 title="شبكة ×2"
                 className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
                   gridCols === 2
-                    ? 'bg-olive text-sand-white shadow-sm'
+                    ? 'bg-olive text-sand-white shadow-xs'
                     : 'text-olive-deep hover:bg-olive/10'
                 }`}
               >
                 <Grid2x2 className="h-3.5 w-3.5" />
-                <span className="tabular-nums">شبكة ×2</span>
+                <span className="tabular-nums">×2</span>
               </button>
               <button
                 type="button"
@@ -161,26 +169,28 @@ export function CatalogPage() {
                 title="شبكة ×4"
                 className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
                   gridCols === 4
-                    ? 'bg-olive text-sand-white shadow-sm'
+                    ? 'bg-olive text-sand-white shadow-xs'
                     : 'text-olive-deep hover:bg-olive/10'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="tabular-nums">شبكة ×4</span>
+                <span className="tabular-nums">×4</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* Category Filter Chips — RTL-friendly horizontal scroll on narrow phones */}
-        <div className="mt-4 sm:mt-5 flex items-center gap-2 border-t border-olive/10 pt-3.5 sm:pt-4">
-          <SlidersHorizontal className="h-4 w-4 shrink-0 text-olive ml-0.5" />
+        {/* Middle Row: Category Filter Chips */}
+        <div className="flex items-center gap-2.5 border-t border-olive/10 pt-4">
+          <SlidersHorizontal className="h-4 w-4 shrink-0 text-olive" aria-hidden="true" />
           <div className="flex flex-1 min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => updateParams({ category: null })}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-                !urlCategory ? 'bg-olive text-sand-white' : 'bg-sand-white text-olive-deep hover:bg-olive/10'
+              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold border cursor-pointer ${
+                !urlCategory
+                  ? 'bg-olive text-sand-white border-olive shadow-xs'
+                  : 'bg-sand-white text-olive-deep border-olive/15 hover:border-olive/40'
               }`}
             >
               الكل
@@ -190,10 +200,10 @@ export function CatalogPage() {
                 key={cat.id}
                 type="button"
                 onClick={() => updateParams({ category: cat.slug })}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold border cursor-pointer ${
                   urlCategory === cat.slug
-                    ? 'bg-olive text-sand-white'
-                    : 'bg-sand-white text-olive-deep hover:bg-olive/10'
+                    ? 'bg-olive text-sand-white border-olive shadow-xs'
+                    : 'bg-sand-white text-olive-deep border-olive/15 hover:border-olive/40'
                 }`}
               >
                 {cat.nameAr}
@@ -202,7 +212,7 @@ export function CatalogPage() {
           </div>
         </div>
 
-        {/* Price range YER + In-stock toggle */}
+        {/* Bottom Row: Price Range + In-stock Toggle + Reset */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -214,15 +224,16 @@ export function CatalogPage() {
             }
             updateParams({ minPrice: minDraft || null, maxPrice: maxDraft || null });
           }}
-          className="mt-3 flex flex-wrap items-center gap-2"
+          className="flex flex-wrap items-center gap-2.5 border-t border-olive/10 pt-4"
         >
-          <span className="text-xs font-semibold text-ink-soft">نطاق السعر (ر.ي):</span>
+          <span className="text-xs font-bold text-ink-soft">نطاق السعر (ر.ي):</span>
           <input
             type="number"
             min="0"
             value={minDraft}
             onChange={(e) => setMinDraft(e.target.value)}
             placeholder="من"
+            aria-label="الحد الأدنى للسعر"
             className="input-paradise w-24 sm:w-28 py-1.5 text-xs tabular-nums"
           />
           <span className="text-xs text-ink-soft">—</span>
@@ -232,13 +243,14 @@ export function CatalogPage() {
             value={maxDraft}
             onChange={(e) => setMaxDraft(e.target.value)}
             placeholder="إلى"
+            aria-label="الحد الأعلى للسعر"
             className="input-paradise w-24 sm:w-28 py-1.5 text-xs tabular-nums"
           />
-          <button type="submit" className="rounded-xl px-3.5 py-1.5 text-xs btn-olive cursor-pointer">
+          <button type="submit" className="rounded-xl px-4 py-1.5 text-xs btn-olive cursor-pointer">
             تطبيق
           </button>
 
-          <label className="inline-flex items-center gap-2 text-xs font-bold text-olive-deep cursor-pointer bg-sand-white/75 rounded-full px-3 py-1.5 border border-olive/15 sm:mr-auto">
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-olive-deep cursor-pointer bg-sand-white/85 rounded-full px-3.5 py-1.5 border border-olive/15 hover:border-olive/35 sm:mr-auto">
             <input
               type="checkbox"
               checked={urlInStock}
@@ -252,7 +264,7 @@ export function CatalogPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100/70 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-rose-800 bg-rose-50/80 border border-rose-200 hover:bg-rose-100 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
               مسح الفلاتر
@@ -261,18 +273,39 @@ export function CatalogPage() {
         </form>
       </div>
 
-      {/* Product Grid */}
+      {/* Product Grid / States */}
       {isLoading ? (
         <div className={gridClass}>
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-64 sm:h-96 animate-pulse rounded-[1.25rem] sm:rounded-[1.5rem] bg-sand-light/80" />
+            <div
+              key={i}
+              className="overflow-hidden rounded-[1.25rem] sm:rounded-[1.5rem] bg-sand-white border border-white/70 shadow-card"
+            >
+              <div className="aspect-square w-full skeleton-shimmer" />
+              <div className="p-3 sm:p-4 space-y-2.5">
+                <div className="h-3 w-1/3 rounded-full skeleton-shimmer" />
+                <div className="h-4 w-4/5 rounded-full skeleton-shimmer" />
+                <div className="h-5 w-1/2 rounded-full skeleton-shimmer mt-3" />
+              </div>
+            </div>
           ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="surface-glass rounded-[1.75rem] p-12 text-center space-y-3">
-          <p className="text-lg font-bold text-olive-deep">لم نجد منتجات تطابق بحثك</p>
-          <p className="text-sm text-ink-soft">جرّب تغيير الكلمات المفتاحية أو مسح الفلاتر لعرض كل المنتجات.</p>
-          <button type="button" onClick={clearFilters} className="mt-2 rounded-xl px-5 py-2.5 text-sm btn-sun cursor-pointer">
+        <div className="surface-plinth rounded-[2rem] p-12 sm:p-16 text-center space-y-4">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-olive/10 text-olive">
+            <PackageOpen className="h-8 w-8" />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-lg font-extrabold text-olive-deep">لم نجد منتجات تطابق بحثك</p>
+            <p className="text-sm text-ink-soft max-w-md mx-auto">
+              جرّب تغيير الكلمات المفتاحية أو مسح الفلاتر لعرض جميع المنتجات المتوفرة.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="mt-2 rounded-xl px-6 py-2.5 text-sm btn-sun cursor-pointer"
+          >
             عرض جميع المنتجات
           </button>
         </div>
@@ -285,7 +318,20 @@ export function CatalogPage() {
           </div>
 
           {pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-4">
+            <nav
+              aria-label="التنقل بين الصفحات"
+              className="flex items-center justify-center gap-2 pt-6"
+            >
+              <button
+                type="button"
+                disabled={urlPage <= 1}
+                onClick={() => updateParams({ page: String(urlPage - 1) })}
+                aria-label="الصفحة السابقة"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-sand-white border border-olive/15 text-olive-deep hover:border-olive disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+
               {Array.from({ length: pagination.totalPages }).map((_, idx) => {
                 const pageNum = idx + 1;
                 return (
@@ -293,17 +339,28 @@ export function CatalogPage() {
                     key={pageNum}
                     type="button"
                     onClick={() => updateParams({ page: String(pageNum) })}
-                    className={`h-10 min-w-10 rounded-xl px-3 text-sm font-bold tabular-nums cursor-pointer ${
+                    aria-current={pageNum === urlPage ? 'page' : undefined}
+                    className={`h-10 min-w-10 rounded-xl px-3 text-sm font-bold tabular-nums cursor-pointer border ${
                       pageNum === urlPage
-                        ? 'bg-olive text-sand-white shadow-sm'
-                        : 'bg-sand-card text-olive-deep hover:bg-sand-white'
+                        ? 'bg-olive text-sand-white border-olive shadow-xs'
+                        : 'bg-sand-white text-olive-deep border-olive/15 hover:border-olive/40'
                     }`}
                   >
                     {pageNum}
                   </button>
                 );
               })}
-            </div>
+
+              <button
+                type="button"
+                disabled={urlPage >= pagination.totalPages}
+                onClick={() => updateParams({ page: String(urlPage + 1) })}
+                aria-label="الصفحة التالية"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-sand-white border border-olive/15 text-olive-deep hover:border-olive disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            </nav>
           )}
         </>
       )}

@@ -21,6 +21,7 @@ import {
   FolderTree,
   Award,
   Loader2,
+  ChevronLeft,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, type OrderStatus } from '@paradise/shared';
@@ -139,38 +140,43 @@ function SalesTrendChart({
   };
 
   return (
-    <section className="lg:col-span-8 surface-glass rounded-[1.75rem] p-5 sm:p-6 flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="lg:col-span-8 surface-glass rounded-[1.75rem] p-5 sm:p-6 flex flex-col justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-olive/10 pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive text-sun">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
               <BarChart3 className="h-4 w-4" />
             </span>
-            <h2 className="text-lg font-bold text-olive-deep">
-              مؤشر المبيعات ({days === 7 ? 'آخر 7 أيام' : 'آخر 30 يوماً'})
-            </h2>
-            {isFetching && <Loader2 className="h-4 w-4 animate-spin text-olive/70" />}
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">
+                  مؤشر المبيعات ({days === 7 ? 'آخر 7 أيام' : 'آخر 30 يوماً'})
+                </h2>
+                {isFetching && <Loader2 className="h-4 w-4 animate-spin text-olive/70" />}
+              </div>
+              <p className="text-xs text-ink-soft mt-0.5 tabular-nums">
+                إجمالي الفترة: <strong className="text-olive-deep">{fmtYer(totalPeriodYer)}</strong>{' '}
+                <span className="text-olive font-semibold">({fmtSar(totalPeriodSar)})</span> •{' '}
+                {totalPeriodOrders} طلب
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-ink-soft mt-1 tabular-nums">
-            إجمالي الفترة: <strong className="text-olive-deep">{fmtYer(totalPeriodYer)}</strong>{' '}
-            <span className="text-olive">({fmtSar(totalPeriodSar)})</span> • {totalPeriodOrders} طلب
-          </p>
         </div>
 
         {/* Live Readout Strip */}
         <div
-          className="rounded-xl border border-olive/15 bg-sand-white/90 px-3.5 py-2 text-xs min-w-[205px]"
+          className="rounded-xl border border-olive/15 bg-sand-white/95 px-3.5 py-2 text-xs min-w-[210px] shadow-xs"
           aria-live="polite"
         >
           {activePoint ? (
-            <div className="space-y-0.5 tabular-nums">
+            <div className="space-y-1 tabular-nums">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-bold text-olive-deep">{activePoint.label}</span>
                 <span className="font-latin text-[11px] text-ink-soft">{activePoint.date}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="font-bold text-olive">{fmtYer(activePoint.revenueYer)}</span>
-                <span className="rounded-full bg-sun/45 px-2 py-0.5 text-[11px] font-bold text-ink-deep">
+                <span className="rounded-full bg-sun/55 px-2 py-0.5 text-[11px] font-bold text-ink-deep">
                   {activePoint.ordersCount} طلب
                 </span>
               </div>
@@ -186,7 +192,7 @@ function SalesTrendChart({
           لا توجد بيانات مبيعات لعرضها في هذه الفترة.
         </div>
       ) : (
-        <div className="relative">
+        <div className="relative flex-1 flex flex-col justify-between">
           <div className="w-full overflow-x-auto" dir="ltr">
             <svg
               viewBox={`0 0 ${W} ${H}`}
@@ -297,7 +303,6 @@ function SalesTrendChart({
                       onBlur={() => setHoveredIdx(null)}
                       onClick={() => setHoveredIdx(idx)}
                     />
-                    {/* Keep y referenced cleanly */}
                     {isActive && rawMax > 0 && (
                       <circle
                         cx={cx}
@@ -346,13 +351,13 @@ function SalesTrendChart({
             </svg>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-soft">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-olive/10 pt-3 text-[11px] text-ink-soft">
             <div className="flex items-center gap-4">
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 font-medium">
                 <span className="h-2.5 w-2.5 rounded-sm bg-olive inline-block" />
                 إيرادات اليوم (ر.ي)
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 font-medium">
                 <span className="h-2.5 w-2.5 rounded-sm bg-sun border border-olive-dark inline-block" />
                 اليوم المحدد
               </span>
@@ -394,21 +399,30 @@ function OrdersByStatusCard({
 
   return (
     <section className="lg:col-span-4 surface-glass rounded-[1.75rem] p-5 sm:p-6 flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-olive-deep">الطلبات حسب الحالة</h2>
-        <Link to={adminPath('orders')} className="text-xs font-bold text-olive hover:underline">
+      <div className="flex items-center justify-between gap-2 border-b border-olive/10 pb-3.5">
+        <div>
+          <h2 className="text-base sm:text-lg font-bold text-olive-deep">الطلبات حسب الحالة</h2>
+          <p className="text-[11px] text-ink-soft mt-0.5 tabular-nums">
+            إجمالي {totalOrdersCount} طلب مسجّل
+          </p>
+        </div>
+        <Link
+          to={adminPath('orders')}
+          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-olive hover:bg-olive/10"
+        >
           عرض الكل
+          <ChevronLeft className="h-3.5 w-3.5" />
         </Link>
       </div>
 
-      <div className="space-y-3 flex-1 flex flex-col justify-center">
+      <div className="space-y-2.5 flex-1 flex flex-col justify-center">
         {orderedRows.map(({ status, count }) => {
           const pct = Math.round((count / denom) * 100);
           return (
             <Link
               key={status}
               to={adminPath(`orders?status=${status}`)}
-              className="group block rounded-xl p-2 -mx-2 hover:bg-sand-white/75 transition-colors"
+              className="group block rounded-xl px-2.5 py-2 -mx-2 hover:bg-sand-white/80 transition-colors"
             >
               <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
                 <span className="flex items-center gap-2 font-semibold text-olive-deep min-w-0">
@@ -453,21 +467,25 @@ function RevenueByCategoryCard({
   const maxRevenue = Math.max(1, ...categories.map((c) => c.revenueYer));
 
   return (
-    <section className="lg:col-span-6 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <section className="lg:col-span-6 surface-glass rounded-[1.75rem] p-5 sm:p-6 flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2 border-b border-olive/10 pb-3.5">
+        <div className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-olive/15 text-olive-deep">
             <FolderTree className="h-4 w-4" />
           </span>
-          <h2 className="text-lg font-bold text-olive-deep">الإيرادات حسب القسم</h2>
+          <h2 className="text-base sm:text-lg font-bold text-olive-deep">الإيرادات حسب القسم</h2>
         </div>
-        <Link to={adminPath('categories')} className="text-xs font-bold text-olive hover:underline">
+        <Link
+          to={adminPath('categories')}
+          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-olive hover:bg-olive/10"
+        >
           إدارة الأقسام
+          <ChevronLeft className="h-3.5 w-3.5" />
         </Link>
       </div>
 
       {categories.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-olive/20 bg-sand-white/50 py-10 text-center text-sm text-ink-soft">
+        <div className="flex-1 flex items-center justify-center rounded-2xl border border-dashed border-olive/20 bg-sand-white/50 py-10 text-center text-sm text-ink-soft">
           لا توجد مبيعات مؤكدة مصنّفة حسب الأقسام حتى الآن.
         </div>
       ) : (
@@ -488,7 +506,7 @@ function RevenueByCategoryCard({
                   </div>
                   <div className="text-left shrink-0 tabular-nums">
                     <div className="text-sm font-bold text-olive-deep">{fmtYer(cat.revenueYer)}</div>
-                    <div className="text-[11px] text-olive">{fmtSar(cat.revenueSar)}</div>
+                    <div className="text-[11px] text-olive font-semibold">{fmtSar(cat.revenueSar)}</div>
                   </div>
                 </div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-sand-border/35">
@@ -514,21 +532,25 @@ function TopProductsCard({
   fmtYer: (v: number) => string;
 }) {
   return (
-    <section className="lg:col-span-6 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sun text-ink-deep">
+    <section className="lg:col-span-6 surface-glass rounded-[1.75rem] p-5 sm:p-6 flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2 border-b border-olive/10 pb-3.5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sun text-ink-deep shadow-xs">
             <Award className="h-4 w-4" />
           </span>
-          <h2 className="text-lg font-bold text-olive-deep">المنتجات الأكثر مبيعاً</h2>
+          <h2 className="text-base sm:text-lg font-bold text-olive-deep">المنتجات الأكثر مبيعاً</h2>
         </div>
-        <Link to={adminPath('products')} className="text-xs font-bold text-olive hover:underline">
+        <Link
+          to={adminPath('products')}
+          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-olive hover:bg-olive/10"
+        >
           إدارة المنتجات
+          <ChevronLeft className="h-3.5 w-3.5" />
         </Link>
       </div>
 
       {products.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-olive/20 bg-sand-white/50 py-10 text-center text-sm text-ink-soft">
+        <div className="flex-1 flex items-center justify-center rounded-2xl border border-dashed border-olive/20 bg-sand-white/50 py-10 text-center text-sm text-ink-soft">
           ستظهر المنتجات الأكثر مبيعاً هنا فور تأكيد الطلبات.
         </div>
       ) : (
@@ -575,12 +597,12 @@ function TopProductsCard({
                 {prod.productId ? (
                   <Link
                     to={adminPath(`products/${prod.productId}`)}
-                    className="flex items-center gap-3 rounded-xl border border-olive/10 bg-sand-white/80 p-2.5 hover:border-olive transition-colors"
+                    className="flex items-center gap-3 rounded-xl border border-olive/12 bg-sand-white/85 p-2.5 hover:border-olive hover:bg-sand-white transition-all"
                   >
                     {content}
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-3 rounded-xl border border-olive/10 bg-sand-white/80 p-2.5">
+                  <div className="flex items-center gap-3 rounded-xl border border-olive/12 bg-sand-white/85 p-2.5">
                     {content}
                   </div>
                 )}
@@ -644,8 +666,8 @@ export function AdminDashboardPage() {
 
   if (isLoading || !data) {
     return (
-      <div className="space-y-4">
-        <div className="h-24 animate-pulse rounded-2xl bg-sand-card" />
+      <div className="space-y-6">
+        <div className="h-20 animate-pulse rounded-2xl bg-sand-card" />
         <div className="h-14 animate-pulse rounded-2xl bg-sand-card" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -653,8 +675,8 @@ export function AdminDashboardPage() {
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 h-72 animate-pulse rounded-2xl bg-sand-card" />
-          <div className="lg:col-span-4 h-72 animate-pulse rounded-2xl bg-sand-card" />
+          <div className="lg:col-span-8 h-80 animate-pulse rounded-2xl bg-sand-card" />
+          <div className="lg:col-span-4 h-80 animate-pulse rounded-2xl bg-sand-card" />
         </div>
       </div>
     );
@@ -677,16 +699,21 @@ export function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header + Window Switcher + Storage Badge */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Executive Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">{settings.storeNameAr}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep tracking-tight">
+            {settings.storeNameAr}
+          </h1>
+          <p className="text-sm text-ink-soft mt-1">
+            ملخص الأداء والمبيعات، حالة الطلبات، ومؤشرات المخزون والجاهزية.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Interactive 7 | 30 Days Switcher */}
           <div
-            className="inline-flex items-center rounded-xl border border-olive/20 bg-sand-card p-1"
+            className="inline-flex items-center rounded-xl border border-olive/20 bg-sand-white/90 p-1 shadow-xs"
             role="group"
             aria-label="الفترة الزمنية للإحصائيات"
           >
@@ -696,7 +723,7 @@ export function AdminDashboardPage() {
                 type="button"
                 onClick={() => setDays(w)}
                 aria-pressed={days === w}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold cursor-pointer transition-all ${
                   days === w
                     ? 'bg-olive text-sand-white shadow-xs'
                     : 'text-olive-deep hover:bg-sand-light'
@@ -707,10 +734,10 @@ export function AdminDashboardPage() {
             ))}
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-xl bg-sand-card border border-olive/20 px-3.5 py-2 text-xs font-semibold text-olive-deep">
-            <HardDrive className="h-4 w-4 text-olive" />
+          <div className="inline-flex items-center gap-2 rounded-xl bg-sand-white/85 border border-olive/18 px-3.5 py-2 text-xs font-semibold text-olive-deep">
+            <HardDrive className="h-4 w-4 text-olive shrink-0" />
             <span>
-              التخزين النشط:{' '}
+              التخزين:{' '}
               <strong>{storageDriver === 'cloudinary' ? 'Cloudinary (سحابي)' : 'محلي (وضع التطوير)'}</strong>
             </span>
           </div>
@@ -720,7 +747,7 @@ export function AdminDashboardPage() {
       {/* Quick-Action Shortcut Bar */}
       <nav
         aria-label="اختصارات سريعة"
-        className="surface-glass rounded-2xl p-3 flex flex-wrap items-center gap-2.5"
+        className="surface-glass rounded-2xl p-3 flex flex-wrap items-center gap-2"
       >
         <Link
           to={adminPath('products/new')}
@@ -765,73 +792,93 @@ export function AdminDashboardPage() {
         </Link>
       </nav>
 
-      {/* Primary KPI Cards */}
+      {/* Balanced 8-Card KPI Metric Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Link
           to={adminPath('orders?status=PENDING_PAYMENT_REVIEW')}
-          className="surface-glass rounded-2xl p-5 hover:border-sun transition-colors"
+          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-sun transition-all"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">بانتظار مراجعة الإيصال</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sun text-ink-deep">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sun text-ink-deep shadow-xs">
               <Clock className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">{stats.pendingReviewCount}</div>
-          <p className="mt-1 text-xs text-olive font-semibold tabular-nums">
-            {stats.retryCount > 0 ? `+ ${stats.retryCount} بانتظار إعادة الرفع` : 'اضغط للمراجعة الفورية'}
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+            {stats.pendingReviewCount}
+          </div>
+          <p className="mt-2 flex items-center justify-between text-xs text-olive font-semibold tabular-nums">
+            <span>
+              {stats.retryCount > 0 ? `+ ${stats.retryCount} بانتظار إعادة الرفع` : 'اضغط للمراجعة الفورية'}
+            </span>
+            <ChevronLeft className="h-3.5 w-3.5 opacity-60 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
 
-        <div className="surface-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
+        <div className="surface-glass rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">المبيعات المؤكدة (يمني)</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-olive text-sun">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
               <Banknote className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-2xl font-bold text-olive-deep tabular-nums">{fmtYer(stats.revenueYer)}</div>
-          <p className="mt-1 text-xs text-olive font-semibold tabular-nums">
+          <div className="mt-4 text-2xl font-bold text-olive-deep tabular-nums">
+            {fmtYer(stats.revenueYer)}
+          </div>
+          <p className="mt-2 text-xs text-olive font-semibold tabular-nums">
             المقابل المثبّت: {fmtSar(stats.revenueSar)}
           </p>
         </div>
 
-        <div className="surface-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
+        <Link
+          to={adminPath('products')}
+          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-olive transition-all"
+        >
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">المنتجات النشطة</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-olive/15 text-olive-deep">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive/15 text-olive-deep">
               <Package className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">{stats.activeProductsCount}</div>
-          <p className="mt-1 text-xs text-ink-soft tabular-nums">إجمالي الطلبات: {stats.totalOrdersCount}</p>
-        </div>
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+            {stats.activeProductsCount}
+          </div>
+          <p className="mt-2 flex items-center justify-between text-xs text-ink-soft tabular-nums">
+            <span>إجمالي الطلبات: {stats.totalOrdersCount}</span>
+            <ChevronLeft className="h-3.5 w-3.5 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
+          </p>
+        </Link>
 
-        <div className="surface-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
+        <Link
+          to={adminPath('products')}
+          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-amber-400 transition-all"
+        >
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">تنبيهات انخفاض المخزون</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-200 text-amber-950">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-200 text-amber-950">
               <AlertTriangle className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">{stats.lowStockCount}</div>
-          <p className="mt-1 text-xs text-ink-soft">منتجات قاربت على النفاد</p>
-        </div>
-      </div>
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
+            {stats.lowStockCount}
+          </div>
+          <p className="mt-2 flex items-center justify-between text-xs text-ink-soft">
+            <span>منتجات قاربت على النفاد</span>
+            <ChevronLeft className="h-3.5 w-3.5 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
+          </p>
+        </Link>
 
-      {/* Extra Analytics KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="surface-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
+        <div className="surface-glass rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">متوسط قيمة الطلب (AOV)</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sun/40 text-ink-deep">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sun/45 text-ink-deep">
               <TrendingUp className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-2xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-4 text-2xl font-bold text-olive-deep tabular-nums">
             {fmtYer(stats.averageOrderValueYer ?? 0)}
           </div>
-          <p className="mt-1 text-xs text-olive font-semibold tabular-nums">
+          <p className="mt-2 text-xs text-olive font-semibold tabular-nums">
             المقابل: {fmtSar(stats.averageOrderValueSar ?? 0)}
           </p>
         </div>
@@ -842,67 +889,75 @@ export function AdminDashboardPage() {
               ? adminPath('customers?segment=PENDING')
               : adminPath('customers')
           }
-          className={`surface-glass rounded-2xl p-5 transition-colors ${
+          className={`group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 transition-all ${
             (stats.pendingUsersCount ?? 0) > 0 ? 'border-amber-400 hover:border-amber-500' : 'hover:border-olive'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">العملاء والحسابات المنتظرة</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-olive text-sand-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-sand-white">
               <Users className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
             {stats.customersCount ?? 0}
           </div>
           <p
-            className={`mt-1 text-xs font-semibold tabular-nums ${
+            className={`mt-2 flex items-center justify-between text-xs font-semibold tabular-nums ${
               (stats.pendingUsersCount ?? 0) > 0 ? 'text-amber-900' : 'text-olive'
             }`}
           >
-            {(stats.pendingUsersCount ?? 0) > 0
-              ? `${stats.pendingUsersCount} حساب بانتظار التفعيل!`
-              : `العملاء المتكررون: ${stats.repeatCustomersCount ?? 0}`}
+            <span>
+              {(stats.pendingUsersCount ?? 0) > 0
+                ? `${stats.pendingUsersCount} حساب بانتظار التفعيل!`
+                : `العملاء المتكررون: ${stats.repeatCustomersCount ?? 0}`}
+            </span>
+            <ChevronLeft className="h-3.5 w-3.5 opacity-60 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
 
-        <div className="surface-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
+        <Link
+          to={adminPath('categories')}
+          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-olive transition-all"
+        >
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">الأقسام والبانرات النشطة</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-olive-tint text-olive-deep">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive-tint text-olive-deep">
               <Layers className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
             {stats.categoriesCount ?? 0}
             <span className="mr-1.5 text-sm font-semibold text-ink-soft">قسم</span>
           </div>
-          <p className="mt-1 text-xs text-ink-soft tabular-nums">
-            البانرات النشطة: {stats.activeBannersCount ?? 0}
+          <p className="mt-2 flex items-center justify-between text-xs text-ink-soft tabular-nums">
+            <span>البانرات النشطة: {stats.activeBannersCount ?? 0}</span>
+            <ChevronLeft className="h-3.5 w-3.5 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
           </p>
-        </div>
+        </Link>
 
         <Link
           to={adminPath('orders?status=CANCELLED')}
-          className="surface-glass rounded-2xl p-5 hover:border-rose-400 transition-colors"
+          className="group surface-glass rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-rose-400 transition-all"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">الطلبات الملغية</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100 text-rose-800">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-800">
               <XCircle className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
             {stats.cancelledOrdersCount ?? 0}
           </div>
-          <p className="mt-1 text-xs text-ink-soft tabular-nums">
-            المؤكدة: {stats.confirmedOrdersCount} طلب
+          <p className="mt-2 flex items-center justify-between text-xs text-ink-soft tabular-nums">
+            <span>المؤكدة: {stats.confirmedOrdersCount} طلب</span>
+            <ChevronLeft className="h-3.5 w-3.5 opacity-50 group-hover:-translate-x-0.5 transition-transform" />
           </p>
         </Link>
       </div>
 
       {/* Charts Row: Sales Trend & Orders By Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <SalesTrendChart
           series={salesSeries}
           days={days}
@@ -917,7 +972,7 @@ export function AdminDashboardPage() {
       </div>
 
       {/* Breakdown Row: Revenue by Category & Top Products */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <RevenueByCategoryCard
           categories={revenueByCategory}
           fmtYer={fmtYer}
@@ -927,21 +982,26 @@ export function AdminDashboardPage() {
       </div>
 
       {/* Site Setup Readiness Checklist */}
-      <section className="surface-plinth rounded-[1.75rem] p-6 space-y-4">
+      <section className="surface-plinth rounded-[1.75rem] p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-olive-deep">جاهزية تهيئة بيانات الموقع</h2>
-            <p className="text-xs text-ink-soft mt-0.5 tabular-nums">
-              مكتمل {setupProgress.completed} من {setupProgress.total} عناصر أساسية ({setupPercent}%)
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep">جاهزية تهيئة بيانات الموقع</h2>
+              <span className="rounded-full bg-olive text-sand-white px-2.5 py-0.5 text-xs font-bold tabular-nums">
+                {setupPercent}%
+              </span>
+            </div>
+            <p className="text-xs text-ink-soft tabular-nums">
+              مكتمل {setupProgress.completed} من {setupProgress.total} عناصر أساسية لتشغيل المتجر بكامل كفاءته.
             </p>
           </div>
-          <Link to={adminPath('settings')} className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs btn-sun">
+          <Link to={adminPath('settings')} className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs btn-sun">
             فتح واجهة تهيئة الموقع
             <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-sand-border/40">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-sand-border/45">
           <div
             className="h-full rounded-full bg-olive transition-all duration-500"
             style={{ width: `${setupPercent}%` }}
@@ -953,7 +1013,9 @@ export function AdminDashboardPage() {
             <Link
               key={item.key}
               to={adminPath(item.href)}
-              className="flex items-start gap-3 rounded-xl bg-sand-white/85 border border-olive/15 p-3.5 hover:border-olive"
+              className={`flex items-start gap-3 rounded-xl bg-sand-white/90 border p-3.5 transition-all hover:border-olive ${
+                item.done ? 'border-olive/15' : 'border-amber-400/55'
+              }`}
             >
               {item.done ? (
                 <CheckCircle2 className="h-5 w-5 text-olive shrink-0 mt-0.5" />
@@ -962,7 +1024,7 @@ export function AdminDashboardPage() {
               )}
               <div className="min-w-0">
                 <div className="text-sm font-bold text-olive-deep">{item.labelAr}</div>
-                <div className="text-xs text-ink-soft mt-0.5">{item.hintAr}</div>
+                <div className="text-xs text-ink-soft mt-0.5 leading-relaxed">{item.hintAr}</div>
               </div>
             </Link>
           ))}
@@ -970,43 +1032,57 @@ export function AdminDashboardPage() {
       </section>
 
       {/* Recent Orders & Low Stock */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-8 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-olive-deep">أحدث الطلبات</h2>
-            <Link to={adminPath('orders')} className="text-xs font-bold text-olive hover:underline">عرض الكل</Link>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-8 surface-glass rounded-[1.75rem] overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-olive/10">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep">أحدث الطلبات</h2>
+              <p className="text-xs text-ink-soft mt-0.5">آخر الطلبات الواردة للمراجعة والمتابعة السريعة</p>
+            </div>
+            <Link
+              to={adminPath('orders')}
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-olive hover:bg-olive/10"
+            >
+              عرض الكل
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           {recentOrders.length === 0 ? (
-            <p className="text-sm text-ink-soft py-8 text-center">لا توجد طلبات حتى الآن.</p>
+            <p className="text-sm text-ink-soft py-12 text-center">لا توجد طلبات حتى الآن.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-right">
-                <thead>
-                  <tr className="border-b border-olive/15 text-xs text-ink-soft">
-                    <th className="py-2.5 pl-3 font-semibold">رقم الطلب</th>
-                    <th className="py-2.5 px-3 font-semibold">العميل</th>
-                    <th className="py-2.5 px-3 font-semibold">الإجمالي</th>
-                    <th className="py-2.5 px-3 font-semibold">الحالة</th>
+                <thead className="bg-sand-light/70 border-b border-olive/12 text-xs text-ink-soft">
+                  <tr>
+                    <th className="py-3 pr-5 pl-3 font-bold">رقم الطلب</th>
+                    <th className="py-3 px-3 font-bold">العميل</th>
+                    <th className="py-3 px-3 font-bold">الإجمالي</th>
+                    <th className="py-3 pl-5 pr-3 font-bold">الحالة</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-olive/10">
                   {recentOrders.map((o) => (
-                    <tr key={o.id} className="hover:bg-sand-white/60">
-                      <td className="py-3 pl-3">
-                        <Link to={adminPath(`orders/${o.id}`)} className="font-latin font-bold text-olive-deep hover:underline">
+                    <tr key={o.id} className="hover:bg-sand-white/70 transition-colors">
+                      <td className="py-3.5 pr-5 pl-3">
+                        <Link
+                          to={adminPath(`orders/${o.id}`)}
+                          className="font-latin font-bold text-olive-deep hover:text-olive hover:underline"
+                        >
                           {o.orderNumber}
                         </Link>
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3.5 px-3">
                         <div className="font-semibold text-olive-deep">{o.customerName}</div>
-                        <div dir="ltr" className="text-xs text-ink-soft text-right tabular-nums">{o.customerPhone}</div>
+                        <div dir="ltr" className="text-xs text-ink-soft text-right tabular-nums">
+                          {o.customerPhone}
+                        </div>
                       </td>
-                      <td className="py-3 px-3 tabular-nums">
-                        <div className="font-bold">{fmtYer(o.totalYer)}</div>
-                        <div className="text-xs text-olive">{fmtSar(o.totalSarSnapshot)}</div>
+                      <td className="py-3.5 px-3 tabular-nums whitespace-nowrap">
+                        <div className="font-bold text-olive-deep">{fmtYer(o.totalYer)}</div>
+                        <div className="text-xs text-olive font-semibold">{fmtSar(o.totalSarSnapshot)}</div>
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3.5 pl-5 pr-3">
                         <OrderStatusBadge status={o.status} />
                       </td>
                     </tr>
@@ -1018,24 +1094,43 @@ export function AdminDashboardPage() {
         </section>
 
         <section className="lg:col-span-4 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-olive-deep">مخزون منخفض</h2>
-            <Link to={adminPath('products')} className="text-xs font-bold text-olive hover:underline">إدارة</Link>
+          <div className="flex items-center justify-between gap-2 border-b border-olive/10 pb-3.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-200 text-amber-950">
+                <AlertTriangle className="h-4 w-4" />
+              </span>
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep">مخزون منخفض</h2>
+            </div>
+            <Link
+              to={adminPath('products')}
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-olive hover:bg-olive/10"
+            >
+              إدارة
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           {lowStockProducts.length === 0 ? (
-            <p className="text-sm text-ink-soft py-8 text-center">المخزون جيد لجميع المنتجات</p>
+            <div className="rounded-2xl border border-dashed border-olive/20 bg-sand-white/50 py-10 text-center text-sm text-ink-soft">
+              المخزون جيد لجميع المنتجات
+            </div>
           ) : (
             <ul className="space-y-2.5">
               {lowStockProducts.map((p) => (
                 <li key={p.id}>
                   <Link
                     to={adminPath(`products/${p.id}`)}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-sand-white/80 p-3 border border-amber-300/60 hover:border-olive"
+                    className="flex items-center justify-between gap-2.5 rounded-xl bg-sand-white/85 p-3 border border-amber-300/65 hover:border-olive hover:bg-sand-white transition-all"
                   >
                     <span className="text-sm font-bold text-olive-deep truncate">{p.nameAr}</span>
-                    <span className="shrink-0 rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-bold text-amber-950 tabular-nums">
-                      {p.totalAvailableStock} متبقي
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${
+                        p.totalAvailableStock <= 0
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-amber-200 text-amber-950'
+                      }`}
+                    >
+                      {p.totalAvailableStock <= 0 ? 'نافد' : `${p.totalAvailableStock} متبقي`}
                     </span>
                   </Link>
                 </li>

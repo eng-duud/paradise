@@ -226,10 +226,17 @@ export function AdminCustomersPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Consistent Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">العملاء وتوثيق الحسابات</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep tracking-tight">
+              العملاء وتوثيق الحسابات
+            </h1>
+            <span className="rounded-full bg-olive/12 px-2.5 py-0.5 text-xs font-bold text-olive-deep tabular-nums">
+              {summary.total}
+            </span>
+          </div>
           <p className="text-sm text-ink-soft mt-1">
             راجع الحسابات المنتظرة، طابق أكواد واتساب (WA-XXXXXX) مع رقم المرسِل، أو فعّل/أوقف الحسابات فوراً.
           </p>
@@ -239,78 +246,78 @@ export function AdminCustomersPage() {
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs btn-outline-olive cursor-pointer disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm btn-outline-olive cursor-pointer disabled:opacity-60"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 text-olive ${isFetching ? 'animate-spin' : ''}`} />
           تحديث القائمة
         </button>
       </div>
 
-      {/* Summary KPIs */}
+      {/* Balanced 4-Column Summary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
           onClick={() => changeSegment('PENDING')}
-          className="surface-glass rounded-2xl p-5 text-right hover:border-amber-400 cursor-pointer"
+          className="surface-glass rounded-2xl p-5 flex flex-col justify-between text-right hover:-translate-y-0.5 hover:border-amber-400 transition-all cursor-pointer"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 w-full">
             <span className="text-xs font-bold text-ink-soft">بانتظار التفعيل</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-200 text-amber-950">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-200 text-amber-950">
               <Clock className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
             {summary.pendingCount}
           </div>
-          <p className="mt-1 text-xs text-amber-900 font-semibold">ابحث بكود WA للمطابقة الفورية</p>
+          <p className="mt-2 text-xs text-amber-900 font-semibold">ابحث بكود WA للمطابقة الفورية</p>
         </button>
 
-        <div className="surface-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
+        <div className="surface-glass rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">الحسابات المفعّلة</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-olive text-sun">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-sun">
               <UserCheck className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
             {summary.activeCount}
           </div>
-          <p className="mt-1 text-xs text-ink-soft tabular-nums">
+          <p className="mt-2 text-xs text-ink-soft tabular-nums">
             من أصل {summary.registeredCount} مسجّل
           </p>
         </div>
 
-        <div className="surface-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
+        <div className="surface-glass rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">العملاء المتكررون</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sun text-ink-deep">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sun text-ink-deep">
               <Repeat className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-3xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-4 text-3xl font-bold text-olive-deep tabular-nums">
             {summary.repeatCount}
           </div>
-          <p className="mt-1 text-xs text-olive font-semibold">طلبان أو أكثر</p>
+          <p className="mt-2 text-xs text-olive font-semibold">طلبان أو أكثر</p>
         </div>
 
-        <div className="surface-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
+        <div className="surface-glass rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-ink-soft">إجمالي الإنفاق الظاهر</span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-olive-tint text-olive-deep">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive-tint text-olive-deep">
               <Banknote className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-3 text-2xl font-bold text-olive-deep tabular-nums">
+          <div className="mt-4 text-2xl font-bold text-olive-deep tabular-nums">
             {fmtYer(summary.totalSpentYer)}
           </div>
-          <p className="mt-1 text-xs text-olive font-semibold tabular-nums">
+          <p className="mt-2 text-xs text-olive font-semibold tabular-nums">
             المقابل: {fmtSar(summary.totalSpentSar)}
           </p>
         </div>
       </div>
 
-      {/* Search & Segment Filter Bar */}
-      <div className="surface-glass rounded-[1.5rem] p-4 flex flex-wrap items-center gap-3">
+      {/* Search & Segment Filter Toolbar */}
+      <div className="surface-glass rounded-2xl p-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[240px]">
           <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-olive/70 pointer-events-none" />
           <input
@@ -350,12 +357,12 @@ export function AdminCustomersPage() {
                 type="button"
                 onClick={() => changeSegment(tab.id)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition-all ${
                   active
                     ? tab.id === 'PENDING'
                       ? 'bg-amber-300 text-amber-950 shadow-xs'
                       : 'bg-olive text-sand-white shadow-xs'
-                    : 'bg-sand-white/80 text-olive-deep border border-olive/15 hover:border-olive/40'
+                    : 'bg-sand-white/85 text-olive-deep border border-olive/15 hover:border-olive/40'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -393,7 +400,7 @@ export function AdminCustomersPage() {
         </div>
       ) : filteredCustomers.length === 0 ? (
         <div className="surface-glass rounded-[1.75rem] p-12 text-center space-y-2">
-          <Users className="h-10 w-10 text-olive/40 mx-auto" />
+          <Users className="h-10 w-10 text-olive/35 mx-auto" />
           <h2 className="text-base font-bold text-olive-deep">لا يوجد عملاء مطابقون</h2>
           <p className="text-xs text-ink-soft">
             {trimmedSearch
@@ -407,21 +414,21 @@ export function AdminCustomersPage() {
           <div className="hidden md:block surface-glass rounded-[1.75rem] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-right">
-                <thead>
-                  <tr className="border-b border-olive/15 bg-sand-light/60 text-xs text-ink-soft">
-                    <th className="py-3.5 pr-5 pl-3 font-semibold">العميل</th>
-                    <th className="py-3.5 px-3 font-semibold">رقم الهاتف المسجّل</th>
-                    <th className="py-3.5 px-3 font-semibold">الحالة / التوثيق</th>
-                    <th className="py-3.5 px-3 font-semibold">كود واتساب</th>
-                    <th className="py-3.5 px-3 font-semibold">الطلبات / الإنفاق</th>
-                    <th className="py-3.5 pl-5 pr-3 font-semibold text-left">إجراءات التفعيل</th>
+                <thead className="bg-sand-light/85 border-b border-olive/15 text-xs text-ink-soft">
+                  <tr>
+                    <th className="py-3.5 pr-5 pl-3 font-bold">العميل</th>
+                    <th className="py-3.5 px-3 font-bold">رقم الهاتف المسجّل</th>
+                    <th className="py-3.5 px-3 font-bold">الحالة / التوثيق</th>
+                    <th className="py-3.5 px-3 font-bold">كود واتساب</th>
+                    <th className="py-3.5 px-3 font-bold">الطلبات / الإنفاق</th>
+                    <th className="py-3.5 pl-5 pr-3 font-bold text-left">إجراءات التفعيل</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-olive/10">
                   {filteredCustomers.map((c, idx) => {
                     const busy = Boolean(c.id && busyId === c.id);
                     return (
-                      <tr key={customerKey(c, idx)} className="hover:bg-sand-white/65 transition-colors">
+                      <tr key={customerKey(c, idx)} className="hover:bg-sand-white/70 transition-colors">
                         <td className="py-3.5 pr-5 pl-3">
                           <div className="flex items-center gap-3">
                             <span
@@ -498,7 +505,7 @@ export function AdminCustomersPage() {
                           )}
                         </td>
 
-                        <td className="py-3.5 px-3 tabular-nums">
+                        <td className="py-3.5 px-3 tabular-nums whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <span className="inline-flex items-center gap-1 rounded-lg bg-sun/35 px-2 py-0.5 text-xs font-bold text-ink-deep">
                               <ShoppingBag className="h-3 w-3" />
@@ -601,7 +608,7 @@ export function AdminCustomersPage() {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleUpdateStatus(c, 'ACTIVE', 'WHATSAPP')}
-                            className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white"
+                            className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
                           >
                             <MessageCircle className="h-3.5 w-3.5" />
                             توثيق واتساب
@@ -610,7 +617,7 @@ export function AdminCustomersPage() {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleUpdateStatus(c, 'ACTIVE', 'ADMIN')}
-                            className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl btn-olive px-3 py-2 text-xs"
+                            className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl btn-olive px-3 py-2 text-xs cursor-pointer disabled:opacity-50"
                           >
                             تفعيل إداري
                           </button>
@@ -621,7 +628,7 @@ export function AdminCustomersPage() {
                           type="button"
                           disabled={busy}
                           onClick={() => void handleUpdateStatus(c, 'SUSPENDED')}
-                          className="rounded-xl bg-rose-100 px-3 py-2 text-xs font-bold text-rose-900"
+                          className="rounded-xl bg-rose-100 px-3 py-2 text-xs font-bold text-rose-900 cursor-pointer disabled:opacity-50"
                         >
                           إيقاف
                         </button>

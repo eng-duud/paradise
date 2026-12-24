@@ -291,32 +291,49 @@ export function AdminProductsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Consistent Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep">المنتجات والمخزون</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-olive-deep tracking-tight">
+              المنتجات والمخزون
+            </h1>
+            <span className="rounded-full bg-olive/12 px-2.5 py-0.5 text-xs font-bold text-olive-deep tabular-nums">
+              {summary.total}
+            </span>
+          </div>
+          <p className="text-sm text-ink-soft mt-1">
+            أدِر كتالوج المنتجات، الأسعار، الكميات المتاحة، والخيارات بسهولة.
+          </p>
         </div>
+
         <Link
           to={adminPath('products/new')}
-          className="inline-flex items-center gap-1.5 rounded-xl px-5 py-3 text-sm btn-sun"
+          className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm btn-sun"
         >
           <Plus className="h-4 w-4" />
           إضافة منتج جديد
         </Link>
       </div>
 
-      {/* Inline Summary Counts */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      {/* Inline Summary Filter Chips */}
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ملخص المنتجات">
         <button
           type="button"
           onClick={resetFilters}
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer ${
+          aria-pressed={!hasActiveFilters}
+          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-all ${
             !hasActiveFilters
-              ? 'bg-olive text-sand-white border-olive-dark'
-              : 'bg-sand-white/85 text-olive-deep border-olive/20 hover:border-olive'
+              ? 'bg-olive text-sand-white border-olive-dark shadow-xs'
+              : 'bg-sand-white/90 text-olive-deep border-olive/18 hover:border-olive'
           }`}
         >
           <span>إجمالي</span>
-          <span className={`rounded-full px-2 py-0.5 tabular-nums ${!hasActiveFilters ? 'bg-sand-white/20 text-sand-white' : 'bg-olive/10 text-olive-deep'}`}>
+          <span
+            className={`rounded-full px-2 py-0.5 tabular-nums ${
+              !hasActiveFilters ? 'bg-sand-white/20 text-sand-white' : 'bg-olive/10 text-olive-deep'
+            }`}
+          >
             {summary.total}
           </span>
         </button>
@@ -324,14 +341,19 @@ export function AdminProductsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter((prev) => (prev === 'ACTIVE' ? 'ALL' : 'ACTIVE'))}
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer ${
+          aria-pressed={statusFilter === 'ACTIVE'}
+          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-all ${
             statusFilter === 'ACTIVE'
-              ? 'bg-olive text-sand-white border-olive-dark'
-              : 'bg-sand-white/85 text-olive-deep border-olive/20 hover:border-olive'
+              ? 'bg-olive text-sand-white border-olive-dark shadow-xs'
+              : 'bg-sand-white/90 text-olive-deep border-olive/18 hover:border-olive'
           }`}
         >
           <span>نشط</span>
-          <span className={`rounded-full px-2 py-0.5 tabular-nums ${statusFilter === 'ACTIVE' ? 'bg-sand-white/20 text-sand-white' : 'bg-emerald-100 text-emerald-900'}`}>
+          <span
+            className={`rounded-full px-2 py-0.5 tabular-nums ${
+              statusFilter === 'ACTIVE' ? 'bg-sand-white/20 text-sand-white' : 'bg-emerald-100 text-emerald-900'
+            }`}
+          >
             {summary.active}
           </span>
         </button>
@@ -339,15 +361,20 @@ export function AdminProductsPage() {
         <button
           type="button"
           onClick={() => setFeaturedOnly((prev) => !prev)}
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer ${
+          aria-pressed={featuredOnly}
+          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-all ${
             featuredOnly
-              ? 'bg-sun text-ink-deep border-sun-hover'
-              : 'bg-sand-white/85 text-olive-deep border-olive/20 hover:border-sun-hover'
+              ? 'bg-sun text-ink-deep border-sun-hover shadow-xs'
+              : 'bg-sand-white/90 text-olive-deep border-olive/18 hover:border-sun-hover'
           }`}
         >
           <Star className={`h-3.5 w-3.5 ${featuredOnly ? 'fill-ink-deep' : 'text-amber-600'}`} />
           <span>مميز</span>
-          <span className={`rounded-full px-2 py-0.5 tabular-nums ${featuredOnly ? 'bg-ink-deep/10 text-ink-deep' : 'bg-sun/35 text-ink-deep'}`}>
+          <span
+            className={`rounded-full px-2 py-0.5 tabular-nums ${
+              featuredOnly ? 'bg-ink-deep/10 text-ink-deep' : 'bg-sun/35 text-ink-deep'
+            }`}
+          >
             {summary.featured}
           </span>
         </button>
@@ -355,14 +382,19 @@ export function AdminProductsPage() {
         <button
           type="button"
           onClick={() => setStockFilter((prev) => (prev === 'LOW' ? 'ALL' : 'LOW'))}
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer ${
+          aria-pressed={stockFilter === 'LOW'}
+          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-all ${
             stockFilter === 'LOW'
-              ? 'bg-amber-300 text-amber-950 border-amber-500'
-              : 'bg-sand-white/85 text-olive-deep border-olive/20 hover:border-amber-400'
+              ? 'bg-amber-300 text-amber-950 border-amber-500 shadow-xs'
+              : 'bg-sand-white/90 text-olive-deep border-olive/18 hover:border-amber-400'
           }`}
         >
           <span>منخفض</span>
-          <span className={`rounded-full px-2 py-0.5 tabular-nums ${stockFilter === 'LOW' ? 'bg-amber-950/10 text-amber-950' : 'bg-amber-200 text-amber-950'}`}>
+          <span
+            className={`rounded-full px-2 py-0.5 tabular-nums ${
+              stockFilter === 'LOW' ? 'bg-amber-950/10 text-amber-950' : 'bg-amber-200 text-amber-950'
+            }`}
+          >
             {summary.low}
           </span>
         </button>
@@ -370,14 +402,19 @@ export function AdminProductsPage() {
         <button
           type="button"
           onClick={() => setStockFilter((prev) => (prev === 'OUT' ? 'ALL' : 'OUT'))}
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer ${
+          aria-pressed={stockFilter === 'OUT'}
+          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-all ${
             stockFilter === 'OUT'
-              ? 'bg-rose-600 text-white border-rose-700'
-              : 'bg-sand-white/85 text-olive-deep border-olive/20 hover:border-rose-400'
+              ? 'bg-rose-600 text-white border-rose-700 shadow-xs'
+              : 'bg-sand-white/90 text-olive-deep border-olive/18 hover:border-rose-400'
           }`}
         >
           <span>نافد</span>
-          <span className={`rounded-full px-2 py-0.5 tabular-nums ${stockFilter === 'OUT' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800'}`}>
+          <span
+            className={`rounded-full px-2 py-0.5 tabular-nums ${
+              stockFilter === 'OUT' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800'
+            }`}
+          >
             {summary.out}
           </span>
         </button>
@@ -392,8 +429,18 @@ export function AdminProductsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث باسم المنتج أو SKU أو الرابط..."
-              className="input-paradise pr-10 py-2 text-sm"
+              className="input-paradise pr-10 pl-9 py-2.5 text-sm"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="مسح البحث"
+                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-ink-soft hover:bg-sand-light hover:text-olive-deep cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="lg:col-span-3">
@@ -401,7 +448,7 @@ export function AdminProductsPage() {
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               aria-label="تصفية حسب القسم"
-              className="input-paradise py-2 text-sm font-semibold"
+              className="input-paradise py-2.5 text-sm font-semibold"
             >
               <option value="ALL">جميع الأقسام</option>
               {categories.map((cat) => (
@@ -418,7 +465,7 @@ export function AdminProductsPage() {
               value={stockFilter}
               onChange={(e) => setStockFilter(e.target.value as StockFilter)}
               aria-label="تصفية حسب المخزون"
-              className="input-paradise py-2 text-sm font-semibold"
+              className="input-paradise py-2.5 text-sm font-semibold"
             >
               <option value="ALL">كل المخزون</option>
               <option value="IN_STOCK">متوفر</option>
@@ -432,7 +479,7 @@ export function AdminProductsPage() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               aria-label="تصفية حسب الحالة"
-              className="input-paradise py-2 text-sm font-semibold"
+              className="input-paradise py-2.5 text-sm font-semibold"
             >
               <option value="ALL">كل الحالات</option>
               <option value="ACTIVE">نشط</option>
@@ -456,10 +503,15 @@ export function AdminProductsPage() {
       {/* Products Table */}
       <div className="surface-glass rounded-[1.75rem] overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-ink-soft">جاري تحميل المنتجات...</div>
+          <div className="p-6 space-y-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-14 animate-pulse rounded-xl bg-sand-card" />
+            ))}
+          </div>
         ) : filteredProducts.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <p className="text-ink-soft">
+            <ShoppingBag className="h-10 w-10 text-olive/35 mx-auto" />
+            <p className="text-sm font-bold text-olive-deep">
               {products.length === 0
                 ? 'لا توجد منتجات بعد.'
                 : 'لا توجد منتجات مطابقة للفلاتر المحددة.'}
@@ -478,15 +530,15 @@ export function AdminProductsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs sm:text-[13px] text-right">
-              <thead className="bg-sand-light border-b border-olive/15 text-[11px] text-ink-soft">
+              <thead className="bg-sand-light/85 border-b border-olive/15 text-[11px] text-ink-soft">
                 <tr>
-                  <th className="py-3 pr-3.5 pl-2 font-bold">المنتج</th>
-                  <th className="py-3 px-2 font-bold whitespace-nowrap">القسم</th>
-                  <th className="py-3 px-2 font-bold whitespace-nowrap">السعر</th>
-                  <th className="py-3 px-2 font-bold whitespace-nowrap">المخزون</th>
-                  <th className="py-3 px-1.5 font-bold text-center whitespace-nowrap">مميز</th>
-                  <th className="py-3 px-1.5 font-bold text-center whitespace-nowrap">الحالة</th>
-                  <th className="py-3 pl-3.5 pr-2 font-bold text-left whitespace-nowrap">إجراءات</th>
+                  <th className="py-3.5 pr-5 pl-3 font-bold">المنتج</th>
+                  <th className="py-3.5 px-3 font-bold whitespace-nowrap">القسم</th>
+                  <th className="py-3.5 px-3 font-bold whitespace-nowrap">السعر</th>
+                  <th className="py-3.5 px-3 font-bold whitespace-nowrap">المخزون</th>
+                  <th className="py-3.5 px-2 font-bold text-center whitespace-nowrap">مميز</th>
+                  <th className="py-3.5 px-2 font-bold text-center whitespace-nowrap">الحالة</th>
+                  <th className="py-3.5 pl-5 pr-3 font-bold text-left whitespace-nowrap">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-olive/10">
@@ -499,11 +551,11 @@ export function AdminProductsPage() {
                   return (
                     <tr
                       key={p.id}
-                      className={`hover:bg-sand-white/60 transition-colors ${!p.isActive ? 'opacity-80' : ''}`}
+                      className={`hover:bg-sand-white/70 transition-colors ${!p.isActive ? 'opacity-80' : ''}`}
                     >
-                      <td className="py-3 pr-3.5 pl-2">
-                        <div className="flex items-center gap-2.5">
-                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-sand-light border border-olive/10">
+                      <td className="py-3.5 pr-5 pl-3">
+                        <div className="flex items-center gap-3">
+                          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-sand-light border border-olive/12">
                             {p.primaryImageUrl ? (
                               <img
                                 src={apiUrl(p.primaryImageUrl)}
@@ -517,11 +569,14 @@ export function AdminProductsPage() {
                             )}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-bold text-olive-deep truncate max-w-[165px]">
+                            <Link
+                              to={adminPath(`products/${p.id}`)}
+                              className="font-bold text-olive-deep hover:text-olive truncate block max-w-[190px]"
+                            >
                               {p.nameAr}
-                            </div>
-                            <div className="flex items-center gap-1.5 text-[11px] text-ink-soft font-latin">
-                              <span className="truncate max-w-[115px]">{p.sku || p.slug}</span>
+                            </Link>
+                            <div className="flex items-center gap-1.5 text-[11px] text-ink-soft font-latin mt-0.5">
+                              <span className="truncate max-w-[125px]">{p.sku || p.slug}</span>
                               {p.images.length > 0 && (
                                 <span className="shrink-0 rounded bg-olive/10 px-1.5 py-px text-[10px] font-bold text-olive tabular-nums font-sans">
                                   {p.images.length} صور
@@ -532,23 +587,26 @@ export function AdminProductsPage() {
                         </div>
                       </td>
 
-                      <td className="py-3 px-2 text-ink-soft text-xs">
-                        <span className="block truncate max-w-[105px]" title={p.categoryNameAr || ''}>
+                      <td className="py-3.5 px-3 text-ink-soft text-xs">
+                        <span
+                          className="inline-block rounded-lg bg-sand-light/80 px-2.5 py-1 font-semibold text-olive-deep truncate max-w-[120px]"
+                          title={p.categoryNameAr || ''}
+                        >
                           {p.categoryNameAr || '—'}
                         </span>
                       </td>
 
-                      <td className="py-3 px-2 tabular-nums whitespace-nowrap">
+                      <td className="py-3.5 px-3 tabular-nums whitespace-nowrap">
                         <div className="font-bold text-olive-deep">{fmtYer(p.priceYer)}</div>
-                        <div className="text-[11px] text-olive">≈ {fmtSar(p.priceSar)}</div>
+                        <div className="text-[11px] text-olive font-semibold">≈ {fmtSar(p.priceSar)}</div>
                       </td>
 
-                      <td className="py-3 px-2">
+                      <td className="py-3.5 px-3">
                         {p.hasVariants ? (
                           <button
                             type="button"
                             onClick={() => openVariantStockModal(p)}
-                            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold border cursor-pointer tabular-nums whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold border cursor-pointer tabular-nums whitespace-nowrap ${
                               stockLevel === 'OUT'
                                 ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200'
                                 : stockLevel === 'LOW'
@@ -556,14 +614,14 @@ export function AdminProductsPage() {
                                   : 'bg-olive/10 text-olive-deep border-olive/25 hover:bg-olive/20'
                             }`}
                           >
-                            <Layers className="h-3 w-3 shrink-0" />
+                            <Layers className="h-3.5 w-3.5 shrink-0" />
                             <span>
                               {p.totalAvailableStock} ({p.variants.length})
                             </span>
                           </button>
                         ) : (
-                          <div className="flex flex-col items-start gap-0.5">
-                            <div className="inline-flex items-center gap-0.5 rounded-lg bg-sand-white border border-olive/20 p-0.5">
+                          <div className="flex flex-col items-start gap-1">
+                            <div className="inline-flex items-center gap-0.5 rounded-xl bg-sand-white border border-olive/20 p-0.5">
                               <button
                                 type="button"
                                 disabled={busyKey === `${p.id}:stock` || displayedStock <= 0}
@@ -574,9 +632,9 @@ export function AdminProductsPage() {
                                   }))
                                 }
                                 aria-label="إنقاص المخزون"
-                                className="flex h-5 w-5 items-center justify-center rounded-md bg-sand-light text-olive-deep hover:bg-olive/15 disabled:opacity-40 cursor-pointer"
+                                className="flex h-6 w-6 items-center justify-center rounded-lg bg-sand-light text-olive-deep hover:bg-olive/15 disabled:opacity-40 cursor-pointer"
                               >
-                                <Minus className="h-2.5 w-2.5" />
+                                <Minus className="h-3 w-3" />
                               </button>
                               <input
                                 type="number"
@@ -594,7 +652,7 @@ export function AdminProductsPage() {
                                   }
                                 }}
                                 aria-label={`مخزون ${p.nameAr}`}
-                                className="w-9 bg-transparent text-center text-xs font-bold text-olive-deep tabular-nums outline-none"
+                                className="w-10 bg-transparent text-center text-xs font-bold text-olive-deep tabular-nums outline-none"
                               />
                               <button
                                 type="button"
@@ -606,9 +664,9 @@ export function AdminProductsPage() {
                                   }))
                                 }
                                 aria-label="زيادة المخزون"
-                                className="flex h-5 w-5 items-center justify-center rounded-md bg-sand-light text-olive-deep hover:bg-olive/15 disabled:opacity-40 cursor-pointer"
+                                className="flex h-6 w-6 items-center justify-center rounded-lg bg-sand-light text-olive-deep hover:bg-olive/15 disabled:opacity-40 cursor-pointer"
                               >
-                                <Plus className="h-2.5 w-2.5" />
+                                <Plus className="h-3 w-3" />
                               </button>
                               {isStockDirty && (
                                 <button
@@ -617,7 +675,7 @@ export function AdminProductsPage() {
                                   onClick={() => void handleSaveSimpleStock(p, displayedStock)}
                                   title="حفظ المخزون"
                                   aria-label="حفظ المخزون"
-                                  className="flex h-5 w-5 items-center justify-center rounded-md bg-sun text-ink-deep hover:bg-sun-hover cursor-pointer"
+                                  className="flex h-6 w-6 items-center justify-center rounded-lg bg-sun text-ink-deep hover:bg-sun-hover cursor-pointer"
                                 >
                                   <Check className="h-3 w-3" />
                                 </button>
@@ -642,7 +700,7 @@ export function AdminProductsPage() {
                         )}
                       </td>
 
-                      <td className="py-3 px-1.5 text-center">
+                      <td className="py-3.5 px-2 text-center">
                         <button
                           type="button"
                           disabled={busyKey === `${p.id}:isFeatured`}
@@ -650,7 +708,7 @@ export function AdminProductsPage() {
                           title={p.isFeatured ? 'إزالة من المميزة' : 'تحديد كمنتج مميز'}
                           aria-label={p.isFeatured ? 'إزالة من المميزة' : 'تحديد كمنتج مميز'}
                           aria-pressed={p.isFeatured}
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border cursor-pointer disabled:opacity-50 ${
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border cursor-pointer disabled:opacity-50 ${
                             p.isFeatured
                               ? 'bg-sun/90 border-sun-hover text-ink-deep shadow-xs'
                               : 'bg-sand-white border-olive/15 text-olive/45 hover:text-olive hover:border-olive/40'
@@ -660,7 +718,7 @@ export function AdminProductsPage() {
                         </button>
                       </td>
 
-                      <td className="py-3 px-1.5 text-center">
+                      <td className="py-3.5 px-2 text-center">
                         <button
                           type="button"
                           role="switch"
@@ -693,15 +751,15 @@ export function AdminProductsPage() {
                         </button>
                       </td>
 
-                      <td className="py-3 pl-3.5 pr-2 whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
+                      <td className="py-3.5 pl-5 pr-3 whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
                           <Link
                             to={`/products/${p.slug}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             title="عرض في المتجر"
                             aria-label="عرض في المتجر"
-                            className="shrink-0 rounded-lg p-1.5 bg-sand-white border border-olive/15 hover:border-olive text-olive-deep"
+                            className="shrink-0 rounded-lg p-2 bg-sand-white border border-olive/15 hover:border-olive text-olive-deep"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                           </Link>
@@ -711,7 +769,7 @@ export function AdminProductsPage() {
                             onClick={() => void handleDuplicate(p)}
                             title="نسخ المنتج"
                             aria-label="نسخ المنتج"
-                            className="shrink-0 rounded-lg p-1.5 bg-sand-white border border-olive/15 hover:bg-olive/10 text-olive-deep cursor-pointer disabled:opacity-50"
+                            className="shrink-0 rounded-lg p-2 bg-sand-white border border-olive/15 hover:bg-olive/10 text-olive-deep cursor-pointer disabled:opacity-50"
                           >
                             <Copy className="h-3.5 w-3.5" />
                           </button>
@@ -719,7 +777,7 @@ export function AdminProductsPage() {
                             to={adminPath(`products/${p.id}`)}
                             title="تعديل"
                             aria-label="تعديل"
-                            className="shrink-0 rounded-lg p-1.5 bg-sand-white border border-olive/15 hover:bg-sun text-olive-deep"
+                            className="shrink-0 rounded-lg p-2 bg-sand-white border border-olive/15 hover:bg-sun text-olive-deep"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </Link>
@@ -729,7 +787,7 @@ export function AdminProductsPage() {
                             onClick={() => void handleDelete(p)}
                             title="حذف"
                             aria-label="حذف"
-                            className="shrink-0 rounded-lg p-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 cursor-pointer disabled:opacity-50"
+                            className="shrink-0 rounded-lg p-2 bg-rose-100 hover:bg-rose-200 text-rose-800 cursor-pointer disabled:opacity-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -757,7 +815,7 @@ export function AdminProductsPage() {
             onClick={(e) => e.stopPropagation()}
             className="surface-plinth w-full max-w-lg rounded-[1.75rem] p-6 space-y-4 max-h-[85vh] overflow-y-auto"
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3 border-b border-olive/12 pb-3.5">
               <div>
                 <h2 id="variant-stock-title" className="text-lg font-bold text-olive-deep">
                   تعديل مخزون الخيارات
@@ -768,7 +826,7 @@ export function AdminProductsPage() {
                 type="button"
                 onClick={() => setVariantModalProductId(null)}
                 aria-label="إغلاق"
-                className="rounded-xl p-1.5 bg-sand-white text-olive-deep hover:bg-olive/10 cursor-pointer"
+                className="rounded-xl p-1.5 bg-sand-white border border-olive/15 text-olive-deep hover:bg-olive/10 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -783,7 +841,7 @@ export function AdminProductsPage() {
                 return (
                   <div
                     key={v.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand-white/90 border border-olive/15 p-3"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand-white/95 border border-olive/15 p-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -868,7 +926,7 @@ export function AdminProductsPage() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-olive/15">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-olive/15">
               <span className="text-xs font-bold text-olive tabular-nums">
                 الإجمالي المتاح: {variantModalProduct.totalAvailableStock} قطعة
               </span>
