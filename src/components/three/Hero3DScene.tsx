@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import {
-  ContactShadows,
   Environment,
   Float,
   Lightformer,
@@ -204,11 +203,11 @@ function ParadiseSculpture({ drag }: { drag: React.MutableRefObject<DragState> }
 
       {/* Elevated warm ivory side step */}
       <RoundedBox
-        args={[1.18, 0.26, 1.05]}
-        radius={0.07}
+        args={[0.88, 0.2, 0.78]}
+        radius={0.06}
         smoothness={5}
-        position={[-0.64, -0.77, 0.24]}
-        rotation={[0, 0.18, 0]}
+        position={[-0.86, -0.81, 0.08]}
+        rotation={[0, 0.2, 0]}
         castShadow
         receiveShadow
       >
@@ -315,9 +314,9 @@ function ParadiseSculpture({ drag }: { drag: React.MutableRefObject<DragState> }
       </group>
 
       {/* Glossy olive ceramic counterweight sphere */}
-      <Float speed={1.5} rotationIntensity={0.16} floatIntensity={0.28}>
-        <mesh position={[-0.78, -0.25, 0.34]} castShadow>
-          <sphereGeometry args={[0.31, 48, 48]} />
+      <Float speed={1.5} rotationIntensity={0.14} floatIntensity={0.22}>
+        <mesh position={[-0.92, -0.38, 0.16]} castShadow>
+          <sphereGeometry args={[0.29, 48, 48]} />
           <meshPhysicalMaterial
             color="#5B5E3C"
             roughness={0.18}
@@ -398,15 +397,6 @@ function ParadiseSculpture({ drag }: { drag: React.MutableRefObject<DragState> }
         speed={0.28}
         opacity={0.55}
         color="#FFD21F"
-      />
-
-      <ContactShadows
-        position={[0, -1.48, 0]}
-        opacity={0.42}
-        scale={7.2}
-        blur={2.4}
-        far={3.5}
-        color="#262818"
       />
     </group>
   );
@@ -490,17 +480,14 @@ export default function Hero3DScene() {
           drag.current.pointerY = 0;
         }}
       >
-        {/* Warm studio backdrop glow */}
+        {/* Seamless soft studio halo & elliptical ground shadow */}
         <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 38%, rgba(251,248,242,0.92) 0%, rgba(239,229,211,0.58) 46%, rgba(216,195,160,0.12) 82%)',
-          }}
+          className="absolute bottom-[11%] left-1/2 -translate-x-1/2 h-14 w-[66%] rounded-full pointer-events-none blur-2xl opacity-55"
+          style={{ background: 'radial-gradient(ellipse at center, rgba(38,40,24,0.34) 0%, rgba(196,172,133,0.18) 52%, transparent 76%)' }}
         />
         <div
-          className="absolute -bottom-10 left-1/2 -translate-x-1/2 h-40 w-[82%] rounded-full pointer-events-none blur-3xl opacity-45"
-          style={{ background: 'radial-gradient(circle, rgba(255,210,31,0.42) 0%, rgba(91,94,60,0.12) 60%, transparent 100%)' }}
+          className="absolute top-[12%] left-1/2 -translate-x-1/2 h-56 w-[76%] rounded-full pointer-events-none blur-3xl opacity-45"
+          style={{ background: 'radial-gradient(circle, rgba(255,210,31,0.22) 0%, rgba(251,248,242,0.45) 50%, transparent 80%)' }}
         />
 
         <Canvas
