@@ -329,25 +329,24 @@ export function buildLlmsTxt(params: {
     '',
     `> ${summary.replace(/\s+/g, ' ').trim()}`,
     '',
-    '## Store Overview',
-    `- Website: ${cleanOrigin}/`,
-    `- Language: Arabic (RTL, ar-YE)`,
-    `- Primary Currency: YER (${primaryLabel})${s.showSarEquivalent !== false ? `, with equivalent SAR (${secondaryLabel}) pricing` : ''}`,
+    `Website: [${storeAr}](${cleanOrigin}/)`,
+    `Language: Arabic (RTL, ar-YE)`,
+    `Primary Currency: YER (${primaryLabel})${s.showSarEquivalent !== false ? `, with equivalent SAR (${secondaryLabel}) pricing` : ''}`,
   ];
 
   if (params.shippingZones.length > 0) {
     const cities = params.shippingZones.map((z) => z.nameAr).join('، ');
-    out.push(`- Shipping Coverage: ${cities}`);
+    out.push(`Shipping Coverage: ${cities}`);
   }
-  if (s.addressAr?.trim()) out.push(`- Location: ${s.addressAr.trim()}`);
-  if (s.workingHoursAr?.trim()) out.push(`- Working Hours: ${s.workingHoursAr.trim()}`);
-  if (s.contactPhone?.trim()) out.push(`- Phone: ${s.contactPhone.trim()}`);
-  if (s.contactEmail?.trim()) out.push(`- Email: ${s.contactEmail.trim()}`);
+  if (s.addressAr?.trim()) out.push(`Location: ${s.addressAr.trim()}`);
+  if (s.workingHoursAr?.trim()) out.push(`Working Hours: ${s.workingHoursAr.trim()}`);
+  if (s.contactPhone?.trim()) out.push(`Phone: ${s.contactPhone.trim()}`);
+  if (s.contactEmail?.trim()) out.push(`Email: ${s.contactEmail.trim()}`);
   if (s.shippingPolicyAr?.trim()) {
-    out.push(`- Shipping Policy: ${truncateAtWord(s.shippingPolicyAr, 220)}`);
+    out.push(`Shipping Policy: ${truncateAtWord(s.shippingPolicyAr, 220)}`);
   }
   if (s.returnPolicyAr?.trim()) {
-    out.push(`- Return Policy: ${truncateAtWord(s.returnPolicyAr, 220)}`);
+    out.push(`Return Policy: ${truncateAtWord(s.returnPolicyAr, 220)}`);
   }
 
   if (params.categories.length > 0) {
@@ -818,13 +817,14 @@ export function buildEdgeSsrShell(params: {
           '  <section class="space-y-3">',
           '    <h2 class="text-2xl font-bold text-olive-deep">الأقسام</h2>',
           '    <ul class="grid grid-cols-2 md:grid-cols-4 gap-4">',
-          ...categories.map((cat) => {
+          ...categories.map((cat, idx) => {
             const catImg = cat.imageUrl ? resolveAbsoluteUrl(cat.imageUrl, cleanOrigin) : '';
+            const loadingAttr = idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"';
             return [
               '      <li>',
               `        <a href="/category/${encodeURIComponent(cat.slug)}" class="block rounded-2xl bg-sand-white p-3 space-y-2">`,
               catImg
-                ? `          <img src="${escapeHtml(catImg)}" alt="${escapeHtml(cat.nameAr)}" width="400" height="500" loading="lazy" class="w-full rounded-xl object-cover aspect-[4/5]" />`
+                ? `          <img src="${escapeHtml(catImg)}" alt="${escapeHtml(cat.nameAr)}" width="400" height="500" ${loadingAttr} class="w-full rounded-xl object-cover aspect-[4/5]" />`
                 : '',
               `          <span class="block font-bold text-olive-deep">${escapeHtml(cat.nameAr)}</span>`,
               '        </a>',
@@ -842,13 +842,15 @@ export function buildEdgeSsrShell(params: {
           '  <section class="space-y-3">',
           `    <h2 class="text-2xl font-bold text-olive-deep">${params.pageType === 'home' ? 'منتجات مميزة' : 'المنتجات المتوفرة'}</h2>`,
           '    <ul class="grid grid-cols-2 md:grid-cols-4 gap-4">',
-          ...listProducts.map((p) => {
+          ...listProducts.map((p, idx) => {
             const img = resolveAbsoluteUrl(p.primaryImageUrl || p.imageUrls?.[0], cleanOrigin);
+            const hasCatImg = categories.some((c) => Boolean(c.imageUrl));
+            const loadingAttr = !hasCatImg && idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"';
             return [
               '      <li>',
               `        <article><a href="/products/${encodeURIComponent(p.slug)}" class="block rounded-2xl bg-sand-white p-3 space-y-2">`,
               img
-                ? `          <img src="${escapeHtml(img)}" alt="${escapeHtml(p.nameAr)}" width="400" height="400" loading="lazy" class="w-full rounded-xl object-cover aspect-square" />`
+                ? `          <img src="${escapeHtml(img)}" alt="${escapeHtml(p.nameAr)}" width="400" height="400" ${loadingAttr} class="w-full rounded-xl object-cover aspect-square" />`
                 : '',
               `          <h3 class="font-bold text-olive-deep">${escapeHtml(p.nameAr)}</h3>`,
               `          <p class="text-sm text-olive font-semibold">${priceHtml(p.priceYer, p.priceSar)}</p>`,

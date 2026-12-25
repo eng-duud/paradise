@@ -323,25 +323,24 @@ function buildLlmsTxt(params: {
     '',
     `> ${summary.replace(/\s+/g, ' ').trim()}`,
     '',
-    '## Store Overview',
-    `- Website: ${cleanOrigin}/`,
-    `- Language: Arabic (RTL, ar-YE)`,
-    `- Primary Currency: YER (${primaryLabel})${s.showSarEquivalent !== false ? `, with equivalent SAR (${secondaryLabel}) pricing` : ''}`,
+    `Website: [${storeAr}](${cleanOrigin}/)`,
+    `Language: Arabic (RTL, ar-YE)`,
+    `Primary Currency: YER (${primaryLabel})${s.showSarEquivalent !== false ? `, with equivalent SAR (${secondaryLabel}) pricing` : ''}`,
   ];
 
   if (params.shippingZones.length > 0) {
     const cities = params.shippingZones.map((z) => z.nameAr).join('، ');
-    out.push(`- Shipping Coverage: ${cities}`);
+    out.push(`Shipping Coverage: ${cities}`);
   }
-  if (s.addressAr?.trim()) out.push(`- Location: ${s.addressAr.trim()}`);
-  if (s.workingHoursAr?.trim()) out.push(`- Working Hours: ${s.workingHoursAr.trim()}`);
-  if (s.contactPhone?.trim()) out.push(`- Phone: ${s.contactPhone.trim()}`);
-  if (s.contactEmail?.trim()) out.push(`- Email: ${s.contactEmail.trim()}`);
+  if (s.addressAr?.trim()) out.push(`Location: ${s.addressAr.trim()}`);
+  if (s.workingHoursAr?.trim()) out.push(`Working Hours: ${s.workingHoursAr.trim()}`);
+  if (s.contactPhone?.trim()) out.push(`Phone: ${s.contactPhone.trim()}`);
+  if (s.contactEmail?.trim()) out.push(`Email: ${s.contactEmail.trim()}`);
   if (s.shippingPolicyAr?.trim()) {
-    out.push(`- Shipping Policy: ${truncateAtWord(s.shippingPolicyAr, 220)}`);
+    out.push(`Shipping Policy: ${truncateAtWord(s.shippingPolicyAr, 220)}`);
   }
   if (s.returnPolicyAr?.trim()) {
-    out.push(`- Return Policy: ${truncateAtWord(s.returnPolicyAr, 220)}`);
+    out.push(`Return Policy: ${truncateAtWord(s.returnPolicyAr, 220)}`);
   }
 
   if (params.categories.length > 0) {
@@ -812,13 +811,14 @@ function buildEdgeSsrShell(params: {
           '  <section class="space-y-3">',
           '    <h2 class="text-2xl font-bold text-olive-deep">الأقسام</h2>',
           '    <ul class="grid grid-cols-2 md:grid-cols-4 gap-4">',
-          ...categories.map((cat) => {
+          ...categories.map((cat, idx) => {
             const catImg = cat.imageUrl ? resolveAbsoluteUrl(cat.imageUrl, cleanOrigin) : '';
+            const loadingAttr = idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"';
             return [
               '      <li>',
               `        <a href="/category/${encodeURIComponent(cat.slug)}" class="block rounded-2xl bg-sand-white p-3 space-y-2">`,
               catImg
-                ? `          <img src="${escapeHtml(catImg)}" alt="${escapeHtml(cat.nameAr)}" width="400" height="500" loading="lazy" class="w-full rounded-xl object-cover aspect-[4/5]" />`
+                ? `          <img src="${escapeHtml(catImg)}" alt="${escapeHtml(cat.nameAr)}" width="400" height="500" ${loadingAttr} class="w-full rounded-xl object-cover aspect-[4/5]" />`
                 : '',
               `          <span class="block font-bold text-olive-deep">${escapeHtml(cat.nameAr)}</span>`,
               '        </a>',
@@ -836,13 +836,15 @@ function buildEdgeSsrShell(params: {
           '  <section class="space-y-3">',
           `    <h2 class="text-2xl font-bold text-olive-deep">${params.pageType === 'home' ? 'منتجات مميزة' : 'المنتجات المتوفرة'}</h2>`,
           '    <ul class="grid grid-cols-2 md:grid-cols-4 gap-4">',
-          ...listProducts.map((p) => {
+          ...listProducts.map((p, idx) => {
             const img = resolveAbsoluteUrl(p.primaryImageUrl || p.imageUrls?.[0], cleanOrigin);
+            const hasCatImg = categories.some((c) => Boolean(c.imageUrl));
+            const loadingAttr = !hasCatImg && idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"';
             return [
               '      <li>',
               `        <article><a href="/products/${encodeURIComponent(p.slug)}" class="block rounded-2xl bg-sand-white p-3 space-y-2">`,
               img
-                ? `          <img src="${escapeHtml(img)}" alt="${escapeHtml(p.nameAr)}" width="400" height="400" loading="lazy" class="w-full rounded-xl object-cover aspect-square" />`
+                ? `          <img src="${escapeHtml(img)}" alt="${escapeHtml(p.nameAr)}" width="400" height="400" ${loadingAttr} class="w-full rounded-xl object-cover aspect-square" />`
                 : '',
               `          <h3 class="font-bold text-olive-deep">${escapeHtml(p.nameAr)}</h3>`,
               `          <p class="text-sm text-olive font-semibold">${priceHtml(p.priceYer, p.priceSar)}</p>`,
@@ -953,7 +955,7 @@ interface FetchResult<T> {
 
 async function fetchJsonWithStatus<T>(
   url: string,
-  timeoutMs = 3500
+  timeoutMs = 6000
 ): Promise<FetchResult<T>> {
   try {
     const res = await fetch(url, {
@@ -970,14 +972,15 @@ async function fetchJsonWithStatus<T>(
   }
 }
 
-async function fetchSeoCatalogWithFallback(): Promise<SeoCatalogPayload | null> {
-  const primary = await fetchJsonWithStatus<SeoCatalogPayload>(`${API_BASE}/seo/catalog`, 3500);
+async function fetchSeoCatalogWithFallback(timeoutMs = 6000): Promise<SeoCatalogPayload | null> {
+  const primary = await fetchJsonWithStatus<SeoCatalogPayload>(`${API_BASE}/seo/catalog`, timeoutMs);
   if (primary.ok && primary.data) return primary.data;
 
-  // Fallback during rolling Edge Function deploy before /seo/catalog is live
+  // Fallback with generous timeout so cold starts never drop products
+  const fallbackTimeout = Math.max(timeoutMs, 8000);
   const [siteRes, catRes, prodRes] = await Promise.all([
-    fetchJsonWithStatus<SitePayload>(`${API_BASE}/site`, 3000),
-    fetchJsonWithStatus<{ categories?: SeoCategoryItem[] }>(`${API_BASE}/categories`, 3000),
+    fetchJsonWithStatus<SitePayload>(`${API_BASE}/site`, fallbackTimeout),
+    fetchJsonWithStatus<{ categories?: SeoCategoryItem[] }>(`${API_BASE}/categories`, fallbackTimeout),
     fetchJsonWithStatus<{
       products?: Array<{
         slug: string;
@@ -994,7 +997,7 @@ async function fetchSeoCatalogWithFallback(): Promise<SeoCatalogPayload | null> 
         isFeatured?: boolean;
         createdAt?: string;
       }>;
-    }>(`${API_BASE}/products?limit=48`, 3000),
+    }>(`${API_BASE}/products?limit=48`, fallbackTimeout),
   ]);
 
   if (!siteRes.ok && !catRes.ok && !prodRes.ok) return null;
@@ -1058,39 +1061,47 @@ export default async function middleware(request: Request): Promise<Response> {
       });
     }
 
-    // 2. Dynamic XML + Image Sitemap
+    // 2. Dynamic XML + Image Sitemap (10s cold-start safe timeout; never cache degraded results)
     if (pathname === '/sitemap.xml') {
-      const catalog = await fetchSeoCatalogWithFallback();
+      const catalog = await fetchSeoCatalogWithFallback(10000);
+      const products = catalog?.products ?? [];
       const xml = buildSitemapXml({
         origin,
         categories: catalog?.categories ?? [],
-        products: catalog?.products ?? [],
+        products,
         siteUpdatedAt: catalog?.siteUpdatedAt,
       });
       return new Response(xml, {
         status: 200,
         headers: {
           'content-type': 'application/xml; charset=utf-8',
-          'cache-control': 'public, s-maxage=300, stale-while-revalidate=600',
+          'cache-control':
+            products.length > 0
+              ? 'public, s-maxage=1800, stale-while-revalidate=86400'
+              : 'no-store',
         },
       });
     }
 
-    // 3. Dynamic llms.txt for AI search & agent discovery
+    // 3. Dynamic llms.txt for AI search & agent discovery (10s cold-start safe timeout)
     if (pathname === '/llms.txt') {
-      const catalog = await fetchSeoCatalogWithFallback();
+      const catalog = await fetchSeoCatalogWithFallback(10000);
+      const products = catalog?.products ?? [];
       const md = buildLlmsTxt({
         origin,
         settings: catalog?.settings ?? {},
         shippingZones: catalog?.shippingZones ?? [],
         categories: catalog?.categories ?? [],
-        products: catalog?.products ?? [],
+        products,
       });
       return new Response(md, {
         status: 200,
         headers: {
           'content-type': 'text/markdown; charset=utf-8',
-          'cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+          'cache-control':
+            products.length > 0
+              ? 'public, s-maxage=3600, stale-while-revalidate=86400'
+              : 'no-store',
         },
       });
     }
@@ -1126,12 +1137,12 @@ export default async function middleware(request: Request): Promise<Response> {
         ? fetchSeoCatalogWithFallback()
         : Promise.resolve(null),
       productSlug || isPrivate
-        ? fetchJsonWithStatus<SitePayload>(`${API_BASE}/site`, 3500)
+        ? fetchJsonWithStatus<SitePayload>(`${API_BASE}/site`, 6000)
         : Promise.resolve(null),
       productSlug
         ? fetchJsonWithStatus<ProductDetailPayload>(
             `${API_BASE}/products/${encodeURIComponent(productSlug)}`,
-            3500
+            6000
           )
         : Promise.resolve(null),
     ]);
