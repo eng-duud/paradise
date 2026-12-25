@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -15,7 +15,10 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { buildJsonLdGraph, normalizeSeoDescription, normalizeSeoTitle } from '@paradise/shared';
 import { apiFetch, type CategoryDTO, type ProductListResponse } from '../../lib/api';
+import { usePageSeo } from '../../lib/seo';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 import { ProductCard3D } from '../../components/store/ProductCard3D';
 
 const GRID_STORAGE_KEY = 'paradise_product_grid_cols';
@@ -36,10 +39,13 @@ function readInitialGridCols(): 2 | 4 {
 }
 
 export function CatalogPage() {
+  const { settings, shippingZones } = useSiteConfig();
+  const navigate = useNavigate();
+  const { slug: routeCategorySlug } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlSearch = searchParams.get('search') ?? '';
-  const urlCategory = searchParams.get('category') ?? '';
+  const urlCategory = routeCategorySlug ?? searchParams.get('category') ?? '';
   const urlSort = searchParams.get('sort') ?? 'newest';
   const urlInStock = searchParams.get('inStock') === 'true';
   const urlMin = searchParams.get('minPrice') ?? '';
@@ -148,7 +154,9 @@ export function CatalogPage() {
     queryFn: () => apiFetch('/api/categories'),
   });
 
-  const queryString = searchParams.toString();
+  const apiParams = new URLSearchParams(searchParams);
+  if (routeCategorySlug) apiParams.set('category', routeCategorySlug);
+  const queryString = apiParams.toString();
   const { data, isLoading } = useQuery<ProductListResponse>({
     queryKey: ['products-catalog', queryString],
     queryFn: () => apiFetch(`/api/products?${queryString}`),
@@ -158,6 +166,53 @@ export function CatalogPage() {
   const products = data?.products ?? [];
   const pagination = data?.pagination;
   const activeCategoryObj = categories.find((c) => c.slug === urlCategory);
+
+  const hasFacetedParams = Boolean(urlSearch || urlInStock || urlMin || urlMax || (urlSort && urlSort !== 'newest') || urlPage > 1);
+  const canonicalPath =
+    urlCategory && !hasFacetedParams ? `/category/${encodeURIComponent(urlCategory)}` : '/products';
+  const catalogTitle = normalizeSeoTitle(
+    activeCategoryObj
+      ? `${activeCategoryObj.nameAr} | ${settings.storeNameAr}`
+      : `جميع المنتجات | ${settings.storeNameAr}`
+  );
+  const catalogDesc = normalizeSeoDescription(
+    [
+      activeCategoryObj?.descriptionAr,
+      `تصفح ${activeCategoryObj ? `منتجات ${activeCategoryObj.nameAr}` : 'جميع المنتجات'} في متجر ${settings.storeNameAr} مع عرض السعر بالريال اليمني والسعودي وشحن لجميع المحافظات.`,
+    ],
+    settings.storeNameAr
+  );
+  const catalogJsonLd = useMemo(
+    () =>
+      buildJsonLdGraph({
+        origin: typeof window !== 'undefined' ? window.location.origin : 'https://paradise-opal.vercel.app',
+        canonicalUrl: `${typeof window !== 'undefined' ? window.location.origin : 'https://paradise-opal.vercel.app'}${canonicalPath}`,
+        pageType: activeCategoryObj ? 'category' : 'catalog',
+        settings,
+        shippingZones,
+        category: activeCategoryObj
+          ? { slug: activeCategoryObj.slug, nameAr: activeCategoryObj.nameAr, descriptionAr: activeCategoryObj.descriptionAr }
+          : null,
+        listProducts: products.map((p) => ({
+          slug: p.slug,
+          nameAr: p.nameAr,
+          priceYer: p.priceYer,
+          primaryImageUrl: p.primaryImageUrl,
+          inStock: p.totalAvailableStock > 0,
+        })),
+      }),
+    [activeCategoryObj, canonicalPath, products, settings, shippingZones]
+  );
+
+  usePageSeo({
+    title: catalogTitle,
+    description: catalogDesc,
+    canonicalPath,
+    ogType: 'website',
+    ogImage: activeCategoryObj?.imageUrl || settings.ogImageUrl || settings.logoUrl,
+    ogImageAlt: activeCategoryObj?.nameAr || settings.storeNameAr,
+    jsonLd: catalogJsonLd,
+  });
 
   const activeFilterCount = (urlMin ? 1 : 0) + (urlMax ? 1 : 0) + (urlInStock ? 1 : 0);
   const hasChipFilters = Boolean(urlSearch || urlInStock || urlMin || urlMax);
@@ -169,7 +224,7 @@ export function CatalogPage() {
     setInStockDraft(false);
     setSearchOpen(false);
     setFilterOpen(false);
-    setSearchParams({});
+    navigate('/products');
   };
 
   const applyDrawerFilters = (e: React.FormEvent) => {
@@ -210,14 +265,21 @@ export function CatalogPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           {/* Right: Title + Count Pill */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <h1 className="section-title text-xl sm:text-3xl truncate">
-              {activeCategoryObj ? activeCategoryObj.nameAr : 'جميع المنتجات'}
-            </h1>
-            {pagination && (
-              <span className="shrink-0 rounded-full bg-olive/10 px-2.5 py-0.5 text-[11px] sm:text-xs font-bold text-olive-deep tabular-nums">
-                {pagination.total} منتج
-              </span>
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <h1 className="section-title text-xl sm:text-3xl truncate">
+                {activeCategoryObj ? activeCategoryObj.nameAr : 'جميع المنتجات'}
+              </h1>
+              {pagination && (
+                <span className="shrink-0 rounded-full bg-olive/10 px-2.5 py-0.5 text-[11px] sm:text-xs font-bold text-olive-deep tabular-nums">
+                  {pagination.total} منتج
+                </span>
+              )}
+            </div>
+            {activeCategoryObj?.descriptionAr && (
+              <p className="text-xs sm:text-sm text-ink-soft max-w-2xl line-clamp-2">
+                {activeCategoryObj.descriptionAr}
+              </p>
             )}
           </div>
 
@@ -427,7 +489,13 @@ export function CatalogPage() {
         <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
-            onClick={() => updateParams({ category: null })}
+            onClick={() => {
+              const next = new URLSearchParams(searchParams);
+              next.delete('category');
+              next.delete('page');
+              const qs = next.toString();
+              navigate(qs ? `/products?${qs}` : '/products');
+            }}
             className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold border transition-all cursor-pointer ${
               !urlCategory
                 ? 'bg-olive text-sand-white border-olive shadow-xs'
@@ -440,7 +508,13 @@ export function CatalogPage() {
             <button
               key={cat.id}
               type="button"
-              onClick={() => updateParams({ category: cat.slug })}
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                next.delete('category');
+                next.delete('page');
+                const qs = next.toString();
+                navigate(qs ? `/category/${encodeURIComponent(cat.slug)}?${qs}` : `/category/${encodeURIComponent(cat.slug)}`);
+              }}
               className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold border transition-all cursor-pointer ${
                 urlCategory === cat.slug
                   ? 'bg-olive text-sand-white border-olive shadow-xs'

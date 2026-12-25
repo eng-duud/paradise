@@ -6,10 +6,17 @@ import { apiFetch, type OrderDTO } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { OrderStatusBadge } from '../../components/common/OrderStatusBadge';
+import { usePageSeo } from '../../lib/seo';
 
 export function AccountOrdersPage() {
   const { user, logout, isLoading: authLoading, isPendingApproval, telegramEnabled, telegramBotUsername } = useAuth();
-  const { fmtYer, fmtSar } = useSiteConfig();
+  const { settings, fmtYer, fmtSar } = useSiteConfig();
+  usePageSeo({
+    title: `طلباتي | ${settings.storeNameAr}`,
+    description: `إدارة ومتابعة طلباتك في ${settings.storeNameAr}`,
+    canonicalPath: '/account/orders',
+    noIndex: true,
+  });
   const navigate = useNavigate();
 
   const { data, isLoading } = useQuery<{ orders: OrderDTO[] }>({

@@ -748,7 +748,12 @@ export default function Hero3DScene({ variant = 'perfume' }: { variant?: Hero3DV
     targetYaw: 0,
     velocityYaw: 0,
   });
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [canRenderWebGL, setCanRenderWebGL] = useState(true);
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(
+    () => (typeof document === 'undefined' ? true : document.visibilityState === 'visible')
+  );
 
   useEffect(() => {
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -763,6 +768,27 @@ export default function Hero3DScene({ variant = 'perfume' }: { variant?: Hero3DV
     } catch {
       setCanRenderWebGL(false);
     }
+  }, []);
+
+  // Pause WebGL render loop when hero leaves viewport or tab is backgrounded
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setIsInView(entry.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [canRenderWebGL]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => setIsTabVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
   // Reset gentle yaw on slide switch so the new sculpture greets the user head-on
@@ -780,6 +806,7 @@ export default function Hero3DScene({ variant = 'perfume' }: { variant?: Hero3DV
   return (
     <SceneErrorBoundary fallback={<Hero3DFallback variant={variant} />}>
       <div
+        ref={containerRef}
         className="relative h-full w-full min-h-[200px] sm:min-h-[320px] lg:min-h-[460px] rounded-xl lg:rounded-[2rem] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
         onPointerDown={(e) => {
           drag.current.dragging = true;
@@ -820,6 +847,7 @@ export default function Hero3DScene({ variant = 'perfume' }: { variant?: Hero3DV
         />
 
         <Canvas
+          frameloop={isInView && isTabVisible ? 'always' : 'demand'}
           shadows
           dpr={dpr}
           camera={{ position: [0, 0.36, 6.2], fov: 35 }}

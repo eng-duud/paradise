@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -17,7 +17,9 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { buildJsonLdGraph, normalizeSeoDescription, normalizeSeoTitle } from '@paradise/shared';
 import { apiFetch, apiUrl, type ProductDTO } from '../../lib/api';
+import { usePageSeo } from '../../lib/seo';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useCartStore } from '../../store/cartStore';
 import { ProductCard3D } from '../../components/store/ProductCard3D';
@@ -27,7 +29,7 @@ const SWIPE_THRESHOLD_PX = 40;
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { settings, fmtYer, fmtSar, toSar } = useSiteConfig();
+  const { settings, shippingZones, fmtYer, fmtSar, toSar } = useSiteConfig();
   const addItem = useCartStore((s) => s.addItem);
 
   const { data, isLoading, error } = useQuery<{ product: ProductDTO; related: ProductDTO[] }>({
@@ -65,72 +67,65 @@ export function ProductDetailPage() {
     }
   }, [product?.id, product?.hasVariants, product?.variants]);
 
-  // Sync page title & OpenGraph tags for client-side navigation between products
-  useEffect(() => {
-    if (!product) return;
-    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
-      let el = document.querySelector(`meta[${attr}="${key}"]`);
-      if (!el) {
-        el = document.createElement('meta');
-        el.setAttribute(attr, key);
-        document.head.appendChild(el);
-      }
-      el.setAttribute('content', content);
-    };
-
-    const prevTitle = document.title;
-    const prodTitle = `${product.nameAr} | ${settings.storeNameAr}`;
+  const productSeoTitle = normalizeSeoTitle(
+    product ? `${product.nameAr} | ${settings.storeNameAr}` : `${settings.storeNameAr} | ${settings.storeNameEn}`
+  );
+  const productSeoDesc = useMemo(() => {
+    if (!product) return settings.seoDescription || settings.storeNameAr;
     const pricePart = `السعر: ${fmtYer(product.priceYer)}${
       settings.showSarEquivalent ? ` (≈ ${fmtSar(product.priceSar)})` : ''
     }`;
-    const desc = [pricePart, product.shortDescriptionAr || product.descriptionAr]
-      .filter(Boolean)
-      .join(' — ')
-      .slice(0, 190);
-    const img = product.primaryImageUrl || product.images[0]?.url || settings.ogImageUrl;
+    return normalizeSeoDescription(
+      [pricePart, product.shortDescriptionAr, product.descriptionAr],
+      product.nameAr
+    );
+  }, [product, settings.seoDescription, settings.storeNameAr, settings.showSarEquivalent, fmtYer, fmtSar]);
 
-    document.title = prodTitle;
-    setMeta('name', 'description', desc);
-    setMeta('property', 'og:type', 'product');
-    setMeta('property', 'og:title', prodTitle);
-    setMeta('property', 'og:description', desc);
-    setMeta('name', 'twitter:title', prodTitle);
-    setMeta('name', 'twitter:description', desc);
-    if (img) {
-      const absImg = apiUrl(img);
-      setMeta('property', 'og:image', absImg);
-      setMeta('name', 'twitter:image', absImg);
-    }
+  const productJsonLd = useMemo(() => {
+    if (!product) return null;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://paradise-opal.vercel.app';
+    const canonicalUrl = `${origin}/products/${encodeURIComponent(product.slug)}`;
+    return buildJsonLdGraph({
+      origin,
+      canonicalUrl,
+      pageType: 'product',
+      settings,
+      shippingZones,
+      product: {
+        slug: product.slug,
+        nameAr: product.nameAr,
+        shortDescriptionAr: product.shortDescriptionAr,
+        descriptionAr: product.descriptionAr,
+        priceYer: product.priceYer,
+        priceSar: product.priceSar,
+        sku: product.sku,
+        primaryImageUrl: product.primaryImageUrl,
+        imageUrls: product.images.map((i) => i.url),
+        categorySlug: product.categorySlug ?? null,
+        categoryNameAr: product.categoryNameAr ?? null,
+        inStock: product.totalAvailableStock > 0,
+        hasVariants: product.hasVariants,
+        variants: product.variants
+          .filter((v) => v.isActive)
+          .map((v) => ({
+            sku: v.sku,
+            labelAr: v.labelAr,
+            effectivePriceYer: v.effectivePriceYer,
+            stock: v.stock,
+          })),
+      },
+    });
+  }, [product, settings, shippingZones]);
 
-    return () => {
-      document.title = prevTitle;
-      const siteTitle = settings.seoTitle || `${settings.storeNameAr} | ${settings.storeNameEn}`;
-      const siteDesc = settings.seoDescription || settings.descriptionAr || settings.taglineAr || settings.storeNameAr;
-      setMeta('name', 'description', siteDesc);
-      setMeta('property', 'og:type', 'website');
-      setMeta('property', 'og:title', siteTitle);
-      setMeta('property', 'og:description', siteDesc);
-      setMeta('name', 'twitter:title', siteTitle);
-      setMeta('name', 'twitter:description', siteDesc);
-      if (settings.ogImageUrl) {
-        const absSiteImg = apiUrl(settings.ogImageUrl);
-        setMeta('property', 'og:image', absSiteImg);
-        setMeta('name', 'twitter:image', absSiteImg);
-      }
-    };
-  }, [
-    product,
-    settings.storeNameAr,
-    settings.storeNameEn,
-    settings.seoTitle,
-    settings.seoDescription,
-    settings.descriptionAr,
-    settings.taglineAr,
-    settings.ogImageUrl,
-    settings.showSarEquivalent,
-    fmtYer,
-    fmtSar,
-  ]);
+  usePageSeo({
+    title: productSeoTitle,
+    description: productSeoDesc,
+    canonicalPath: product ? `/products/${encodeURIComponent(product.slug)}` : `/products/${encodeURIComponent(slug ?? '')}`,
+    ogType: product ? 'product' : 'website',
+    ogImage: product?.primaryImageUrl || product?.images[0]?.url || settings.ogImageUrl,
+    ogImageAlt: product?.nameAr || settings.storeNameAr,
+    jsonLd: productJsonLd,
+  });
 
   const goToImage = useCallback(
     (nextIdx: number) => {
@@ -327,7 +322,7 @@ export function ProductDetailPage() {
         {product.categoryNameAr && (
           <>
             <span className="text-olive/40">/</span>
-            <Link to={`/products?category=${product.categorySlug}`} className="hover:text-olive-deep transition-colors">
+            <Link to={`/category/${product.categorySlug}`} className="hover:text-olive-deep transition-colors">
               {product.categoryNameAr}
             </Link>
           </>
@@ -356,6 +351,10 @@ export function ProductDetailPage() {
                     key={currentImage.id}
                     src={apiUrl(currentImage.url)}
                     alt={currentImage.altAr || product.nameAr}
+                    width={800}
+                    height={800}
+                    fetchPriority="high"
+                    decoding="async"
                     initial={{ opacity: 0, x: slideDirection * -18, scale: 0.985 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     exit={{ opacity: 0, x: slideDirection * 18, scale: 0.985 }}
@@ -479,6 +478,10 @@ export function ProductDetailPage() {
                       <img
                         src={apiUrl(img.url)}
                         alt={img.altAr || product.nameAr}
+                        width={80}
+                        height={80}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </button>
@@ -493,7 +496,7 @@ export function ProductDetailPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               {product.categoryNameAr && (
                 <Link
-                  to={`/products?category=${product.categorySlug}`}
+                  to={`/category/${product.categorySlug}`}
                   className="inline-block rounded-full bg-olive/10 px-3.5 py-1 text-xs font-bold text-olive hover:bg-olive hover:text-sand-white transition-colors"
                 >
                   {product.categoryNameAr}

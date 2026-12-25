@@ -6,15 +6,33 @@ import { SiteConfigProvider } from './context/SiteConfigContext';
 import { AuthProvider } from './context/AuthContext';
 import { StoreLayout } from './components/store/StoreLayout';
 import { HomePage } from './pages/store/HomePage';
-import { CatalogPage } from './pages/store/CatalogPage';
-import { ProductDetailPage } from './pages/store/ProductDetailPage';
-import { CartPage } from './pages/store/CartPage';
-import { CheckoutPage } from './pages/store/CheckoutPage';
-import { TrackOrderPage } from './pages/store/TrackOrderPage';
-import { AuthPage } from './pages/store/AuthPage';
-import { ActivateAccountPage } from './pages/store/ActivateAccountPage';
-import { AccountOrdersPage } from './pages/store/AccountOrdersPage';
 import { ADMIN_BASE_PATH } from './lib/adminPath';
+
+// Lazy-loaded storefront routes to shrink initial JS bundle
+const CatalogPage = lazy(() =>
+  import('./pages/store/CatalogPage').then((m) => ({ default: m.CatalogPage }))
+);
+const ProductDetailPage = lazy(() =>
+  import('./pages/store/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage }))
+);
+const CartPage = lazy(() =>
+  import('./pages/store/CartPage').then((m) => ({ default: m.CartPage }))
+);
+const CheckoutPage = lazy(() =>
+  import('./pages/store/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const TrackOrderPage = lazy(() =>
+  import('./pages/store/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage }))
+);
+const AuthPage = lazy(() =>
+  import('./pages/store/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const ActivateAccountPage = lazy(() =>
+  import('./pages/store/ActivateAccountPage').then((m) => ({ default: m.ActivateAccountPage }))
+);
+const AccountOrdersPage = lazy(() =>
+  import('./pages/store/AccountOrdersPage').then((m) => ({ default: m.AccountOrdersPage }))
+);
 
 // Lazy-loaded standalone Invoice page
 const OrderInvoicePage = lazy(() =>
@@ -108,6 +126,16 @@ function ScrollToTop() {
   return null;
 }
 
+function PageFallback() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-16 text-center">
+      <div className="inline-flex items-center gap-2 rounded-2xl surface-glass px-6 py-3 text-sm font-bold text-olive-deep">
+        جاري التحميل...
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -119,14 +147,78 @@ export default function App() {
               {/* Public Storefront */}
               <Route element={<StoreLayout />}>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/products" element={<CatalogPage />} />
-                <Route path="/products/:slug" element={<ProductDetailPage />} />
-                <Route path="/cart" element={<CartPage />} />
-                <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/track-order" element={<TrackOrderPage />} />
-                <Route path="/auth" element={<AuthPage />} />
-                <Route path="/activate-account" element={<ActivateAccountPage />} />
-                <Route path="/account/orders" element={<AccountOrdersPage />} />
+                <Route
+                  path="/products"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <CatalogPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/category/:slug"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <CatalogPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/products/:slug"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <ProductDetailPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/cart"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <CartPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/checkout"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <CheckoutPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/track-order"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <TrackOrderPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/auth"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <AuthPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/activate-account"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <ActivateAccountPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/account/orders"
+                  element={
+                    <Suspense fallback={<PageFallback />}>
+                      <AccountOrdersPage />
+                    </Suspense>
+                  }
+                />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
 

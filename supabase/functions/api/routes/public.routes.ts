@@ -6,7 +6,7 @@ import {
   trackOrderSchema,
   type SarRoundingMode,
 } from '../../_shared/index.ts';
-import { getSql } from '../config/db.ts';
+import { getSql, toIso } from '../config/db.ts';
 import { assertActiveUser, requireAuthUser } from '../lib/auth.ts';
 import { getActiveStorageDriver } from '../lib/cloudinary.ts';
 import { AppError } from '../lib/errors.ts';
@@ -54,6 +54,7 @@ publicRoutes.get('/site', async (c) => {
     sql<Row[]>`SELECT * FROM "PaymentAccount" WHERE "isActive" = true ORDER BY "sortOrder" ASC, "createdAt" ASC`,
   ]);
 
+  c.header('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=300');
   return c.json({
     settings: mapSiteSettings(settings),
     shippingZones: shippingZones.map((z) => mapShippingZone(z, exchangeRate, roundingMode)),
@@ -78,8 +79,113 @@ publicRoutes.get('/categories', async (c) => {
     WHERE c."isActive" = true
     ORDER BY c."sortOrder" ASC, c."nameAr" ASC
   `;
+  c.header('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=300');
   return c.json({
     categories: categories.map((cat) => mapCategory(cat, Number(cat.activeProductCount ?? 0))),
+  });
+});
+
+publicRoutes.get('/seo/catalog', async (c) => {
+  const sql = getSql();
+  const settings = await getOrCreateSiteSettings();
+  const exchangeRate = Number(settings.exchangeRateYerPerSar);
+  const roundingMode = settings.sarRoundingMode as SarRoundingMode;
+
+  const [shippingZones, categoryRows, productRows, imageRows] = await Promise.all([
+    sql<Row[]>`
+      SELECT * FROM "ShippingZone"
+      WHERE "isActive" = true
+      ORDER BY "sortOrder" ASC, "nameAr" ASC
+    `,
+    sql<Array<Row & { activeProductCount: string }>>`
+      SELECT c.*,
+        (SELECT COUNT(*)::text FROM "Product" p WHERE p."categoryId" = c."id" AND p."isActive" = true) AS "activeProductCount"
+      FROM "Category" c
+      WHERE c."isActive" = true
+      ORDER BY c."sortOrder" ASC, c."nameAr" ASC
+    `,
+    sql<
+      Array<
+        Row & {
+          categorySlug: string | null;
+          categoryNameAr: string | null;
+          variantStock: string;
+        }
+      >
+    >`
+      SELECT
+        p."id", p."slug", p."nameAr", p."shortDescriptionAr", p."priceYer", p."compareAtPriceYer",
+        p."sku", p."stock", p."hasVariants", p."isFeatured", p."updatedAt",
+        c."slug" AS "categorySlug",
+        c."nameAr" AS "categoryNameAr",
+        COALESCE(
+          (SELECT SUM(pv."stock")::text FROM "ProductVariant" pv WHERE pv."productId" = p."id" AND pv."isActive" = true),
+          '0'
+        ) AS "variantStock"
+      FROM "Product" p
+      LEFT JOIN "Category" c ON c."id" = p."categoryId" AND c."isActive" = true
+      WHERE p."isActive" = true
+      ORDER BY p."isFeatured" DESC, p."updatedAt" DESC
+    `,
+    sql<Row[]>`
+      SELECT pi."productId", pi."url", pi."isPrimary", pi."sortOrder"
+      FROM "ProductImage" pi
+      INNER JOIN "Product" p ON p."id" = pi."productId" AND p."isActive" = true
+      ORDER BY pi."isPrimary" DESC, pi."sortOrder" ASC
+    `,
+  ]);
+
+  const imagesByProduct = new Map<string, string[]>();
+  for (const img of imageRows) {
+    const pid = String(img.productId);
+    const url = String(img.url ?? '').trim();
+    if (!url) continue;
+    const list = imagesByProduct.get(pid);
+    if (list) list.push(url);
+    else imagesByProduct.set(pid, [url]);
+  }
+
+  const mappedSettings = mapSiteSettings(settings);
+  c.header('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
+
+  return c.json({
+    siteUpdatedAt: mappedSettings.updatedAt,
+    settings: mappedSettings,
+    shippingZones: shippingZones.map((z) => mapShippingZone(z, exchangeRate, roundingMode)),
+    categories: categoryRows.map((cat) => ({
+      slug: String(cat.slug),
+      nameAr: String(cat.nameAr),
+      descriptionAr: String(cat.descriptionAr ?? ''),
+      imageUrl: (cat.imageUrl as string | null) ?? null,
+      productCount: Number(cat.activeProductCount ?? 0),
+      updatedAt: toIso(cat.updatedAt as string | Date),
+    })),
+    products: productRows.map((p) => {
+      const pid = String(p.id);
+      const imageUrls = imagesByProduct.get(pid) ?? [];
+      const priceYer = Number(p.priceYer);
+      const hasVariants = Boolean(p.hasVariants);
+      const totalStock = hasVariants ? Number(p.variantStock ?? 0) : Number(p.stock ?? 0);
+      return {
+        slug: String(p.slug),
+        nameAr: String(p.nameAr),
+        shortDescriptionAr: String(p.shortDescriptionAr ?? ''),
+        priceYer,
+        priceSar: convertYerToSar(priceYer, exchangeRate, roundingMode),
+        compareAtPriceYer:
+          p.compareAtPriceYer === null || p.compareAtPriceYer === undefined
+            ? null
+            : Number(p.compareAtPriceYer),
+        sku: (p.sku as string | null) ?? null,
+        primaryImageUrl: imageUrls[0] ?? null,
+        imageUrls,
+        categorySlug: (p.categorySlug as string | null) ?? null,
+        categoryNameAr: (p.categoryNameAr as string | null) ?? null,
+        inStock: totalStock > 0,
+        isFeatured: Boolean(p.isFeatured),
+        updatedAt: toIso(p.updatedAt as string | Date),
+      };
+    }),
   });
 });
 
@@ -175,6 +281,7 @@ publicRoutes.get('/products/:slug', async (c) => {
     hydrateProducts(relatedRows, exchangeRate, roundingMode, { activeVariantsOnly: true }),
   ]);
 
+  c.header('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=300');
   return c.json({
     product: hydratedMain[0],
     related: hydratedRelated,

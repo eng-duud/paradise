@@ -20,8 +20,16 @@ import { useAuth } from '../../context/AuthContext';
 import { useCartStore } from '../../store/cartStore';
 import { ApiError, apiFetch, type OrderDTO } from '../../lib/api';
 
+import { usePageSeo } from '../../lib/seo';
+
 export function CheckoutPage() {
   const { settings, shippingZones, paymentAccounts, fmtYer, fmtSar, toSar } = useSiteConfig();
+  usePageSeo({
+    title: `إتمام الطلب | ${settings.storeNameAr}`,
+    description: `إتمام الطلب في ${settings.storeNameAr}`,
+    canonicalPath: '/checkout',
+    noIndex: true,
+  });
   const { user, isLoading: authLoading, isActiveUser, isPendingApproval } = useAuth();
   const { items, getSubtotalYer, clearCart, syncWithServer } = useCartStore();
   const navigate = useNavigate();

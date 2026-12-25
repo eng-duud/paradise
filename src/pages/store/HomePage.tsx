@@ -12,7 +12,10 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useMemo } from 'react';
+import { buildJsonLdGraph, normalizeSeoDescription, normalizeSeoTitle } from '@paradise/shared';
 import { apiFetch, apiUrl, type BannerDTO, type CategoryDTO, type ProductListResponse } from '../../lib/api';
+import { usePageSeo } from '../../lib/seo';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { Hero3DFallback } from '../../components/three/Hero3DFallback';
 import { ProductCard3D } from '../../components/store/ProductCard3D';
@@ -71,11 +74,62 @@ function SmartCtaLink({
 }
 
 export function HomePage() {
-  const { settings, fmtYer } = useSiteConfig();
+  const { settings, shippingZones, fmtYer } = useSiteConfig();
   const [gridCols, setGridCols] = useState<2 | 4>(readInitialGridCols);
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [mount3D, setMount3D] = useState(false);
   const touchStartX = useRef<number | null>(null);
+
+  // Defer WebGL 3D Canvas until after initial paint so Hero3DFallback wins LCP quickly
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => setMount3D(true), { timeout: 600 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setMount3D(true), 120);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const homeSeoTitle = normalizeSeoTitle(
+    settings.seoTitle || `${settings.storeNameAr} | ${settings.storeNameEn}`
+  );
+  const homeSeoDesc = normalizeSeoDescription(
+    [
+      settings.seoDescription,
+      settings.descriptionAr,
+      settings.taglineAr,
+      shippingZones.length > 0
+        ? `توصيل سريع إلى ${shippingZones.slice(0, 4).map((z) => z.nameAr).join('، ')} وجميع محافظات اليمن.`
+        : null,
+    ],
+    `${settings.storeNameAr} (${settings.storeNameEn})`
+  );
+  const homeJsonLd = useMemo(
+    () =>
+      buildJsonLdGraph({
+        origin: typeof window !== 'undefined' ? window.location.origin : 'https://paradise-opal.vercel.app',
+        canonicalUrl: `${typeof window !== 'undefined' ? window.location.origin : 'https://paradise-opal.vercel.app'}/`,
+        pageType: 'home',
+        settings,
+        shippingZones,
+      }),
+    [settings, shippingZones]
+  );
+
+  usePageSeo({
+    title: homeSeoTitle,
+    description: homeSeoDesc,
+    canonicalPath: '/',
+    ogType: 'website',
+    ogImage: settings.ogImageUrl || settings.logoUrl,
+    ogImageAlt: settings.storeNameAr,
+    jsonLd: homeJsonLd,
+  });
 
   const heroSlides: HeroSlide[] = [
     {
@@ -98,7 +152,7 @@ export function HomePage() {
       title: 'أناقة متزنة بتفاصيل زيتونية وذهبية',
       subtitle: 'ساعات كلاسيكية، نظارات مستقطبة، ومنتجات جلد طبيعي منتقاة بعناية.',
       ctaText: 'استكشف الأناقة',
-      ctaLink: '/products?category=fashion-accessories',
+      ctaLink: '/category/fashion-accessories',
     },
     {
       id: 'audio',
@@ -107,7 +161,7 @@ export function HomePage() {
       title: 'صوت نقي بتصميم رملي هادئ',
       subtitle: 'سماعات عازلة للضوضاء ومكبرات صوت محمولة ترافقك طوال اليوم.',
       ctaText: 'تصفح التقنية',
-      ctaLink: '/products?category=tech-audio',
+      ctaLink: '/category/tech-audio',
     },
     {
       id: 'living',
@@ -116,7 +170,7 @@ export function HomePage() {
       title: 'دفء الترافرتين وإضاءة تجمّل مساحتك',
       subtitle: 'فناجين سيراميك يدوية، شموع معطرة بالعود، ومصابيح لاسلكية دافئة.',
       ctaText: 'اكتشف المنزل',
-      ctaLink: '/products?category=home-living',
+      ctaLink: '/category/home-living',
     },
   ];
 
@@ -242,9 +296,13 @@ export function HomePage() {
 
             {/* 3D Interactive Scene Side (Top on mobile inside same box, Left on desktop) */}
             <div className="order-1 lg:order-2 lg:col-span-6 h-[225px] sm:h-[340px] lg:h-[490px]">
-              <Suspense fallback={<Hero3DFallback variant={currentSlide.variant} />}>
-                <Hero3DScene variant={currentSlide.variant} />
-              </Suspense>
+              {mount3D ? (
+                <Suspense fallback={<Hero3DFallback variant={currentSlide.variant} />}>
+                  <Hero3DScene variant={currentSlide.variant} />
+                </Suspense>
+              ) : (
+                <Hero3DFallback variant={currentSlide.variant} />
+              )}
             </div>
           </div>
 
@@ -326,7 +384,7 @@ export function HomePage() {
             {categories.map((cat) => (
               <Link
                 key={cat.id}
-                to={`/products?category=${cat.slug}`}
+                to={`/category/${cat.slug}`}
                 className="group relative overflow-hidden rounded-[1.4rem] sm:rounded-[1.75rem] bg-sand-card border border-white/80 shadow-card hover:shadow-card-hover"
               >
                 <div className="aspect-[4/5] w-full overflow-hidden bg-sand-light">
@@ -334,7 +392,10 @@ export function HomePage() {
                     <img
                       src={apiUrl(cat.imageUrl)}
                       alt={cat.nameAr}
+                      width={400}
+                      height={500}
                       loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                     />
                   )}

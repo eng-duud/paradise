@@ -6,6 +6,8 @@ import type { AuthUserDTO } from '@paradise/shared';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/api';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { usePageSeo } from '../../lib/seo';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 function safeRedirect(raw: string | null): string | null {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
@@ -28,6 +30,13 @@ function formatMMSS(totalSeconds: number): string {
 }
 
 export function AuthPage() {
+  const { settings } = useSiteConfig();
+  usePageSeo({
+    title: `تسجيل الدخول | ${settings.storeNameAr}`,
+    description: `تسجيل الدخول أو إنشاء حساب جديد في ${settings.storeNameAr}`,
+    canonicalPath: '/auth',
+    noIndex: true,
+  });
   const { user, isLoading, login, verifyLogin2fa, resendLogin2fa, register } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

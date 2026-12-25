@@ -5,10 +5,17 @@ import { toast } from 'sonner';
 import { useCartStore } from '../../store/cartStore';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { apiUrl } from '../../lib/api';
+import { usePageSeo } from '../../lib/seo';
 
 export function CartPage() {
   const { items, updateQuantity, removeItem, getSubtotalYer, syncWithServer } = useCartStore();
   const { settings, fmtYer, fmtYerAsSar } = useSiteConfig();
+  usePageSeo({
+    title: `سلة التسوق | ${settings.storeNameAr}`,
+    description: `سلة التسوق في ${settings.storeNameAr}`,
+    canonicalPath: '/cart',
+    noIndex: true,
+  });
   const subtotalYer = getSubtotalYer();
   const totalPieces = items.reduce((sum, i) => sum + i.quantity, 0);
 

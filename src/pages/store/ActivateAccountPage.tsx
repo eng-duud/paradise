@@ -32,10 +32,18 @@ function safeRedirect(raw: string | null, fallback: string): string {
   return raw;
 }
 
+import { usePageSeo } from '../../lib/seo';
+
 export function ActivateAccountPage() {
   const { user, isLoading, isActiveUser, telegramEnabled, telegramBotUsername, refreshUser, logout } =
     useAuth();
   const { settings } = useSiteConfig();
+  usePageSeo({
+    title: `تفعيل الحساب | ${settings.storeNameAr}`,
+    description: `تفعيل حسابك في ${settings.storeNameAr}`,
+    canonicalPath: '/activate-account',
+    noIndex: true,
+  });
   const cartCount = useCartStore((s) => s.items.reduce((sum, i) => sum + i.quantity, 0));
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();

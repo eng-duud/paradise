@@ -9,7 +9,7 @@
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "preview": "vite preview",
-    "test": "tsx --test supabase/functions/_shared/shared.test.ts",
+    "test": "tsx --test supabase/functions/_shared/shared.test.ts supabase/functions/_shared/seo.test.ts",
     "db:seed": "tsx supabase/seed.ts"
   },
   "dependencies": {

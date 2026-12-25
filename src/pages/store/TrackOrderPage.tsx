@@ -7,6 +7,7 @@ import { ApiError, apiFetch, type OrderDTO } from '../../lib/api';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useAuth } from '../../context/AuthContext';
 import { OrderStatusBadge } from '../../components/common/OrderStatusBadge';
+import { usePageSeo } from '../../lib/seo';
 
 const PROGRESS_STEPS: Array<{ status: OrderStatus; label: string }> = [
   { status: 'PENDING_PAYMENT_REVIEW', label: 'مراجعة الدفع' },
@@ -23,7 +24,13 @@ function getStepIndex(status: OrderStatus): number {
 
 export function TrackOrderPage() {
   const [searchParams] = useSearchParams();
-  const { fmtYer, fmtSar } = useSiteConfig();
+  const { settings, fmtYer, fmtSar } = useSiteConfig();
+  usePageSeo({
+    title: `تتبع الطلب | ${settings.storeNameAr}`,
+    description: `تتبع حالة طلبك في ${settings.storeNameAr}`,
+    canonicalPath: '/track-order',
+    noIndex: true,
+  });
   const { user, isLoading: authLoading, isActiveUser, isPendingApproval } = useAuth();
 
   const [orderNumber, setOrderNumber] = useState(searchParams.get('order') ?? '');

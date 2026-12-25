@@ -2,6 +2,7 @@ export * from './currency.ts';
 export * from './phone.ts';
 export * from './order-status.ts';
 export * from './schemas.ts';
+export * from './seo.ts';
 
 export interface SetupChecklistItem {
   key: string;

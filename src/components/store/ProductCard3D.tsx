@@ -91,7 +91,10 @@ export function ProductCard3D({ product }: ProductCard3DProps) {
             <img
               src={apiUrl(displayImageUrl)}
               alt={product.nameAr}
+              width={400}
+              height={400}
               loading="lazy"
+              decoding="async"
               className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${
                 isOutOfStock ? 'opacity-70 grayscale-[20%]' : ''
               }`}
