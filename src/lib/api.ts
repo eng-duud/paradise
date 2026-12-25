@@ -286,6 +286,14 @@ export interface TelegramSettingsDTO {
   telegramNotifyAdminLowStock: boolean;
 }
 
+export interface TelegramQuickProductDTO {
+  id: string;
+  nameAr: string;
+  slug: string;
+  priceYer: number;
+  primaryImageUrl: string | null;
+}
+
 export interface TelegramOverviewDTO {
   botConfigured: boolean;
   webhookEnabled: boolean;
@@ -294,6 +302,9 @@ export interface TelegramOverviewDTO {
   linkedAdminsCount: number;
   migrationRequired: boolean;
   stats: {
+    botAllCount: number;
+    botVisitorsCount: number;
+    blockedCount: number;
     linkedAllCount: number;
     linkedActiveCount: number;
     linkedBuyersCount: number;
@@ -302,6 +313,7 @@ export interface TelegramOverviewDTO {
   };
   settings: TelegramSettingsDTO;
   linkedCustomers: TelegramLinkedCustomerDTO[];
+  quickProducts: TelegramQuickProductDTO[];
   campaigns: TelegramCampaignDTO[];
 }
 

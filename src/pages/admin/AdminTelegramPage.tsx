@@ -3,20 +3,18 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Send,
-  Users,
   CheckCircle2,
-  Bell,
   Megaphone,
   MessageSquare,
   Settings2,
   Sparkles,
   ExternalLink,
   AlertTriangle,
-  History,
   Loader2,
   RefreshCw,
   Image as ImageIcon,
   Link2,
+  Package,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -27,7 +25,12 @@ import {
   type TelegramSettingsDTO,
 } from '../../lib/api';
 
-type AudienceType = 'LINKED_ALL' | 'LINKED_ACTIVE' | 'LINKED_BUYERS';
+type AudienceType =
+  | 'BOT_ALL'
+  | 'BOT_VISITORS'
+  | 'LINKED_ALL'
+  | 'LINKED_ACTIVE'
+  | 'LINKED_BUYERS';
 type ActiveTab = 'broadcast' | 'direct' | 'settings';
 
 const QUICK_TEMPLATES = [
@@ -58,6 +61,8 @@ const QUICK_TEMPLATES = [
 ];
 
 const AUDIENCE_LABELS: Record<string, string> = {
+  BOT_ALL: 'كل من دخل البوت (عملاء + زوار)',
+  BOT_VISITORS: 'زوار البوت غير المسجّلين',
   LINKED_ALL: 'جميع العملاء المربوطين',
   LINKED_ACTIVE: 'العملاء المفعّلون فقط',
   LINKED_BUYERS: 'أصحاب الطلبات السابقة',
@@ -84,7 +89,7 @@ export function AdminTelegramPage() {
   const [tab, setTab] = useState<ActiveTab>(preselectedUserId ? 'direct' : 'broadcast');
 
   // Broadcast form
-  const [audience, setAudience] = useState<AudienceType>('LINKED_ALL');
+  const [audience, setAudience] = useState<AudienceType>('BOT_ALL');
   const [bcTitle, setBcTitle] = useState('');
   const [bcMessage, setBcMessage] = useState('');
   const [bcImageUrl, setBcImageUrl] = useState('');
@@ -130,15 +135,34 @@ export function AdminTelegramPage() {
 
   const audienceCount = useMemo(() => {
     if (!data) return 0;
+    if (audience === 'BOT_ALL') return data.stats.botAllCount;
+    if (audience === 'BOT_VISITORS') return data.stats.botVisitorsCount;
     if (audience === 'LINKED_ACTIVE') return data.stats.linkedActiveCount;
     if (audience === 'LINKED_BUYERS') return data.stats.linkedBuyersCount;
     return data.stats.linkedAllCount;
   }, [data, audience]);
 
+  const recipientUnitLabel =
+    audience === 'BOT_ALL' || audience === 'BOT_VISITORS' ? 'مشترك' : 'عميل';
+
   const selectedCustomer = useMemo(
     () => data?.linkedCustomers.find((c) => c.id === directUserId) ?? null,
     [data?.linkedCustomers, directUserId]
   );
+
+  const handleProductPick = (productId: string) => {
+    if (!productId || !data?.quickProducts) return;
+    const product = data.quickProducts.find((p) => p.id === productId);
+    if (!product) return;
+    setBcTitle(`✨ ${product.nameAr}`);
+    setBcMessage(
+      `اكتشف «${product.nameAr}» الآن في متجر بارادايس بسعر ${Math.round(product.priceYer).toLocaleString('en-US')} ر.ي فقط.\n\nاطلبه الآن مباشرة من المتجر واستمتع بتجربة توصيل سريعة وموثّقة.`
+    );
+    setBcImageUrl(product.primaryImageUrl ?? '');
+    setBcButtonText('عرض المنتج');
+    setBcButtonUrl(`/products/${product.slug}`);
+    toast.success('تم تعبئة بيانات المنتج في الرسالة');
+  };
 
   const handleBroadcastSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,11 +171,11 @@ export function AdminTelegramPage() {
       return;
     }
     if (audienceCount === 0) {
-      toast.error('لا يوجد عملاء مربوطون ضمن هذه الشريحة');
+      toast.error('لا يوجد مستلمون ضمن هذه الشريحة حالياً');
       return;
     }
     const ok = window.confirm(
-      `هل أنت متأكد من إرسال هذه الرسالة إلى ${audienceCount} عميل عبر بوت تيليجرام؟`
+      `هل أنت متأكد من إرسال هذه الرسالة إلى ${audienceCount} ${recipientUnitLabel} عبر بوت تيليجرام؟`
     );
     if (!ok) return;
 
@@ -293,7 +317,7 @@ export function AdminTelegramPage() {
             </span>
           </div>
           <p className="text-sm text-ink-soft mt-1">
-            أرسل عروضاً وبثاً جماعياً، راسل عملاءك مباشرةً، وأدِر تنبيهات الطلبات والمخزون التلقائية.
+            أرسل عروضاً وإشعارات جماعية لكل من دخل البوت (عملاء وزوار)، أو راسل عملاءك مباشرةً.
           </p>
         </div>
 
@@ -338,69 +362,53 @@ export function AdminTelegramPage() {
         </div>
       )}
 
-      {/* 2x2 Mobile KPI Grid */}
+      {/* Number-First 2x2 Mobile KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
-          <div className="flex items-start justify-between gap-1.5">
-            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">
-              العملاء المربوطون
-            </span>
-            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-olive text-sun">
-              <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
+        <div className="surface-glass rounded-xl sm:rounded-2xl border-r-[3px] border-r-olive p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
+          <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">
+            إجمالي مشتركي البوت
+          </span>
+          <div className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-extrabold text-olive-deep tabular-nums tracking-tight">
+            {data.stats.botAllCount}
           </div>
-          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
-            {data.stats.linkedAllCount}
-          </div>
-          <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-olive font-semibold tabular-nums truncate">
-            أصحاب طلبات: {data.stats.linkedBuyersCount}
+          <p className="mt-1.5 text-[10px] sm:text-xs text-olive font-semibold tabular-nums truncate">
+            زوار غير مسجّلين: {data.stats.botVisitorsCount}
           </p>
         </div>
 
-        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
-          <div className="flex items-start justify-between gap-1.5">
-            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">
-              المفعّلون المربوطون
-            </span>
-            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-emerald-100 text-emerald-900">
-              <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
+        <div className="surface-glass rounded-xl sm:rounded-2xl border-r-[3px] border-r-emerald-600 p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
+          <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">
+            العملاء المربوطون
+          </span>
+          <div className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-extrabold text-olive-deep tabular-nums tracking-tight">
+            {data.stats.linkedAllCount}
           </div>
-          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
-            {data.stats.linkedActiveCount}
-          </div>
-          <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-ink-soft truncate">جاهزون لاستلام الإشعارات</p>
+          <p className="mt-1.5 text-[10px] sm:text-xs text-ink-soft tabular-nums truncate">
+            مفعّلون: {data.stats.linkedActiveCount}
+          </p>
         </div>
 
-        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
-          <div className="flex items-start justify-between gap-1.5">
-            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">
-              الحملات والرسائل
-            </span>
-            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-sun text-ink-deep">
-              <Megaphone className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
-          </div>
-          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
+        <div className="surface-glass rounded-xl sm:rounded-2xl border-r-[3px] border-r-sun p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
+          <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">
+            الحملات والرسائل
+          </span>
+          <div className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-extrabold text-olive-deep tabular-nums tracking-tight">
             {data.stats.campaignsCount}
           </div>
-          <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-ink-soft truncate">سجل آخر 30 حملة</p>
+          <p className="mt-1.5 text-[10px] sm:text-xs text-ink-soft truncate">سجل آخر 30 حملة</p>
         </div>
 
-        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
-          <div className="flex items-start justify-between gap-1.5">
-            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">
-              إجمالي الرسائل المرسلة
-            </span>
-            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-sky-100 text-sky-900">
-              <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
-          </div>
-          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
+        <div className="surface-glass rounded-xl sm:rounded-2xl border-r-[3px] border-r-sky-600 p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
+          <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">
+            إجمالي الرسائل المرسلة
+          </span>
+          <div className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-extrabold text-olive-deep tabular-nums tracking-tight">
             {data.stats.totalMessagesSent}
           </div>
-          <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-olive font-semibold tabular-nums truncate">
-            إدارة مربوطة: {data.linkedAdminsCount}
+          <p className="mt-1.5 text-[10px] sm:text-xs text-olive font-semibold tabular-nums truncate">
+            {data.stats.blockedCount > 0
+              ? `محظورون مستبعدون: ${data.stats.blockedCount}`
+              : `إدارة مربوطة: ${data.linkedAdminsCount}`}
           </p>
         </div>
       </div>
@@ -444,53 +452,79 @@ export function AdminTelegramPage() {
             className="lg:col-span-7 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-olive/10 pb-3.5">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sun text-ink-deep">
-                  <Megaphone className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-olive-deep">إنشاء بث جماعي</h2>
-                  <p className="text-xs text-ink-soft">أرسل إعلاناً أو عرضاً لجميع العملاء المربوطين بالبوت</p>
-                </div>
+              <div className="border-r-[3px] border-r-sun pr-2.5">
+                <h2 className="text-base sm:text-lg font-bold text-olive-deep">إنشاء بث جماعي</h2>
+                <p className="text-xs text-ink-soft">أرسل إعلاناً أو عرضاً لجميع مشتركي بوت تيليجرام</p>
               </div>
               <span className="rounded-full bg-olive/12 px-3 py-1 text-xs font-bold text-olive-deep tabular-nums">
                 المستلمون: {audienceCount}
               </span>
             </div>
 
-            {/* Quick Templates */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-ink-soft">
-                <Sparkles className="h-3.5 w-3.5 text-olive" />
-                قوالب سريعة:
+            {/* Quick Templates & 1-Click Product Picker */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+              <div className="sm:col-span-6 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-ink-soft">
+                  <Sparkles className="h-3.5 w-3.5 text-olive" />
+                  قوالب سريعة:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() => {
+                        setBcTitle(tpl.title);
+                        setBcMessage(tpl.message);
+                        setBcButtonText(tpl.buttonText);
+                        setBcButtonUrl(tpl.buttonUrl);
+                      }}
+                      className="rounded-full border border-olive/20 bg-sand-white px-3 py-1.5 text-xs font-bold text-olive-deep hover:border-olive hover:bg-sun/25 cursor-pointer"
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {QUICK_TEMPLATES.map((tpl) => (
-                  <button
-                    key={tpl.label}
-                    type="button"
-                    onClick={() => {
-                      setBcTitle(tpl.title);
-                      setBcMessage(tpl.message);
-                      setBcButtonText(tpl.buttonText);
-                      setBcButtonUrl(tpl.buttonUrl);
-                    }}
-                    className="rounded-full border border-olive/20 bg-sand-white px-3.5 py-1.5 text-xs font-bold text-olive-deep hover:border-olive hover:bg-sun/25 cursor-pointer"
+
+              {data.quickProducts && data.quickProducts.length > 0 && (
+                <div className="sm:col-span-6 space-y-1.5">
+                  <label
+                    htmlFor="telegram-product-picker"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-olive-deep"
                   >
-                    {tpl.label}
-                  </button>
-                ))}
-              </div>
+                    <Package className="h-3.5 w-3.5 text-olive" />
+                    ترويج منتج من المتجر
+                  </label>
+                  <select
+                    id="telegram-product-picker"
+                    defaultValue=""
+                    onChange={(e) => {
+                      handleProductPick(e.target.value);
+                      e.target.value = '';
+                    }}
+                    className="input-paradise py-2 text-xs font-semibold cursor-pointer"
+                  >
+                    <option value="">— اختر منتجاً لتعبئة العرض تلقائياً —</option>
+                    {data.quickProducts.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nameAr} — {Math.round(p.priceYer).toLocaleString('en-US')} ر.ي
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
-            {/* Audience Selector */}
+            {/* 4-Card Audience Selector */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-olive-deep block">الفئة المستهدفة</label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {(
                   [
-                    { id: 'LINKED_ALL', label: 'الجميع', count: data.stats.linkedAllCount },
-                    { id: 'LINKED_ACTIVE', label: 'المفعّلون', count: data.stats.linkedActiveCount },
+                    { id: 'BOT_ALL', label: 'كل من دخل البوت', count: data.stats.botAllCount },
+                    { id: 'BOT_VISITORS', label: 'زوار غير مسجّلين', count: data.stats.botVisitorsCount },
+                    { id: 'LINKED_ACTIVE', label: 'المسجّلون المفعّلون', count: data.stats.linkedActiveCount },
                     { id: 'LINKED_BUYERS', label: 'أصحاب الطلبات', count: data.stats.linkedBuyersCount },
                   ] as const
                 ).map((item) => (
@@ -504,9 +538,9 @@ export function AdminTelegramPage() {
                         : 'border-olive/18 bg-sand-white/85 text-olive-deep hover:border-olive'
                     }`}
                   >
-                    <div className="text-xs font-bold">{item.label}</div>
+                    <div className="text-[11px] font-bold leading-snug">{item.label}</div>
                     <div
-                      className={`text-lg font-extrabold tabular-nums mt-0.5 ${
+                      className={`text-xl font-extrabold tabular-nums mt-1 ${
                         audience === item.id ? 'text-sun' : 'text-olive'
                       }`}
                     >
@@ -598,7 +632,7 @@ export function AdminTelegramPage() {
               )}
               {sendingBroadcast
                 ? 'جاري إرسال البث...'
-                : `إرسال البث إلى ${audienceCount} عميل`}
+                : `إرسال البث إلى ${audienceCount} ${recipientUnitLabel}`}
             </button>
           </form>
 
@@ -622,7 +656,7 @@ export function AdminTelegramPage() {
                     <div className="text-sm font-bold leading-snug">{bcTitle.trim()}</div>
                   )}
                   <p className="text-xs leading-relaxed whitespace-pre-line text-slate-700">
-                    {bcMessage.trim() || 'سيظهر نص رسالتك هنا كما سيشاهده العميل داخل بوت تيليجرام.'}
+                    {bcMessage.trim() || 'سيظهر نص رسالتك هنا كما سيشاهده المشترك داخل بوت تيليجرام.'}
                   </p>
                 </div>
                 {bcButtonText.trim() && (
@@ -633,7 +667,7 @@ export function AdminTelegramPage() {
               </div>
             </div>
             <p className="text-[11px] text-ink-soft leading-relaxed">
-              تُرسل الرسائل على دفعات محكومة لاحترام حدود Telegram Bot API وتفادي أي حظر مؤقت.
+              تُرسل الرسائل على دفعات محكومة لاحترام حدود Telegram Bot API. يتم استبعاد من أوقفوا البوت تلقائياً من الحملات القادمة.
             </p>
           </aside>
         </div>
@@ -646,14 +680,9 @@ export function AdminTelegramPage() {
             onSubmit={handleDirectSubmit}
             className="lg:col-span-7 surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4"
           >
-            <div className="flex items-center gap-2.5 border-b border-olive/10 pb-3.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-900">
-                <MessageSquare className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-olive-deep">إرسال رسالة فردية لعميل</h2>
-                <p className="text-xs text-ink-soft">تواصل مباشر مع أي عميل مربوط حسابه ببوت تيليجرام</p>
-              </div>
+            <div className="border-r-[3px] border-r-sky-600 pr-2.5 border-b border-b-olive/10 pb-3.5">
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep">إرسال رسالة فردية لعميل</h2>
+              <p className="text-xs text-ink-soft">تواصل مباشر مع أي عميل مربوط حسابه ببوت تيليجرام</p>
             </div>
 
             <div className="space-y-1.5">
@@ -780,14 +809,9 @@ export function AdminTelegramPage() {
           className="surface-glass rounded-[1.75rem] p-5 sm:p-6 space-y-5 max-w-3xl"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-olive/10 pb-3.5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-olive text-sun">
-                <Bell className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-olive-deep">إعدادات الإشعارات التلقائية</h2>
-                <p className="text-xs text-ink-soft">تحكّم في التنبيهات التي يرسلها البوت للعملاء وللإدارة</p>
-              </div>
+            <div className="border-r-[3px] border-r-olive pr-2.5">
+              <h2 className="text-base sm:text-lg font-bold text-olive-deep">إعدادات الإشعارات التلقائية</h2>
+              <p className="text-xs text-ink-soft">تحكّم في التنبيهات التي يرسلها البوت للعملاء وللإدارة</p>
             </div>
             <button
               type="button"
@@ -872,8 +896,7 @@ export function AdminTelegramPage() {
       {/* ==================== CAMPAIGNS LOG ==================== */}
       <section className="surface-glass rounded-[1.75rem] overflow-hidden">
         <div className="flex items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b border-olive/10">
-          <div className="flex items-center gap-2">
-            <History className="h-4 w-4 text-olive" />
+          <div className="border-r-[3px] border-r-olive pr-2.5">
             <h2 className="text-base font-bold text-olive-deep">سجل الحملات والرسائل المرسلة</h2>
           </div>
           <span className="text-xs font-bold text-ink-soft tabular-nums">{data.campaigns.length}</span>

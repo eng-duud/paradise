@@ -1,16 +1,38 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ShieldCheck, Truck, RefreshCw, Grid2x2, LayoutGrid } from 'lucide-react';
-import { motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ShieldCheck,
+  Truck,
+  RefreshCw,
+  Grid2x2,
+  LayoutGrid,
+  ChevronRight,
+  ChevronLeft,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { apiFetch, apiUrl, type BannerDTO, type CategoryDTO, type ProductListResponse } from '../../lib/api';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { Hero3DFallback } from '../../components/three/Hero3DFallback';
 import { ProductCard3D } from '../../components/store/ProductCard3D';
+import type { Hero3DVariant } from '../../components/three/Hero3DScene';
 
 const Hero3DScene = lazy(() => import('../../components/three/Hero3DScene'));
 
 const GRID_STORAGE_KEY = 'paradise_product_grid_cols';
+const SLIDE_INTERVAL_MS = 6000;
+
+interface HeroSlide {
+  id: string;
+  variant: Hero3DVariant;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  secondaryCta?: { text: string; link: string };
+}
 
 function readInitialGridCols(): 2 | 4 {
   try {
@@ -51,6 +73,65 @@ function SmartCtaLink({
 export function HomePage() {
   const { settings, fmtYer } = useSiteConfig();
   const [gridCols, setGridCols] = useState<2 | 4>(readInitialGridCols);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  const heroSlides: HeroSlide[] = [
+    {
+      id: 'perfume',
+      variant: 'perfume',
+      badge: settings.heroBadgeAr || 'العطور والعود',
+      title: settings.heroTitleAr || settings.storeNameAr,
+      subtitle:
+        settings.heroSubtitleAr ||
+        settings.taglineAr ||
+        'توليفات عطرية هادئة وتفاصيل فاخرة تصنع فرقاً في يومك.',
+      ctaText: settings.heroCtaTextAr || 'تسوق الآن',
+      ctaLink: settings.heroCtaLink || '/products',
+      secondaryCta: { text: 'تتبع الطلب', link: '/track-order' },
+    },
+    {
+      id: 'watch',
+      variant: 'watch',
+      badge: 'الأناقة والإكسسوارات',
+      title: 'أناقة متزنة بتفاصيل زيتونية وذهبية',
+      subtitle: 'ساعات كلاسيكية، نظارات مستقطبة، ومنتجات جلد طبيعي منتقاة بعناية.',
+      ctaText: 'استكشف الأناقة',
+      ctaLink: '/products?category=fashion-accessories',
+    },
+    {
+      id: 'audio',
+      variant: 'audio',
+      badge: 'التقنية والصوتيات',
+      title: 'صوت نقي بتصميم رملي هادئ',
+      subtitle: 'سماعات عازلة للضوضاء ومكبرات صوت محمولة ترافقك طوال اليوم.',
+      ctaText: 'تصفح التقنية',
+      ctaLink: '/products?category=tech-audio',
+    },
+    {
+      id: 'living',
+      variant: 'living',
+      badge: 'المنزل والضيافة',
+      title: 'دفء الترافرتين وإضاءة تجمّل مساحتك',
+      subtitle: 'فناجين سيراميك يدوية، شموع معطرة بالعود، ومصابيح لاسلكية دافئة.',
+      ctaText: 'اكتشف المنزل',
+      ctaLink: '/products?category=home-living',
+    },
+  ];
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [paused, heroSlides.length]);
+
+  const currentSlide = heroSlides[activeSlide];
+
+  const goNextSlide = () => setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+  const goPrevSlide = () => setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
 
   const handleGridColsChange = (cols: 2 | 4) => {
     setGridCols(cols);
@@ -81,111 +162,150 @@ export function HomePage() {
   const featured = featuredData?.products ?? [];
 
   return (
-    <div className="space-y-16 sm:space-y-24 pb-12">
-      {/* ==================== 3D STUDIO HERO ==================== */}
-      <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:pt-10">
-        <div className="surface-plinth relative overflow-hidden rounded-[1.75rem] sm:rounded-[2.5rem] p-4 sm:p-10 lg:p-14">
+    <div className="space-y-14 sm:space-y-20 pb-10 sm:pb-14">
+      {/* ==================== 1. INTERACTIVE 3D CAROUSEL HERO ==================== */}
+      <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:pt-9">
+        <div
+          className="surface-plinth relative overflow-hidden rounded-[1.75rem] sm:rounded-[2.5rem] p-4 sm:p-10 lg:p-14"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onTouchStart={(e) => {
+            touchStartX.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartX.current === null) return;
+            const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+            const dx = endX - touchStartX.current;
+            touchStartX.current = null;
+            if (Math.abs(dx) > 55) {
+              // RTL swipe: swiping right advances to next, left goes prev (or vice versa)
+              if (dx > 0) goNextSlide();
+              else goPrevSlide();
+            }
+          }}
+        >
           <div className="grid grid-cols-1 items-center gap-3 sm:gap-6 lg:gap-12 lg:grid-cols-12">
-            {/* RTL Copy Side (Below 3D on mobile, Right on desktop) */}
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="order-2 lg:order-1 lg:col-span-6 space-y-3 sm:space-y-5 lg:space-y-6 text-center lg:text-right"
-            >
-              {settings.heroBadgeAr && (
-                <div className="section-eyebrow justify-center lg:justify-start">
-                  <span className="h-[2px] w-6 sm:w-7 rounded-full bg-olive" aria-hidden="true" />
-                  <span>{settings.heroBadgeAr}</span>
-                </div>
-              )}
-
-              <h1 className="text-2xl sm:text-5xl lg:text-[3.4rem] font-extrabold leading-[1.18] tracking-tight text-olive-deep">
-                {settings.heroTitleAr || settings.storeNameAr}
-              </h1>
-
-              {(settings.heroSubtitleAr || settings.taglineAr) && (
-                <p className="max-w-xl mx-auto lg:mx-0 text-sm sm:text-lg leading-relaxed text-ink-soft">
-                  {settings.heroSubtitleAr || settings.taglineAr}
-                </p>
-              )}
-
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 pt-1 sm:pt-2">
-                <SmartCtaLink
-                  href={settings.heroCtaLink}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-4 sm:px-7 py-3 sm:py-3.5 text-sm sm:text-base btn-sun"
+            {/* Copy Side (Below 3D on mobile, Right on desktop) */}
+            <div className="order-2 lg:order-1 lg:col-span-6 text-center lg:text-right min-h-[175px] sm:min-h-[240px] flex flex-col justify-center">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentSlide.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-3 sm:space-y-5 lg:space-y-6"
                 >
-                  {settings.heroCtaTextAr || 'تسوق الآن'}
-                  <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-                </SmartCtaLink>
-                <Link
-                  to="/track-order"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-4 sm:px-6 py-3 sm:py-3.5 text-sm sm:text-base btn-outline-olive"
-                >
-                  تتبع الطلب
-                </Link>
-              </div>
-            </motion.div>
+                  {currentSlide.badge && (
+                    <div className="section-eyebrow justify-center lg:justify-start">
+                      <span className="h-[2px] w-6 sm:w-7 rounded-full bg-olive" aria-hidden="true" />
+                      <span>{currentSlide.badge}</span>
+                    </div>
+                  )}
 
-            {/* 3D Interactive Scene Side (Top on mobile inside the same box, Left on desktop) */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
-              className="order-1 lg:order-2 lg:col-span-6 h-[220px] sm:h-[340px] lg:h-[490px]"
-            >
-              <Suspense fallback={<Hero3DFallback />}>
-                <Hero3DScene />
+                  <h1 className="text-2xl sm:text-5xl lg:text-[3.3rem] font-extrabold leading-[1.18] tracking-tight text-olive-deep">
+                    {currentSlide.title}
+                  </h1>
+
+                  {currentSlide.subtitle && (
+                    <p className="max-w-xl mx-auto lg:mx-0 text-sm sm:text-lg leading-relaxed text-ink-soft">
+                      {currentSlide.subtitle}
+                    </p>
+                  )}
+
+                  <div
+                    className={`pt-1 sm:pt-2 gap-2.5 sm:gap-3 ${
+                      currentSlide.secondaryCta
+                        ? 'grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center lg:justify-start'
+                        : 'flex items-center justify-center lg:justify-start'
+                    }`}
+                  >
+                    <SmartCtaLink
+                      href={currentSlide.ctaLink}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-5 sm:px-7 py-3 sm:py-3.5 text-sm sm:text-base btn-sun"
+                    >
+                      {currentSlide.ctaText}
+                      <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </SmartCtaLink>
+                    {currentSlide.secondaryCta && (
+                      <Link
+                        to={currentSlide.secondaryCta.link}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-2xl px-4 sm:px-6 py-3 sm:py-3.5 text-sm sm:text-base btn-outline-olive"
+                      >
+                        {currentSlide.secondaryCta.text}
+                      </Link>
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* 3D Interactive Scene Side (Top on mobile inside same box, Left on desktop) */}
+            <div className="order-1 lg:order-2 lg:col-span-6 h-[225px] sm:h-[340px] lg:h-[490px]">
+              <Suspense fallback={<Hero3DFallback variant={currentSlide.variant} />}>
+                <Hero3DScene variant={currentSlide.variant} />
               </Suspense>
-            </motion.div>
-          </div>
-        </div>
-
-        {/* ==================== VALUE PROPOSITION BENTO STRIP ==================== */}
-        <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
-          <div className="surface-glass rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
-              <Truck className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-olive-deep">توصيل سريع وموثوق</h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft tabular-nums">
-                {settings.freeShippingThresholdYer
-                  ? `شحن مجاني للطلبات التي تتجاوز ${fmtYer(settings.freeShippingThresholdYer)}`
-                  : 'توصيل منظم إلى مختلف المدن والمناطق'}
-              </p>
             </div>
           </div>
 
-          <div className="surface-glass rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
-              <RefreshCw className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-olive-deep">شفافية كاملة في التسعير</h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft tabular-nums">
-                {settings.showSarEquivalent
-                  ? `سعر الصرف المعتمد: 1 ${settings.secondaryCurrencyLabel} = ${settings.exchangeRateYerPerSar} ${settings.primaryCurrencyLabel}`
-                  : `أسعار واضحة ومحدّثة بعملة ${settings.primaryCurrencyLabel}`}
-              </p>
+          {/* Slide Navigation Controls (Pills + Arrows) */}
+          <div className="mt-4 sm:mt-6 flex items-center justify-between gap-3 pt-3 border-t border-olive/10">
+            <div className="flex items-center gap-1.5 sm:gap-2" role="tablist" aria-label="شرائح البانر الرئيسي">
+              {heroSlides.map((slide, idx) => {
+                const isActive = idx === activeSlide;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={slide.badge}
+                    onClick={() => setActiveSlide(idx)}
+                    className={`relative h-2 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
+                      isActive ? 'w-10 sm:w-12 bg-olive/20' : 'w-2 bg-olive/25 hover:bg-olive/45'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        key={`${slide.id}-${paused ? 'p' : 'r'}`}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: paused ? 0.5 : 1 }}
+                        transition={{ duration: paused ? 0.2 : SLIDE_INTERVAL_MS / 1000, ease: 'linear' }}
+                        style={{ transformOrigin: 'right center' }}
+                        className="absolute inset-0 rounded-full bg-olive"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+              <span className="mr-2 hidden sm:inline text-[11px] font-bold text-ink-soft">
+                {currentSlide.badge}
+              </span>
             </div>
-          </div>
 
-          <div className="surface-glass rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
-              <ShieldCheck className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-olive-deep">دفع موثّق ومتابعة فورية</h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
-                مراجعة دقيقة لإيصالات التحويل وتحديث مباشر لحالة طلبك خطوة بخطوة
-              </p>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={goPrevSlide}
+                aria-label="الشريحة السابقة"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-olive/18 bg-sand-white/90 text-olive-deep hover:border-olive hover:bg-sand-white cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={goNextSlide}
+                aria-label="الشريحة التالية"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-olive/18 bg-sand-white/90 text-olive-deep hover:border-olive hover:bg-sand-white cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ==================== CATEGORIES SHOWCASE GRID ==================== */}
+      {/* ==================== 2. CATEGORIES SHOWCASE GRID (Right After Hero) ==================== */}
       {categories.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
@@ -242,7 +362,7 @@ export function HomePage() {
         </section>
       )}
 
-      {/* ==================== PRIMARY PROMO BANNER ==================== */}
+      {/* ==================== 3. PRIMARY PROMO BANNER ==================== */}
       {banners[0] && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="relative overflow-hidden rounded-[2rem] shadow-studio border border-white/70 min-h-[300px] sm:min-h-[380px] flex items-center">
@@ -279,7 +399,7 @@ export function HomePage() {
         </section>
       )}
 
-      {/* ==================== FEATURED PRODUCTS GRID ==================== */}
+      {/* ==================== 4. FEATURED PRODUCTS GRID ==================== */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6 sm:mb-8">
           <div className="space-y-1">
@@ -373,7 +493,7 @@ export function HomePage() {
         )}
       </section>
 
-      {/* ==================== SECONDARY BANNER (OLIVE EDITORIAL) ==================== */}
+      {/* ==================== 5. SECONDARY BANNER (OLIVE EDITORIAL) ==================== */}
       {banners[1] && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="relative overflow-hidden rounded-[2rem] shadow-studio border border-white/25 min-h-[290px] sm:min-h-[360px] flex items-center bg-olive-deep">
@@ -409,6 +529,51 @@ export function HomePage() {
           </div>
         </section>
       )}
+
+      {/* ==================== 6. VALUE PROPOSITION STRIP (RIGHT ABOVE FOOTER) ==================== */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-2">
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
+          <div className="surface-glass rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
+              <Truck className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-olive-deep">توصيل سريع وموثوق</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft tabular-nums">
+                {settings.freeShippingThresholdYer
+                  ? `شحن مجاني للطلبات التي تتجاوز ${fmtYer(settings.freeShippingThresholdYer)}`
+                  : 'توصيل منظم إلى مختلف المدن والمناطق'}
+              </p>
+            </div>
+          </div>
+
+          <div className="surface-glass rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
+              <RefreshCw className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-olive-deep">شفافية كاملة في التسعير</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft tabular-nums">
+                {settings.showSarEquivalent
+                  ? `سعر الصرف المعتمد: 1 ${settings.secondaryCurrencyLabel} = ${settings.exchangeRateYerPerSar} ${settings.primaryCurrencyLabel}`
+                  : `أسعار واضحة ومحدّثة بعملة ${settings.primaryCurrencyLabel}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="surface-glass rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-olive text-sun shadow-xs">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-olive-deep">دفع موثّق ومتابعة فورية</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+                مراجعة دقيقة لإيصالات التحويل وتحديث مباشر لحالة طلبك خطوة بخطوة
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

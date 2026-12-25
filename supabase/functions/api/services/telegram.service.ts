@@ -110,11 +110,128 @@ export async function ensureWhatsappVerificationCode(
   throw new AppError(500, 'تعذر توليد كود توثيق واتساب فريد، حاول مجدداً', 'CODE_GENERATION_FAILED');
 }
 
+let subscriberTablePromise: Promise<void> | null = null;
+
+async function ensureTelegramSubscriberTable(): Promise<void> {
+  if (!subscriberTablePromise) {
+    subscriberTablePromise = (async () => {
+      const sql = getSql();
+      await sql`
+        CREATE TABLE IF NOT EXISTS "TelegramSubscriber" (
+          "telegramUserId" TEXT NOT NULL,
+          "chatId" TEXT NOT NULL,
+          "username" TEXT,
+          "firstName" TEXT NOT NULL DEFAULT '',
+          "lastName" TEXT NOT NULL DEFAULT '',
+          "userId" TEXT,
+          "phone" TEXT,
+          "isBlocked" BOOLEAN NOT NULL DEFAULT false,
+          "firstSeenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "lastSeenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+          CONSTRAINT "TelegramSubscriber_pkey" PRIMARY KEY ("telegramUserId")
+        )
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS "TelegramSubscriber_isBlocked_idx"
+        ON "TelegramSubscriber" ("isBlocked")
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS "TelegramSubscriber_userId_idx"
+        ON "TelegramSubscriber" ("userId")
+      `;
+      await sql`
+        ALTER TABLE "TelegramSubscriber" ENABLE ROW LEVEL SECURITY
+      `;
+      await sql`
+        INSERT INTO "TelegramSubscriber" ("telegramUserId", "chatId", "username", "firstName", "userId", "phone")
+        SELECT
+          u."telegramUserId",
+          u."telegramUserId",
+          u."telegramUsername",
+          u."name",
+          u."id",
+          u."phone"
+        FROM "User" u
+        WHERE u."telegramUserId" IS NOT NULL
+          AND u."telegramUserId" <> ''
+          AND u."role" = 'CUSTOMER'
+        ON CONFLICT ("telegramUserId") DO UPDATE SET
+          "userId" = COALESCE("TelegramSubscriber"."userId", EXCLUDED."userId"),
+          "phone" = COALESCE("TelegramSubscriber"."phone", EXCLUDED."phone"),
+          "username" = COALESCE(EXCLUDED."username", "TelegramSubscriber"."username")
+      `;
+    })().catch((err) => {
+      subscriberTablePromise = null;
+      console.error('ensureTelegramSubscriberTable failed:', err);
+      throw err;
+    });
+  }
+  return subscriberTablePromise;
+}
+
+async function upsertTelegramSubscriber(params: {
+  telegramUserId: string;
+  chatId: string;
+  username?: string | null;
+  firstName?: string;
+  lastName?: string;
+  userId?: string | null;
+  phone?: string | null;
+}): Promise<void> {
+  try {
+    await ensureTelegramSubscriberTable();
+    const sql = getSql();
+    await sql`
+      INSERT INTO "TelegramSubscriber" (
+        "telegramUserId", "chatId", "username", "firstName", "lastName",
+        "userId", "phone", "isBlocked", "firstSeenAt", "lastSeenAt"
+      ) VALUES (
+        ${params.telegramUserId},
+        ${params.chatId},
+        ${params.username ?? null},
+        ${params.firstName ?? ''},
+        ${params.lastName ?? ''},
+        ${params.userId ?? null},
+        ${params.phone ?? null},
+        false,
+        NOW() AT TIME ZONE 'UTC',
+        NOW() AT TIME ZONE 'UTC'
+      )
+      ON CONFLICT ("telegramUserId") DO UPDATE SET
+        "chatId" = EXCLUDED."chatId",
+        "username" = COALESCE(EXCLUDED."username", "TelegramSubscriber"."username"),
+        "firstName" = CASE WHEN EXCLUDED."firstName" <> '' THEN EXCLUDED."firstName" ELSE "TelegramSubscriber"."firstName" END,
+        "lastName" = CASE WHEN EXCLUDED."lastName" <> '' THEN EXCLUDED."lastName" ELSE "TelegramSubscriber"."lastName" END,
+        "userId" = COALESCE(EXCLUDED."userId", "TelegramSubscriber"."userId"),
+        "phone" = COALESCE(EXCLUDED."phone", "TelegramSubscriber"."phone"),
+        "isBlocked" = false,
+        "lastSeenAt" = NOW() AT TIME ZONE 'UTC'
+    `;
+  } catch (err) {
+    console.error('upsertTelegramSubscriber error:', err);
+  }
+}
+
+async function markSubscriberBlocked(chatId: string): Promise<void> {
+  try {
+    await ensureTelegramSubscriberTable();
+    const sql = getSql();
+    await sql`
+      UPDATE "TelegramSubscriber"
+      SET "isBlocked" = true
+      WHERE "chatId" = ${chatId} OR "telegramUserId" = ${chatId}
+    `;
+  } catch (err) {
+    console.error('markSubscriberBlocked error:', err);
+  }
+}
+
 export interface TelegramUpdate {
   update_id?: number;
   message?: {
     message_id?: number;
-    from?: { id: number; username?: string; first_name?: string };
+    from?: { id: number; username?: string; first_name?: string; last_name?: string };
     chat: { id: number };
     text?: string;
     contact?: { phone_number: string; user_id?: number };
@@ -139,6 +256,9 @@ export async function sendTelegramMessage(payload: {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
+      if (res.status === 403) {
+        void markSubscriberBlocked(String(payload.chat_id));
+      }
       const body = await res.text().catch(() => '');
       console.error(`Telegram sendMessage failed (${res.status}):`, body.slice(0, 220));
       return { ok: false, status: res.status, error: body.slice(0, 180) || `HTTP ${res.status}` };
@@ -169,6 +289,9 @@ export async function sendTelegramPhoto(payload: {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
+      if (res.status === 403) {
+        void markSubscriberBlocked(String(payload.chat_id));
+      }
       const body = await res.text().catch(() => '');
       console.error(`Telegram sendPhoto failed (${res.status}):`, body.slice(0, 220));
       return { ok: false, status: res.status, error: body.slice(0, 180) || `HTTP ${res.status}` };
@@ -222,7 +345,7 @@ async function sendRichTelegramToChat(params: {
       parse_mode: 'HTML',
       ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
     });
-    if (photoRes.ok) return photoRes;
+    if (photoRes.ok || photoRes.status === 403) return photoRes;
     // Fallback to plain HTML message with link if photo fetch fails on Telegram side
   }
 
@@ -262,6 +385,15 @@ export async function processTelegramUpdate(
   const sql = getSql();
   const fromId = String(msg.from.id);
   const chatId = String(msg.chat.id);
+
+  // Track every visitor/user who interacts with the bot (even unregistered visitors)
+  await upsertTelegramSubscriber({
+    telegramUserId: fromId,
+    chatId,
+    username: msg.from.username ?? null,
+    firstName: msg.from.first_name?.trim() ?? '',
+    lastName: msg.from.last_name?.trim() ?? '',
+  });
 
   // Direct phone-number contact verification (zero codes / ciphers)
   if (msg.contact) {
@@ -327,6 +459,16 @@ export async function processTelegramUpdate(
 
     // If user (including ADMIN) is already ACTIVE but not yet linked to Telegram, link for notifications
     if (user.status === 'ACTIVE') {
+      await upsertTelegramSubscriber({
+        telegramUserId: fromId,
+        chatId,
+        username: msg.from.username ?? null,
+        firstName: msg.from.first_name?.trim() ?? '',
+        lastName: msg.from.last_name?.trim() ?? '',
+        userId: String(user.id),
+        phone: String(user.phone),
+      });
+
       if (!user.telegramUserId) {
         await sql`
           UPDATE "User"
@@ -374,6 +516,16 @@ export async function processTelegramUpdate(
         "updatedAt" = NOW() AT TIME ZONE 'UTC'
       WHERE "id" = ${String(user.id)}
     `;
+
+    await upsertTelegramSubscriber({
+      telegramUserId: fromId,
+      chatId,
+      username: msg.from.username ?? null,
+      firstName: msg.from.first_name?.trim() ?? '',
+      lastName: msg.from.last_name?.trim() ?? '',
+      userId: String(user.id),
+      phone: String(user.phone),
+    });
 
     await sendTelegramMessage({
       chat_id: chatId,
@@ -698,28 +850,55 @@ export async function getTelegramOverview() {
   const sql = getSql();
   const env = getEnv();
   const settings = await getTelegramNotificationSettings();
+  await ensureTelegramSubscriberTable();
 
-  const [linkedRows, adminLinkedRows] = await Promise.all([
-    sql<Row[]>`
-      SELECT
-        u."id",
-        u."name",
-        u."phone",
-        u."status",
-        u."telegramUserId",
-        u."telegramUsername",
-        (SELECT COUNT(*)::int FROM "Order" o WHERE o."userId" = u."id") AS "ordersCount"
-      FROM "User" u
-      WHERE u."telegramUserId" IS NOT NULL AND u."telegramUserId" <> ''
-        AND u."role" = 'CUSTOMER'
-      ORDER BY u."updatedAt" DESC
-    `,
-    sql<Array<{ count: string }>>`
-      SELECT COUNT(*)::text AS count
-      FROM "User"
-      WHERE "role" = 'ADMIN' AND "telegramUserId" IS NOT NULL AND "telegramUserId" <> ''
-    `,
-  ]);
+  const [linkedRows, adminLinkedRows, botAllRecipients, botVisitorRecipients, blockedRows, quickProductRows] =
+    await Promise.all([
+      sql<Row[]>`
+        SELECT
+          u."id",
+          u."name",
+          u."phone",
+          u."status",
+          u."telegramUserId",
+          u."telegramUsername",
+          (SELECT COUNT(*)::int FROM "Order" o WHERE o."userId" = u."id") AS "ordersCount"
+        FROM "User" u
+        WHERE u."telegramUserId" IS NOT NULL AND u."telegramUserId" <> ''
+          AND u."role" = 'CUSTOMER'
+        ORDER BY u."updatedAt" DESC
+      `,
+      sql<Array<{ count: string }>>`
+        SELECT COUNT(*)::text AS count
+        FROM "User"
+        WHERE "role" = 'ADMIN' AND "telegramUserId" IS NOT NULL AND "telegramUserId" <> ''
+      `,
+      queryBroadcastRecipients('BOT_ALL'),
+      queryBroadcastRecipients('BOT_VISITORS'),
+      sql<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "TelegramSubscriber"
+        WHERE "isBlocked" = true
+      `,
+      sql<Row[]>`
+        SELECT
+          p."id",
+          p."nameAr",
+          p."slug",
+          p."priceYer",
+          (
+            SELECT pi."url"
+            FROM "ProductImage" pi
+            WHERE pi."productId" = p."id"
+            ORDER BY pi."isPrimary" DESC, pi."sortOrder" ASC
+            LIMIT 1
+          ) AS "primaryImageUrl"
+        FROM "Product" p
+        WHERE p."isActive" = true
+        ORDER BY p."isFeatured" DESC, p."createdAt" DESC
+        LIMIT 30
+      `,
+    ]);
 
   let campaigns: Array<{
     id: string;
@@ -776,6 +955,14 @@ export async function getTelegramOverview() {
     ordersCount: Number(u.ordersCount ?? 0),
   }));
 
+  const quickProducts = quickProductRows.map((p) => ({
+    id: String(p.id),
+    nameAr: String(p.nameAr),
+    slug: String(p.slug),
+    priceYer: Number(p.priceYer ?? 0),
+    primaryImageUrl: p.primaryImageUrl ? String(p.primaryImageUrl) : null,
+  }));
+
   const linkedActiveCount = linkedCustomers.filter((u) => u.status === 'ACTIVE').length;
   const linkedBuyersCount = linkedCustomers.filter((u) => u.ordersCount > 0).length;
   const totalMessagesSent = campaigns.reduce((sum, c) => sum + c.sentCount, 0);
@@ -788,6 +975,9 @@ export async function getTelegramOverview() {
     linkedAdminsCount: Number(adminLinkedRows[0]?.count ?? 0),
     migrationRequired,
     stats: {
+      botAllCount: botAllRecipients.length,
+      botVisitorsCount: botVisitorRecipients.length,
+      blockedCount: Number(blockedRows[0]?.count ?? 0),
       linkedAllCount: linkedCustomers.length,
       linkedActiveCount,
       linkedBuyersCount,
@@ -801,6 +991,7 @@ export async function getTelegramOverview() {
       telegramNotifyAdminLowStock: settings.telegramNotifyAdminLowStock,
     },
     linkedCustomers,
+    quickProducts,
     campaigns,
   };
 }
@@ -877,14 +1068,76 @@ export async function sendAdminTestTelegramMessage() {
 
 async function queryBroadcastRecipients(audience: TelegramAudience): Promise<Array<{ id: string; telegramUserId: string }>> {
   const sql = getSql();
-  if (audience === 'LINKED_ACTIVE') {
+  await ensureTelegramSubscriberTable();
+
+  if (audience === 'BOT_ALL') {
+    const [subscriberRows, linkedCustomerRows] = await Promise.all([
+      sql<Array<{ id: string; chatId: string }>>`
+        SELECT s."telegramUserId" AS "id", s."chatId"
+        FROM "TelegramSubscriber" s
+        WHERE s."isBlocked" = false
+          AND s."chatId" IS NOT NULL AND s."chatId" <> ''
+          AND NOT EXISTS (
+            SELECT 1 FROM "User" a
+            WHERE a."role" = 'ADMIN'
+              AND (a."id" = s."userId" OR a."telegramUserId" = s."telegramUserId" OR a."telegramUserId" = s."chatId")
+          )
+      `,
+      sql<Array<{ id: string; telegramUserId: string }>>`
+        SELECT u."id", u."telegramUserId"
+        FROM "User" u
+        WHERE u."role" = 'CUSTOMER'
+          AND u."telegramUserId" IS NOT NULL AND u."telegramUserId" <> ''
+          AND NOT EXISTS (
+            SELECT 1 FROM "TelegramSubscriber" ts
+            WHERE (ts."telegramUserId" = u."telegramUserId" OR ts."chatId" = u."telegramUserId")
+              AND ts."isBlocked" = true
+          )
+      `,
+    ]);
+
+    const dedup = new Map<string, { id: string; telegramUserId: string }>();
+    for (const s of subscriberRows) {
+      if (s.chatId && !dedup.has(s.chatId)) {
+        dedup.set(s.chatId, { id: s.id, telegramUserId: s.chatId });
+      }
+    }
+    for (const u of linkedCustomerRows) {
+      if (u.telegramUserId && !dedup.has(u.telegramUserId)) {
+        dedup.set(u.telegramUserId, { id: u.id, telegramUserId: u.telegramUserId });
+      }
+    }
+    return Array.from(dedup.values());
+  }
+
+  if (audience === 'BOT_VISITORS') {
     return sql<Array<{ id: string; telegramUserId: string }>>`
-      SELECT "id", "telegramUserId"
-      FROM "User"
-      WHERE "role" = 'CUSTOMER' AND "status" = 'ACTIVE'
-        AND "telegramUserId" IS NOT NULL AND "telegramUserId" <> ''
+      SELECT s."telegramUserId" AS "id", s."chatId" AS "telegramUserId"
+      FROM "TelegramSubscriber" s
+      WHERE s."isBlocked" = false
+        AND s."chatId" IS NOT NULL AND s."chatId" <> ''
+        AND s."userId" IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM "User" u
+          WHERE u."telegramUserId" = s."telegramUserId" OR u."telegramUserId" = s."chatId"
+        )
     `;
   }
+
+  if (audience === 'LINKED_ACTIVE') {
+    return sql<Array<{ id: string; telegramUserId: string }>>`
+      SELECT u."id", u."telegramUserId"
+      FROM "User" u
+      WHERE u."role" = 'CUSTOMER' AND u."status" = 'ACTIVE'
+        AND u."telegramUserId" IS NOT NULL AND u."telegramUserId" <> ''
+        AND NOT EXISTS (
+          SELECT 1 FROM "TelegramSubscriber" ts
+          WHERE (ts."telegramUserId" = u."telegramUserId" OR ts."chatId" = u."telegramUserId")
+            AND ts."isBlocked" = true
+        )
+    `;
+  }
+
   if (audience === 'LINKED_BUYERS') {
     return sql<Array<{ id: string; telegramUserId: string }>>`
       SELECT DISTINCT u."id", u."telegramUserId"
@@ -892,13 +1145,24 @@ async function queryBroadcastRecipients(audience: TelegramAudience): Promise<Arr
       INNER JOIN "Order" o ON o."userId" = u."id"
       WHERE u."role" = 'CUSTOMER'
         AND u."telegramUserId" IS NOT NULL AND u."telegramUserId" <> ''
+        AND NOT EXISTS (
+          SELECT 1 FROM "TelegramSubscriber" ts
+          WHERE (ts."telegramUserId" = u."telegramUserId" OR ts."chatId" = u."telegramUserId")
+            AND ts."isBlocked" = true
+        )
     `;
   }
+
   return sql<Array<{ id: string; telegramUserId: string }>>`
-    SELECT "id", "telegramUserId"
-    FROM "User"
-    WHERE "role" = 'CUSTOMER'
-      AND "telegramUserId" IS NOT NULL AND "telegramUserId" <> ''
+    SELECT u."id", u."telegramUserId"
+    FROM "User" u
+    WHERE u."role" = 'CUSTOMER'
+      AND u."telegramUserId" IS NOT NULL AND u."telegramUserId" <> ''
+      AND NOT EXISTS (
+        SELECT 1 FROM "TelegramSubscriber" ts
+        WHERE (ts."telegramUserId" = u."telegramUserId" OR ts."chatId" = u."telegramUserId")
+          AND ts."isBlocked" = true
+      )
   `;
 }
 

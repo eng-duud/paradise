@@ -268,6 +268,8 @@ export const updateOrderStatusSchema = z.object({
 });
 
 export const telegramAudienceSchema = z.enum([
+  'BOT_ALL',
+  'BOT_VISITORS',
   'LINKED_ALL',
   'LINKED_ACTIVE',
   'LINKED_BUYERS',
@@ -289,7 +291,7 @@ export const telegramSettingsSchema = z.object({
 });
 
 export const telegramBroadcastSchema = z.object({
-  audience: telegramAudienceSchema.default('LINKED_ALL'),
+  audience: telegramAudienceSchema.default('BOT_ALL'),
   title: z.string().trim().max(120).optional().default(''),
   message: z.string().trim().min(2, 'نص الرسالة مطلوب').max(3500, 'الرسالة طويلة جداً'),
   imageUrl: optionalUrlSchema,

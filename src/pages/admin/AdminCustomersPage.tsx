@@ -7,8 +7,6 @@ import {
   X,
   UserCheck,
   User,
-  Repeat,
-  Banknote,
   Copy,
   Check,
   Phone,
@@ -254,33 +252,23 @@ export function AdminCustomersPage() {
         </button>
       </div>
 
-      {/* Balanced 4-Column Summary KPIs (2x2 on mobile, 4 cols on desktop) */}
+      {/* Balanced 4-Column Number-First Summary KPIs (2x2 on mobile, 4 cols on desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <button
           type="button"
           onClick={() => changeSegment('PENDING')}
-          className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between text-right hover:-translate-y-0.5 hover:border-amber-400 transition-all cursor-pointer min-w-0"
+          className="surface-glass rounded-xl sm:rounded-2xl border-r-[3px] border-r-amber-500 p-4 sm:p-5 flex flex-col justify-between text-right hover:-translate-y-0.5 transition-all cursor-pointer min-w-0"
         >
-          <div className="flex items-start justify-between gap-1.5 sm:gap-2 w-full">
-            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">بانتظار التفعيل</span>
-            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-amber-200 text-amber-950">
-              <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
-          </div>
-          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
+          <span className="text-[11px] sm:text-xs font-semibold text-ink-soft leading-snug">بانتظار التفعيل</span>
+          <div className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-extrabold text-olive-deep tabular-nums tracking-tight">
             {summary.pendingCount}
           </div>
           <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-amber-900 font-semibold truncate">ابحث بكود WA</p>
         </button>
 
-        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
-          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
-            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">الحسابات المفعّلة</span>
-            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-olive text-sun">
-              <UserCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
-          </div>
-          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
+        <div className="surface-glass rounded-xl sm:rounded-2xl border-r-[3px] border-r-olive p-4 sm:p-5 flex flex-col justify-between min-w-0">
+          <span className="text-[11px] sm:text-xs font-semibold text-ink-soft leading-snug">الحسابات المفعّلة</span>
+          <div className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-extrabold text-olive-deep tabular-nums tracking-tight">
             {summary.activeCount}
           </div>
           <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-ink-soft tabular-nums truncate">
@@ -288,27 +276,17 @@ export function AdminCustomersPage() {
           </p>
         </div>
 
-        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
-          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
-            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">العملاء المتكررون</span>
-            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-sun text-ink-deep">
-              <Repeat className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
-          </div>
-          <div className="mt-2.5 sm:mt-4 text-xl sm:text-3xl font-bold text-olive-deep tabular-nums">
+        <div className="surface-glass rounded-xl sm:rounded-2xl border-r-[3px] border-r-sun p-4 sm:p-5 flex flex-col justify-between min-w-0">
+          <span className="text-[11px] sm:text-xs font-semibold text-ink-soft leading-snug">العملاء المتكررون</span>
+          <div className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-extrabold text-olive-deep tabular-nums tracking-tight">
             {summary.repeatCount}
           </div>
           <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-olive font-semibold truncate">طلبان أو أكثر</p>
         </div>
 
-        <div className="surface-glass rounded-xl sm:rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between min-w-0">
-          <div className="flex items-start justify-between gap-1.5 sm:gap-2">
-            <span className="text-[11px] sm:text-xs font-bold text-ink-soft leading-snug">إجمالي الإنفاق</span>
-            <span className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-olive-tint text-olive-deep">
-              <Banknote className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
-          </div>
-          <div className="mt-2.5 sm:mt-4 text-base sm:text-2xl font-bold text-olive-deep tabular-nums leading-tight break-words">
+        <div className="surface-glass rounded-xl sm:rounded-2xl border-r-[3px] border-r-olive-deep p-4 sm:p-5 flex flex-col justify-between min-w-0">
+          <span className="text-[11px] sm:text-xs font-semibold text-ink-soft leading-snug">إجمالي الإنفاق</span>
+          <div className="mt-2 sm:mt-3 text-lg sm:text-2xl font-extrabold text-olive-deep tabular-nums tracking-tight leading-tight break-words">
             {fmtYer(summary.totalSpentYer)}
           </div>
           <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-xs text-olive font-semibold tabular-nums truncate">

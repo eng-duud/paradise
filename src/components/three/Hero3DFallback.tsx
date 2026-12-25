@@ -1,4 +1,6 @@
-export function Hero3DFallback() {
+import type { Hero3DVariant } from './Hero3DScene';
+
+export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVariant }) {
   return (
     <div className="relative h-full w-full min-h-[200px] sm:min-h-[320px] lg:min-h-[460px] overflow-hidden rounded-xl lg:rounded-[2rem] flex items-center justify-center p-2 sm:p-6">
       <div
@@ -44,71 +46,63 @@ export function Hero3DFallback() {
           </radialGradient>
         </defs>
 
-        {/* Outer orbital gold ring (back half) */}
-        <ellipse
-          cx="210"
-          cy="218"
-          rx="154"
-          ry="56"
-          fill="none"
-          stroke="url(#p-gold)"
-          strokeWidth="6"
-          transform="rotate(-18 210 218)"
-          opacity="0.9"
-        />
-
-        {/* Olive Gallery Arch */}
-        <path
-          d="M96 322 V190 A114 114 0 0 1 324 190 V322 H286 V190 A76 76 0 0 0 134 190 V322 Z"
-          fill="url(#p-arch)"
-        />
-        <path
-          d="M134 190 A76 76 0 0 1 286 190"
-          fill="none"
-          stroke="url(#p-gold)"
-          strokeWidth="2.4"
-          opacity="0.85"
-        />
-
-        {/* Fluted Pedestal */}
+        {/* Shared Fluted Pedestal */}
         <ellipse cx="210" cy="364" rx="156" ry="28" fill="#C4AC85" opacity="0.55" />
         <path d="M74 322 H346 V356 A136 22 0 0 1 74 356 Z" fill="url(#p-plinth)" />
-        {Array.from({ length: 13 }).map((_, idx) => {
-          const x = 96 + idx * 19;
-          return <rect key={idx} x={x} y="328" width="4" height="32" rx="2" fill="#FBF8F2" opacity="0.45" />;
-        })}
+        {Array.from({ length: 13 }).map((_, idx) => (
+          <rect key={idx} x={96 + idx * 19} y="328" width="4" height="32" rx="2" fill="#FBF8F2" opacity="0.45" />
+        ))}
         <ellipse cx="210" cy="322" rx="138" ry="20" fill="#FBF8F2" />
         <ellipse cx="210" cy="324" rx="138" ry="20" fill="none" stroke="url(#p-gold)" strokeWidth="2.8" />
 
-        {/* Ceramic counterweight sphere */}
-        <circle cx="132" cy="288" r="28" fill="url(#p-sphere)" />
+        {variant === 'perfume' && (
+          <>
+            <ellipse cx="210" cy="218" rx="154" ry="56" fill="none" stroke="url(#p-gold)" strokeWidth="6" transform="rotate(-18 210 218)" opacity="0.9" />
+            <path d="M96 322 V190 A114 114 0 0 1 324 190 V322 H286 V190 A76 76 0 0 0 134 190 V322 Z" fill="url(#p-arch)" />
+            <circle cx="132" cy="288" r="28" fill="url(#p-sphere)" />
+            <rect x="276" y="210" width="46" height="106" rx="10" fill="#E5D4B8" stroke="#FBF8F2" strokeWidth="1.5" />
+            <rect x="294" y="224" width="3.5" height="78" rx="1.5" fill="url(#p-gold)" />
+            <path d="M180 318 C166 286 164 252 178 228 C186 214 194 206 195 190 H225 C226 206 234 214 242 228 C256 252 254 286 240 318 Z" fill="url(#p-vessel)" />
+            <rect x="191" y="182" width="38" height="10" rx="4" fill="url(#p-gold)" />
+            <circle cx="210" cy="158" r="22" fill="url(#p-sphere)" />
+            <circle cx="210" cy="130" r="6" fill="url(#p-gold)" />
+          </>
+        )}
 
-        {/* Sand Monolith */}
-        <rect x="276" y="210" width="46" height="106" rx="10" fill="#E5D4B8" stroke="#FBF8F2" strokeWidth="1.5" />
-        <rect x="294" y="224" width="3.5" height="78" rx="1.5" fill="url(#p-gold)" />
+        {variant === 'watch' && (
+          <>
+            <ellipse cx="210" cy="204" rx="146" ry="52" fill="none" stroke="url(#p-gold)" strokeWidth="4" transform="rotate(14 210 204)" opacity="0.85" />
+            <rect x="180" y="72" width="60" height="248" rx="16" fill="#B98A54" />
+            <circle cx="210" cy="198" r="78" fill="url(#p-gold)" />
+            <circle cx="210" cy="198" r="66" fill="url(#p-sphere)" />
+            <line x1="210" y1="198" x2="210" y2="148" stroke="#FBF8F2" strokeWidth="4.5" strokeLinecap="round" />
+            <line x1="210" y1="198" x2="244" y2="214" stroke="#FFD21F" strokeWidth="5.5" strokeLinecap="round" />
+            <circle cx="210" cy="198" r="6" fill="url(#p-gold)" />
+          </>
+        )}
 
-        {/* Centerpiece Sculpted Ceramic Vessel */}
-        <path
-          d="M180 318 C166 286 164 252 178 228 C186 214 194 206 195 190 H225 C226 206 234 214 242 228 C256 252 254 286 240 318 Z"
-          fill="url(#p-vessel)"
-        />
-        <rect x="191" y="182" width="38" height="10" rx="4" fill="url(#p-gold)" />
-        <circle cx="210" cy="158" r="22" fill="url(#p-sphere)" />
-        <circle cx="210" cy="130" r="6" fill="url(#p-gold)" />
+        {variant === 'audio' && (
+          <>
+            <path d="M110 232 A86 92 0 0 1 282 232" fill="none" stroke="#DDD0BA" strokeWidth="22" strokeLinecap="round" />
+            <rect x="94" y="216" width="38" height="78" rx="18" fill="#DDD0BA" stroke="url(#p-gold)" strokeWidth="3" />
+            <rect x="260" y="216" width="38" height="78" rx="18" fill="#DDD0BA" stroke="url(#p-gold)" strokeWidth="3" />
+            <rect x="256" y="232" width="84" height="88" rx="16" fill="url(#p-arch)" />
+            <ellipse cx="298" cy="236" rx="40" ry="12" fill="url(#p-gold)" />
+            <ellipse cx="298" cy="194" rx="34" ry="8" fill="none" stroke="#FFD21F" strokeWidth="2.5" opacity="0.65" />
+          </>
+        )}
 
-        {/* Crystal Prism */}
-        <polygon
-          points="296,86 318,116 296,146 274,116"
-          fill="#FFF8D6"
-          fillOpacity="0.88"
-          stroke="url(#p-gold)"
-          strokeWidth="1.8"
-        />
-        <line x1="296" y1="86" x2="296" y2="146" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="1.4" />
-
-        {/* Orbiting golden bead */}
-        <circle cx="96" cy="240" r="8" fill="url(#p-gold)" />
-        <circle cx="332" cy="176" r="5.5" fill="url(#p-gold)" />
+        {variant === 'living' && (
+          <>
+            <ellipse cx="252" cy="222" rx="74" ry="20" fill="#FFD21F" opacity="0.28" />
+            <rect x="245" y="182" width="14" height="132" rx="6" fill="url(#p-arch)" />
+            <ellipse cx="252" cy="316" rx="54" ry="12" fill="url(#p-arch)" />
+            <path d="M174 188 A78 68 0 0 1 330 188 Z" fill="url(#p-arch)" />
+            <ellipse cx="252" cy="188" rx="74" ry="12" fill="#FFF3C4" />
+            <rect x="108" y="228" width="86" height="90" rx="12" fill="#E5D4B8" stroke="#FBF8F2" strokeWidth="2" />
+            <rect x="105" y="218" width="92" height="18" rx="6" fill="url(#p-gold)" />
+          </>
+        )}
       </svg>
     </div>
   );
