@@ -87,13 +87,30 @@ export function ProductDetailPage() {
     setSelectedImageIdx((prev) => (prev - 1 + totalImages) % totalImages);
   }, [totalImages]);
 
-  // Keep active thumbnail visible in horizontal strips
+  const isFirstThumbSyncRef = useRef(true);
+
+  // Keep active thumbnail visible horizontally inside its own strip without scrolling the page vertically
   useEffect(() => {
-    const thumb = thumbRefs.current[selectedImageIdx];
-    thumb?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    if (isFirstThumbSyncRef.current) {
+      isFirstThumbSyncRef.current = false;
+      return;
+    }
+
+    const scrollStripToThumb = (thumb: HTMLButtonElement | null) => {
+      const container = thumb?.parentElement;
+      if (!thumb || !container) return;
+      const thumbRect = thumb.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      if (thumbRect.left < containerRect.left || thumbRect.right > containerRect.right) {
+        const offset =
+          thumbRect.left - containerRect.left - (containerRect.width - thumbRect.width) / 2;
+        container.scrollBy({ left: offset, behavior: 'smooth' });
+      }
+    };
+
+    scrollStripToThumb(thumbRefs.current[selectedImageIdx]);
     if (isLightboxOpen) {
-      const lbThumb = lightboxThumbRefs.current[selectedImageIdx];
-      lbThumb?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      scrollStripToThumb(lightboxThumbRefs.current[selectedImageIdx]);
     }
   }, [selectedImageIdx, isLightboxOpen]);
 

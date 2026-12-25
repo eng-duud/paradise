@@ -66,10 +66,6 @@ export function CheckoutPage() {
   }, [shippingZones, shippingZoneId]);
 
   useEffect(() => {
-    if (!paymentAccountId && paymentAccounts.length > 0) setPaymentAccountId(paymentAccounts[0].id);
-  }, [paymentAccounts, paymentAccountId]);
-
-  useEffect(() => {
     return () => {
       if (receiptPreview) URL.revokeObjectURL(receiptPreview);
     };
@@ -120,6 +116,10 @@ export function CheckoutPage() {
     }
     if (items.length === 0) {
       toast.error('سلتك فارغة');
+      return;
+    }
+    if (!paymentAccountId || !selectedPayment) {
+      toast.error('يرجى اختيار وسيلة الدفع (البنك أو المحفظة) أولاً');
       return;
     }
     if (!receiptFile) {
@@ -423,66 +423,113 @@ export function CheckoutPage() {
                 لم يتم تهيئة حسابات الدفع بعد من لوحة الإدارة.
               </div>
             ) : (
-              <div className="space-y-3">
-                {paymentAccounts.map((acc) => {
-                  const active = acc.id === paymentAccountId;
-                  return (
-                    <div
-                      key={acc.id}
-                      onClick={() => setPaymentAccountId(acc.id)}
-                      className={`rounded-2xl border-2 p-4 sm:p-5 cursor-pointer transition-all ${
-                        active
-                          ? 'border-olive bg-sand-white shadow-sm'
-                          : 'border-olive/14 bg-sand-white/65 hover:border-olive/40'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex items-center gap-3">
+              <div className="space-y-4">
+                <div
+                  role="radiogroup"
+                  aria-label="اختر وسيلة الدفع"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                >
+                  {paymentAccounts.map((acc) => {
+                    const active = acc.id === paymentAccountId;
+                    return (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setPaymentAccountId(acc.id)}
+                        className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-3.5 sm:p-4 text-right cursor-pointer transition-all ${
+                          active
+                            ? 'border-olive bg-sand-white shadow-sm ring-2 ring-sun/55'
+                            : 'border-olive/15 bg-sand-white/70 hover:border-olive/45 hover:bg-sand-white'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
                           <span
-                            className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
                               active ? 'bg-olive text-sun' : 'bg-olive/10 text-olive'
                             }`}
                           >
                             {acc.type === 'BANK' ? <Building2 className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}
                           </span>
-                          <div>
-                            <div className="font-bold text-sm text-olive-deep">{acc.nameAr}</div>
-                            <div className="text-xs text-ink-soft">باسم: {acc.accountHolder}</div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-olive-deep truncate">{acc.nameAr}</div>
+                            <div className="text-[11px] text-ink-soft">
+                              {acc.type === 'BANK' ? 'حساب بنكي' : 'محفظة إلكترونية'} •{' '}
+                              {acc.currency === 'YER' ? 'ريال يمني' : 'ريال سعودي'}
+                            </div>
                           </div>
                         </div>
-                        <span className="rounded-full bg-olive/10 px-3 py-1 text-[11px] font-bold text-olive-deep tabular-nums">
-                          {acc.currency === 'YER'
-                            ? `تحويل باليمني (${fmtYer(totalYer)})`
-                            : `تحويل بالسعودي (${fmtSar(totalSar)})`}
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                            active ? 'border-olive bg-olive text-sun' : 'border-olive/30 bg-transparent'
+                          }`}
+                        >
+                          {active && <Check className="h-3 w-3 stroke-[3]" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!selectedPayment ? (
+                  <div className="rounded-2xl border border-dashed border-olive/25 bg-sand-white/55 px-4 py-5 text-center text-xs sm:text-sm font-medium text-ink-soft">
+                    اختر وسيلة الدفع المناسبة أعلاه لعرض رقم الحساب وتعليمات التحويل.
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border-2 border-olive bg-sand-white p-4 sm:p-5 space-y-3.5 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-olive text-sun">
+                          {selectedPayment.type === 'BANK' ? (
+                            <Building2 className="h-5 w-5" />
+                          ) : (
+                            <Wallet className="h-5 w-5" />
+                          )}
+                        </span>
+                        <div>
+                          <div className="font-bold text-sm text-olive-deep">{selectedPayment.nameAr}</div>
+                          <div className="text-xs text-ink-soft">باسم: {selectedPayment.accountHolder}</div>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-olive/10 px-3 py-1 text-[11px] font-bold text-olive-deep tabular-nums">
+                        {selectedPayment.currency === 'YER'
+                          ? `تحويل باليمني (${fmtYer(totalYer)})`
+                          : `تحويل بالسعودي (${fmtSar(totalSar)})`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-sand-light/90 px-4 py-3 border border-olive/12">
+                      <div>
+                        <span className="text-[11px] text-ink-soft block">رقم الحساب / المحفظة</span>
+                        <span
+                          dir="ltr"
+                          className="font-latin font-bold text-base text-olive-deep tabular-nums tracking-wide"
+                        >
+                          {selectedPayment.accountNumber}
                         </span>
                       </div>
-
-                      <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl bg-sand-light/90 px-4 py-2.5 border border-olive/12">
-                        <div>
-                          <span className="text-[11px] text-ink-soft block">رقم الحساب / المحفظة</span>
-                          <span dir="ltr" className="font-latin font-bold text-base text-olive-deep tabular-nums tracking-wide">
-                            {acc.accountNumber}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleCopyAccount(acc.id, acc.accountNumber);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-sand-white px-3.5 py-2 text-xs font-bold text-olive-deep border border-olive/20 hover:bg-sun hover:border-sun cursor-pointer"
-                        >
-                          {copiedId === acc.id ? <Check className="h-3.5 w-3.5 text-olive" /> : <Copy className="h-3.5 w-3.5" />}
-                          {copiedId === acc.id ? 'تم النسخ' : 'نسخ'}
-                        </button>
-                      </div>
-
-                      {acc.instructionsAr && (
-                        <p className="mt-3 text-xs text-ink-soft leading-relaxed">{acc.instructionsAr}</p>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyAccount(selectedPayment.id, selectedPayment.accountNumber)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-sand-white px-3.5 py-2 text-xs font-bold text-olive-deep border border-olive/20 hover:bg-sun hover:border-sun cursor-pointer"
+                      >
+                        {copiedId === selectedPayment.id ? (
+                          <Check className="h-3.5 w-3.5 text-olive" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedId === selectedPayment.id ? 'تم النسخ' : 'نسخ'}
+                      </button>
                     </div>
-                  );
-                })}
+
+                    {selectedPayment.instructionsAr && (
+                      <p className="rounded-xl bg-olive/5 border border-olive/10 px-3.5 py-2.5 text-xs text-ink-soft leading-relaxed">
+                        {selectedPayment.instructionsAr}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </section>
