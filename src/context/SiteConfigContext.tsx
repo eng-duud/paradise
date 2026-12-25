@@ -86,36 +86,59 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const shippingZones = data?.shippingZones ?? [];
   const paymentAccounts = data?.paymentAccounts ?? [];
 
-  // Keep document title, meta description, OpenGraph tags, and favicon synced live with Admin Settings!
+  // Keep document title, meta description, OpenGraph/Twitter tags, and favicon synced live with Admin Settings
   useEffect(() => {
+    if (!data?.settings) return;
     const title = settings.seoTitle || `${settings.storeNameAr} | ${settings.storeNameEn}`;
-    const desc = settings.seoDescription || settings.descriptionAr;
+    const desc = settings.seoDescription || settings.descriptionAr || settings.taglineAr || settings.storeNameAr;
     document.title = title;
 
     upsertMetaTag('name', 'description', desc);
+    upsertMetaTag('property', 'og:site_name', settings.storeNameAr);
     upsertMetaTag('property', 'og:title', title);
     upsertMetaTag('property', 'og:description', desc);
-    if (settings.ogImageUrl) {
-      upsertMetaTag('property', 'og:image', apiUrl(settings.ogImageUrl));
+    upsertMetaTag('name', 'twitter:card', 'summary_large_image');
+    upsertMetaTag('name', 'twitter:title', title);
+    upsertMetaTag('name', 'twitter:description', desc);
+
+    const ogImg = settings.ogImageUrl || settings.logoUrl;
+    if (ogImg) {
+      const absOg = apiUrl(ogImg);
+      upsertMetaTag('property', 'og:image', absOg);
+      upsertMetaTag('property', 'og:image:secure_url', absOg);
+      upsertMetaTag('name', 'twitter:image', absOg);
     }
 
     if (settings.faviconUrl) {
+      const favHref = apiUrl(settings.faviconUrl);
       let link = document.querySelector('link[rel="icon"]');
       if (!link) {
         link = document.createElement('link');
         link.setAttribute('rel', 'icon');
         document.head.appendChild(link);
       }
-      link.setAttribute('href', apiUrl(settings.faviconUrl));
+      link.removeAttribute('type');
+      link.setAttribute('href', favHref);
+
+      let apple = document.querySelector('link[rel="apple-touch-icon"]');
+      if (!apple) {
+        apple = document.createElement('link');
+        apple.setAttribute('rel', 'apple-touch-icon');
+        document.head.appendChild(apple);
+      }
+      apple.setAttribute('href', favHref);
     }
   }, [
+    data?.settings,
     settings.seoTitle,
     settings.seoDescription,
     settings.storeNameAr,
     settings.storeNameEn,
     settings.descriptionAr,
+    settings.taglineAr,
     settings.faviconUrl,
     settings.ogImageUrl,
+    settings.logoUrl,
   ]);
 
   const toSar = (amountYer: number) =>

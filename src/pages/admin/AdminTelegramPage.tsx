@@ -24,6 +24,7 @@ import {
   type TelegramSendResultDTO,
   type TelegramSettingsDTO,
 } from '../../lib/api';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 type AudienceType =
   | 'BOT_ALL'
@@ -33,32 +34,32 @@ type AudienceType =
   | 'LINKED_BUYERS';
 type ActiveTab = 'broadcast' | 'direct' | 'settings';
 
-const QUICK_TEMPLATES = [
-  {
-    label: 'عرض خاص',
-    title: 'عرض خاص من بارادايس ✨',
-    message:
-      'استمتع بخصومات مختارة لفترة محدودة على تشكيلة العطور والأناقة والمنزل في متجر بارادايس.\n\nالكميات محدودة — تصفح العروض الآن قبل نفادها.',
-    buttonText: 'تصفح العروض',
-    buttonUrl: '/products',
-  },
-  {
-    label: 'وصول جديد',
-    title: 'وصلتنا تشكيلة جديدة 🌿',
-    message:
-      'أضفنا للتو قطعاً جديدة بعناية بهوية بارادايس الهادئة وجودة منتقاة تناسب ذوقك.\n\nكن أول من يكتشفها ويطلبها مباشرة من المتجر.',
-    buttonText: 'اكتشف الجديد',
-    buttonUrl: '/products',
-  },
-  {
-    label: 'شحن مجاني',
-    title: 'تذكير: الشحن المجاني متاح 🚚',
-    message:
-      'اطلب الآن واستفد من التوصيل المنظم إلى باب منزلك مع متابعة لحظية لحالة طلبك هنا في تيليجرام.',
-    buttonText: 'تسوق الآن',
-    buttonUrl: '/products',
-  },
-];
+function buildQuickTemplates(storeName: string) {
+  return [
+    {
+      label: 'عرض خاص',
+      title: `عرض خاص من ${storeName} ✨`,
+      message: `استمتع بخصومات مختارة لفترة محدودة على تشكيلة العطور والأناقة والمنزل في متجر ${storeName}.\n\nالكميات محدودة — تصفح العروض الآن قبل نفادها.`,
+      buttonText: 'تصفح العروض',
+      buttonUrl: '/products',
+    },
+    {
+      label: 'وصول جديد',
+      title: 'وصلتنا تشكيلة جديدة 🌿',
+      message: `أضفنا للتو قطعاً جديدة بعناية بهوية ${storeName} الهادئة وجودة منتقاة تناسب ذوقك.\n\nكن أول من يكتشفها ويطلبها مباشرة من المتجر.`,
+      buttonText: 'اكتشف الجديد',
+      buttonUrl: '/products',
+    },
+    {
+      label: 'شحن مجاني',
+      title: 'تذكير: الشحن المجاني متاح 🚚',
+      message:
+        'اطلب الآن واستفد من التوصيل المنظم إلى باب منزلك مع متابعة لحظية لحالة طلبك هنا في تيليجرام.',
+      buttonText: 'تسوق الآن',
+      buttonUrl: '/products',
+    },
+  ];
+}
 
 const AUDIENCE_LABELS: Record<string, string> = {
   BOT_ALL: 'كل من دخل البوت (عملاء + زوار)',
@@ -82,6 +83,9 @@ function formatDate(iso: string): string {
 }
 
 export function AdminTelegramPage() {
+  const { settings: siteSettings } = useSiteConfig();
+  const storeName = siteSettings.storeNameAr || 'المتجر';
+  const quickTemplates = useMemo(() => buildQuickTemplates(storeName), [storeName]);
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const preselectedUserId = searchParams.get('userId') ?? '';
@@ -156,7 +160,7 @@ export function AdminTelegramPage() {
     if (!product) return;
     setBcTitle(`✨ ${product.nameAr}`);
     setBcMessage(
-      `اكتشف «${product.nameAr}» الآن في متجر بارادايس بسعر ${Math.round(product.priceYer).toLocaleString('en-US')} ر.ي فقط.\n\nاطلبه الآن مباشرة من المتجر واستمتع بتجربة توصيل سريعة وموثّقة.`
+      `اكتشف «${product.nameAr}» الآن في متجر ${storeName} بسعر ${Math.round(product.priceYer).toLocaleString('en-US')} ر.ي فقط.\n\nاطلبه الآن مباشرة من المتجر واستمتع بتجربة توصيل سريعة وموثّقة.`
     );
     setBcImageUrl(product.primaryImageUrl ?? '');
     setBcButtonText('عرض المنتج');
@@ -469,7 +473,7 @@ export function AdminTelegramPage() {
                   قوالب سريعة:
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {QUICK_TEMPLATES.map((tpl) => (
+                  {quickTemplates.map((tpl) => (
                     <button
                       key={tpl.label}
                       type="button"
@@ -557,7 +561,7 @@ export function AdminTelegramPage() {
                 type="text"
                 value={bcTitle}
                 onChange={(e) => setBcTitle(e.target.value)}
-                placeholder="مثال: تخفيضات نهاية الأسبوع في بارادايس"
+                placeholder={`مثال: تخفيضات نهاية الأسبوع في ${storeName}`}
                 className="input-paradise"
                 maxLength={120}
               />
@@ -709,7 +713,7 @@ export function AdminTelegramPage() {
                 type="text"
                 value={directTitle}
                 onChange={(e) => setDirectTitle(e.target.value)}
-                placeholder="مثال: رسالة من إدارة بارادايس"
+                placeholder={`مثال: رسالة من إدارة ${storeName}`}
                 className="input-paradise"
               />
             </div>

@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import {
   loginSchema,
   registerSchema,
+  resendLogin2faSchema,
+  verifyLogin2faSchema,
 } from '../../_shared/index.ts';
 import { getSql, newId } from '../config/db.ts';
 import { getEnv } from '../config/env.ts';
@@ -18,9 +20,12 @@ import {
 import { AppError } from '../lib/errors.ts';
 import { checkRateLimit } from '../lib/rate-limit.ts';
 import {
+  createAndSendLogin2faChallenge,
   ensureWhatsappVerificationCode,
   processTelegramUpdate,
+  resendLogin2faChallenge,
   timingSafeEqualStr,
+  verifyLogin2faChallenge,
   type TelegramUpdate,
 } from '../services/telegram.service.ts';
 
@@ -100,6 +105,27 @@ authRoutes.post('/login', async (c) => {
     throw new AppError(403, 'تم إيقاف هذا الحساب من قبل الإدارة', 'ACCOUNT_SUSPENDED');
   }
 
+  const otp = await createAndSendLogin2faChallenge({
+    id: user.id,
+    name: user.name,
+    phone: user.phone,
+    role: user.role,
+    status: user.status,
+    telegramUserId: user.telegramUserId,
+  });
+
+  const env = getEnv();
+  if (otp.required) {
+    return c.json({
+      requires2fa: true,
+      challengeId: otp.challengeId,
+      expiresInSeconds: otp.expiresInSeconds,
+      resendAfterSeconds: otp.resendAfterSeconds,
+      telegramEnabled: env.isTelegramConfigured,
+      telegramBotUsername: env.TELEGRAM_BOT_USERNAME,
+    });
+  }
+
   const whatsappCode =
     user.status === 'PENDING_APPROVAL' && !user.whatsappVerificationCode
       ? await ensureWhatsappVerificationCode(user.id)
@@ -108,12 +134,55 @@ authRoutes.post('/login', async (c) => {
   const token = await signAuthToken(user.id, user.role);
   setAuthCookie(c, token);
 
-  const env = getEnv();
   return c.json({
+    requires2fa: false,
     user: mapAuthUser({ ...user, whatsappVerificationCode: whatsappCode }),
+    twoFactorWarning: otp.warning,
     telegramEnabled: env.isTelegramConfigured,
     telegramBotUsername: env.TELEGRAM_BOT_USERNAME,
   });
+});
+
+authRoutes.post('/login/verify-2fa', async (c) => {
+  checkRateLimit(c, 'auth_2fa', 25, 10 * 60 * 1000, 'محاولات تحقق كثيرة، يرجى الانتظار قليلاً');
+  const body = await c.req.json().catch(() => ({}));
+  const input = verifyLogin2faSchema.parse(body);
+
+  const userId = await verifyLogin2faChallenge(input.challengeId, input.code);
+  const sql = getSql();
+  const rows = await sql<AuthenticatedUser[]>`
+    SELECT
+      "id", "name", "phone", "role", "status", "verificationMethod",
+      "verifiedAt", "telegramUserId", "whatsappVerificationCode", "createdAt"
+    FROM "User"
+    WHERE "id" = ${userId}
+    LIMIT 1
+  `;
+  const user = rows[0];
+  if (!user) {
+    throw new AppError(404, 'المستخدم غير موجود', 'USER_NOT_FOUND');
+  }
+  if (user.status === 'SUSPENDED') {
+    throw new AppError(403, 'تم إيقاف هذا الحساب من قبل الإدارة', 'ACCOUNT_SUSPENDED');
+  }
+
+  const token = await signAuthToken(user.id, user.role);
+  setAuthCookie(c, token);
+
+  const env = getEnv();
+  return c.json({
+    user: mapAuthUser(user),
+    telegramEnabled: env.isTelegramConfigured,
+    telegramBotUsername: env.TELEGRAM_BOT_USERNAME,
+  });
+});
+
+authRoutes.post('/login/resend-2fa', async (c) => {
+  checkRateLimit(c, 'auth_2fa_resend', 10, 10 * 60 * 1000, 'محاولات إعادة إرسال كثيرة، يرجى الانتظار قليلاً');
+  const body = await c.req.json().catch(() => ({}));
+  const input = resendLogin2faSchema.parse(body);
+  const result = await resendLogin2faChallenge(input.challengeId);
+  return c.json({ ok: true, ...result });
 });
 
 authRoutes.post('/logout', (c) => {

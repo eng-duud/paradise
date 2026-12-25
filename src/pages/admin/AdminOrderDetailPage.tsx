@@ -162,12 +162,21 @@ export function AdminOrderDetailPage() {
           </div>
         </div>
 
-        {order.stockRestored && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 px-3.5 py-1.5 text-xs font-bold text-emerald-900">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            تمت إعادة الكميات للمخزون
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {order.stockRestored && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 px-3.5 py-1.5 text-xs font-bold text-emerald-900">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              تمت إعادة الكميات للمخزون
+            </span>
+          )}
+          <Link
+            to={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
+            className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm btn-sun"
+          >
+            <Receipt className="h-4 w-4" />
+            الفاتورة / PDF
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { LogOut, PackageSearch, AlertTriangle, CheckCircle2, ShoppingBag, ArrowLeft } from 'lucide-react';
+import { LogOut, PackageSearch, AlertTriangle, CheckCircle2, ShoppingBag, ArrowLeft, FileText, Send } from 'lucide-react';
 import { ACCOUNT_STATUS_LABELS, VERIFICATION_METHOD_LABELS } from '@paradise/shared';
 import { apiFetch, type OrderDTO } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
@@ -8,7 +8,7 @@ import { useSiteConfig } from '../../context/SiteConfigContext';
 import { OrderStatusBadge } from '../../components/common/OrderStatusBadge';
 
 export function AccountOrdersPage() {
-  const { user, logout, isLoading: authLoading, isPendingApproval } = useAuth();
+  const { user, logout, isLoading: authLoading, isPendingApproval, telegramEnabled, telegramBotUsername } = useAuth();
   const { fmtYer, fmtSar } = useSiteConfig();
   const navigate = useNavigate();
 
@@ -106,6 +106,28 @@ export function AccountOrdersPage() {
         </div>
       )}
 
+      {!isPendingApproval && !user.telegramLinked && telegramEnabled && telegramBotUsername && (
+        <div className="rounded-2xl bg-sand-white/90 border border-olive/15 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-sun">
+              <Send className="h-4 w-4" />
+            </span>
+            <p className="text-xs text-ink-soft leading-relaxed">
+              اربط حسابك بـ <strong className="text-olive-deep">تيليجرام</strong> لاستلام إشعارات طلباتك ورابط الفاتورة وتفعيل التحقق بخطوتين.
+            </p>
+          </div>
+          <a
+            href={`https://t.me/${encodeURIComponent(telegramBotUsername.trim())}?start=verify`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs btn-olive shrink-0"
+          >
+            <Send className="h-3.5 w-3.5" />
+            ربط تيليجرام
+          </a>
+        </div>
+      )}
+
       {/* Orders Section */}
       <div className="space-y-4">
         <div className="flex items-baseline justify-between gap-3">
@@ -160,13 +182,22 @@ export function AccountOrdersPage() {
                       {fmtSar(order.totalSarSnapshot, order.sarRoundingModeSnapshot)}
                     </div>
                   </div>
-                  <Link
-                    to={`/track-order?order=${encodeURIComponent(order.orderNumber)}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs btn-olive"
-                  >
-                    <PackageSearch className="h-4 w-4" />
-                    التفاصيل
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs btn-outline-olive"
+                    >
+                      <FileText className="h-4 w-4 text-olive" />
+                      الفاتورة
+                    </Link>
+                    <Link
+                      to={`/track-order?order=${encodeURIComponent(order.orderNumber)}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs btn-olive"
+                    >
+                      <PackageSearch className="h-4 w-4" />
+                      التفاصيل
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}

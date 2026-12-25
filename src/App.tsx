@@ -16,6 +16,11 @@ import { ActivateAccountPage } from './pages/store/ActivateAccountPage';
 import { AccountOrdersPage } from './pages/store/AccountOrdersPage';
 import { ADMIN_BASE_PATH } from './lib/adminPath';
 
+// Lazy-loaded standalone Invoice page
+const OrderInvoicePage = lazy(() =>
+  import('./pages/common/OrderInvoicePage').then((m) => ({ default: m.OrderInvoicePage }))
+);
+
 // Lazy-loaded Admin bundle so shoppers never download admin code
 const AdminLayout = lazy(() =>
   import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
@@ -124,6 +129,16 @@ export default function App() {
                 <Route path="/account/orders" element={<AccountOrdersPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
+
+              {/* Standalone Printable Invoice */}
+              <Route
+                path="/orders/:orderNumber/invoice"
+                element={
+                  <Suspense fallback={<AdminFallback />}>
+                    <OrderInvoicePage />
+                  </Suspense>
+                }
+              />
 
               {/* Secret Admin Dashboard — mounted strictly at VITE_ADMIN_PATH */}
               {ADMIN_BASE_PATH && (

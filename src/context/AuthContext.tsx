@@ -16,6 +16,26 @@ interface RegisterResult {
   telegramBotUsername?: string;
 }
 
+export type LoginResult =
+  | { status: 'authenticated'; user: AuthUserDTO; twoFactorWarning?: string }
+  | {
+      status: 'requires_2fa';
+      challengeId: string;
+      expiresInSeconds: number;
+      resendAfterSeconds: number;
+    };
+
+interface LoginApiResponse {
+  requires2fa?: boolean;
+  challengeId?: string;
+  expiresInSeconds?: number;
+  resendAfterSeconds?: number;
+  user?: AuthUserDTO;
+  twoFactorWarning?: string;
+  telegramEnabled?: boolean;
+  telegramBotUsername?: string;
+}
+
 interface AuthContextValue {
   user: AuthUserDTO | null;
   telegramEnabled: boolean;
@@ -24,7 +44,11 @@ interface AuthContextValue {
   isAdmin: boolean;
   isActiveUser: boolean;
   isPendingApproval: boolean;
-  login: (phone: string, password: string) => Promise<AuthUserDTO>;
+  login: (phone: string, password: string) => Promise<LoginResult>;
+  verifyLogin2fa: (challengeId: string, code: string) => Promise<AuthUserDTO>;
+  resendLogin2fa: (
+    challengeId: string
+  ) => Promise<{ expiresInSeconds: number; resendAfterSeconds: number }>;
   register: (name: string, phone: string, password: string) => Promise<RegisterResult>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUserDTO | null>;
@@ -71,15 +95,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     queryClient.removeQueries({
       predicate: (query) => {
         const key = String(query.queryKey[0] ?? '');
-        return key.startsWith('admin-') || key === 'account-orders' || key.startsWith('activation-');
+        return (
+          key.startsWith('admin-') ||
+          key === 'account-orders' ||
+          key === 'order-invoice' ||
+          key.startsWith('activation-')
+        );
       },
     });
   };
 
-  const login = async (phone: string, password: string) => {
-    const res = await apiFetch<AuthMePayload & { user: AuthUserDTO }>('/api/auth/login', {
+  const login = async (phone: string, password: string): Promise<LoginResult> => {
+    const res = await apiFetch<LoginApiResponse>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ phone, password }),
+    });
+    if (res.requires2fa && res.challengeId) {
+      return {
+        status: 'requires_2fa',
+        challengeId: res.challengeId,
+        expiresInSeconds: res.expiresInSeconds ?? 300,
+        resendAfterSeconds: res.resendAfterSeconds ?? 60,
+      };
+    }
+    if (!res.user) {
+      throw new Error('استجابة تسجيل الدخول غير صالحة');
+    }
+    clearPrivateQueries();
+    queryClient.setQueryData<AuthMePayload>(['auth-me'], {
+      user: res.user,
+      telegramEnabled: res.telegramEnabled ?? telegramEnabled,
+      telegramBotUsername: res.telegramBotUsername ?? telegramBotUsername,
+    });
+    return {
+      status: 'authenticated',
+      user: res.user,
+      twoFactorWarning: res.twoFactorWarning,
+    };
+  };
+
+  const verifyLogin2fa = async (challengeId: string, code: string): Promise<AuthUserDTO> => {
+    const res = await apiFetch<AuthMePayload & { user: AuthUserDTO }>('/api/auth/login/verify-2fa', {
+      method: 'POST',
+      body: JSON.stringify({ challengeId, code }),
     });
     clearPrivateQueries();
     queryClient.setQueryData<AuthMePayload>(['auth-me'], {
@@ -88,6 +146,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       telegramBotUsername: res.telegramBotUsername ?? telegramBotUsername,
     });
     return res.user;
+  };
+
+  const resendLogin2fa = async (challengeId: string) => {
+    return apiFetch<{ ok: true; expiresInSeconds: number; resendAfterSeconds: number }>(
+      '/api/auth/login/resend-2fa',
+      {
+        method: 'POST',
+        body: JSON.stringify({ challengeId }),
+      }
+    );
   };
 
   const register = async (name: string, phone: string, password: string): Promise<RegisterResult> => {
@@ -131,6 +199,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isActiveUser,
         isPendingApproval,
         login,
+        verifyLogin2fa,
+        resendLogin2fa,
         register,
         logout,
         refreshUser,

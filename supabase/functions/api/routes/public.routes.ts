@@ -419,3 +419,21 @@ publicRoutes.get('/account/orders', async (c) => {
   const orders = await hydrateOrders(rows, { includeSignedReceipts: false });
   return c.json({ orders });
 });
+
+publicRoutes.get('/orders/:orderNumber/invoice', async (c) => {
+  const user = await requireAuthUser(c);
+  const orderNumber = c.req.param('orderNumber').trim().toUpperCase();
+  const sql = getSql();
+  const rows = await sql<Row[]>`
+    SELECT * FROM "Order" WHERE "orderNumber" = ${orderNumber} LIMIT 1
+  `;
+  if (rows.length === 0) {
+    throw new AppError(404, 'لم يتم العثور على الفاتورة المطلوبة', 'ORDER_NOT_FOUND');
+  }
+  const rawOrder = rows[0];
+  if (user.role !== 'ADMIN' && String(rawOrder.userId) !== user.id) {
+    throw new AppError(403, 'غير مصرح لك بعرض هذه الفاتورة', 'FORBIDDEN');
+  }
+  const [order] = await hydrateOrders([rawOrder], { includeSignedReceipts: false });
+  return c.json({ order });
+});

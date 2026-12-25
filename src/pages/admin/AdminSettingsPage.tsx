@@ -453,6 +453,16 @@ export function AdminSettingsPage() {
                 />
               </div>
               <div className="md:col-span-2 space-y-1.5">
+                <label className="block text-xs font-bold text-olive-deep">الوصف التعريفي للمتجر</label>
+                <textarea
+                  rows={2}
+                  value={form.descriptionAr}
+                  onChange={(e) => setForm({ ...form, descriptionAr: e.target.value })}
+                  placeholder="نبذة تعريفية موجزة عن المتجر تظهر في وصف المشاركة والفوتر الافتراضي..."
+                  className="input-paradise"
+                />
+              </div>
+              <div className="md:col-span-2 space-y-1.5">
                 <label className="block text-xs font-bold text-olive-deep">العنوان الرئيسي في الصفحة الرئيسية</label>
                 <input
                   value={form.heroTitleAr}

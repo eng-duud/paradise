@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { PackageSearch, UploadCloud, AlertTriangle, CheckCircle2, Clock, Lock } from 'lucide-react';
+import { PackageSearch, UploadCloud, AlertTriangle, CheckCircle2, Clock, Lock, FileText } from 'lucide-react';
 import { ORDER_STATUS_DESCRIPTIONS, ORDER_STATUS_LABELS, RECEIPT_STATUS_LABELS, type OrderStatus } from '@paradise/shared';
 import { toast } from 'sonner';
 import { ApiError, apiFetch, type OrderDTO } from '../../lib/api';
@@ -201,7 +201,16 @@ export function TrackOrderPage() {
                 <p className="text-xs font-medium text-ink-soft">رقم الطلب</p>
                 <p className="font-latin text-xl sm:text-2xl font-extrabold text-olive-deep">{order.orderNumber}</p>
               </div>
-              <OrderStatusBadge status={order.status} />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <OrderStatusBadge status={order.status} />
+                <Link
+                  to={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-olive-deep bg-sand-white border border-olive/18 hover:border-olive hover:bg-sun-soft"
+                >
+                  <FileText className="h-3.5 w-3.5 text-olive" />
+                  الفاتورة / PDF
+                </Link>
+              </div>
             </div>
 
             {/* Visual Order Lifecycle Progress Bar */}

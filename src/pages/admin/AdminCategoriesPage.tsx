@@ -319,7 +319,7 @@ export function AdminCategoriesPage() {
         <div className="surface-glass rounded-[1.75rem] p-12 text-center space-y-3">
           <FolderOpen className="h-10 w-10 text-olive/35 mx-auto" />
           <p className="text-sm font-bold text-olive-deep">لا توجد أقسام مضافة بعد</p>
-          <p className="text-xs text-ink-soft">أضف أول قسم لتنظيم منتجات متجر بارادايس.</p>
+          <p className="text-xs text-ink-soft">أضف أول قسم لتنظيم منتجات المتجر.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

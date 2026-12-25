@@ -1,6 +1,8 @@
 import type { Hero3DVariant } from './Hero3DScene';
+import { useSiteConfig } from '../../context/SiteConfigContext';
 
 export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVariant }) {
+  const { settings } = useSiteConfig();
   return (
     <div className="relative h-full w-full min-h-[200px] sm:min-h-[320px] lg:min-h-[460px] overflow-hidden rounded-xl lg:rounded-[2rem] flex items-center justify-center p-2 sm:p-6">
       <div
@@ -16,7 +18,7 @@ export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVarian
         viewBox="0 0 420 440"
         className="relative z-10 h-full w-full max-w-[390px] drop-shadow-[0_24px_38px_rgba(38,40,24,0.2)]"
         role="img"
-        aria-label="بارادايس"
+        aria-label={settings.storeNameAr}
       >
         <defs>
           <linearGradient id="p-arch" x1="0" y1="0" x2="1" y2="1">

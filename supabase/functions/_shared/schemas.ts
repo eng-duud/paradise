@@ -307,6 +307,19 @@ export const telegramDirectMessageSchema = z.object({
   buttonUrl: optionalUrlSchema,
 });
 
+export const verifyLogin2faSchema = z.object({
+  challengeId: z.string().trim().min(8, 'معرّف التحقق غير صالح').max(120),
+  code: z
+    .string()
+    .trim()
+    .transform((v) => normalizeDigits(v).replace(/\s+/g, ''))
+    .refine((v) => /^\d{6}$/.test(v), 'يرجى إدخال كود التحقق المكوّن من 6 أرقام'),
+});
+
+export const resendLogin2faSchema = z.object({
+  challengeId: z.string().trim().min(8, 'معرّف التحقق غير صالح').max(120),
+});
+
 export type SocialLinks = z.infer<typeof socialLinksSchema>;
 export type SiteSettingsUpdateInput = z.infer<typeof siteSettingsUpdateSchema>;
 export type ShippingZoneInput = z.infer<typeof shippingZoneSchema>;
@@ -318,6 +331,8 @@ export type ProductVariantInput = z.infer<typeof productVariantInputSchema>;
 export type CreateOrderPayload = z.infer<typeof createOrderPayloadSchema>;
 export type ReviewReceiptInput = z.infer<typeof reviewReceiptSchema>;
 export type VerifyActivationCodeInput = z.infer<typeof verifyActivationCodeSchema>;
+export type VerifyLogin2faInput = z.infer<typeof verifyLogin2faSchema>;
+export type ResendLogin2faInput = z.infer<typeof resendLogin2faSchema>;
 export type AdminUpdateUserStatusInput = z.infer<typeof adminUpdateUserStatusSchema>;
 export type CartValidateInput = z.infer<typeof cartValidateSchema>;
 export type CurrencyPreviewQueryInput = z.infer<typeof currencyPreviewQuerySchema>;

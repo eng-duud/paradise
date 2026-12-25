@@ -21,6 +21,7 @@ import { apiFetch, apiUrl, type ProductDTO } from '../../lib/api';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useCartStore } from '../../store/cartStore';
 import { ProductCard3D } from '../../components/store/ProductCard3D';
+import { ProductShareButton } from '../../components/store/ProductShareButton';
 
 const SWIPE_THRESHOLD_PX = 40;
 
@@ -63,6 +64,73 @@ export function ProductDetailPage() {
       setSelectedVariantId(null);
     }
   }, [product?.id, product?.hasVariants, product?.variants]);
+
+  // Sync page title & OpenGraph tags for client-side navigation between products
+  useEffect(() => {
+    if (!product) return;
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    const prevTitle = document.title;
+    const prodTitle = `${product.nameAr} | ${settings.storeNameAr}`;
+    const pricePart = `السعر: ${fmtYer(product.priceYer)}${
+      settings.showSarEquivalent ? ` (≈ ${fmtSar(product.priceSar)})` : ''
+    }`;
+    const desc = [pricePart, product.shortDescriptionAr || product.descriptionAr]
+      .filter(Boolean)
+      .join(' — ')
+      .slice(0, 190);
+    const img = product.primaryImageUrl || product.images[0]?.url || settings.ogImageUrl;
+
+    document.title = prodTitle;
+    setMeta('name', 'description', desc);
+    setMeta('property', 'og:type', 'product');
+    setMeta('property', 'og:title', prodTitle);
+    setMeta('property', 'og:description', desc);
+    setMeta('name', 'twitter:title', prodTitle);
+    setMeta('name', 'twitter:description', desc);
+    if (img) {
+      const absImg = apiUrl(img);
+      setMeta('property', 'og:image', absImg);
+      setMeta('name', 'twitter:image', absImg);
+    }
+
+    return () => {
+      document.title = prevTitle;
+      const siteTitle = settings.seoTitle || `${settings.storeNameAr} | ${settings.storeNameEn}`;
+      const siteDesc = settings.seoDescription || settings.descriptionAr || settings.taglineAr || settings.storeNameAr;
+      setMeta('name', 'description', siteDesc);
+      setMeta('property', 'og:type', 'website');
+      setMeta('property', 'og:title', siteTitle);
+      setMeta('property', 'og:description', siteDesc);
+      setMeta('name', 'twitter:title', siteTitle);
+      setMeta('name', 'twitter:description', siteDesc);
+      if (settings.ogImageUrl) {
+        const absSiteImg = apiUrl(settings.ogImageUrl);
+        setMeta('property', 'og:image', absSiteImg);
+        setMeta('name', 'twitter:image', absSiteImg);
+      }
+    };
+  }, [
+    product,
+    settings.storeNameAr,
+    settings.storeNameEn,
+    settings.seoTitle,
+    settings.seoDescription,
+    settings.descriptionAr,
+    settings.taglineAr,
+    settings.ogImageUrl,
+    settings.showSarEquivalent,
+    fmtYer,
+    fmtSar,
+  ]);
 
   const goToImage = useCallback(
     (nextIdx: number) => {
@@ -438,9 +506,17 @@ export function ProductDetailPage() {
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-olive-deep leading-tight tracking-tight">
-              {product.nameAr}
-            </h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-2xl sm:text-4xl font-extrabold text-olive-deep leading-tight tracking-tight min-w-0">
+                {product.nameAr}
+              </h1>
+              <ProductShareButton
+                title={`${product.nameAr} | ${settings.storeNameAr}`}
+                text={`${product.nameAr} — ${fmtYer(effectivePriceYer)}${
+                  settings.showSarEquivalent ? ` (≈ ${fmtSar(effectivePriceSar)})` : ''
+                }`}
+              />
+            </div>
 
             {/* Price & Availability Panel */}
             <div className="mt-5 rounded-2xl bg-sand-white border border-olive/12 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">

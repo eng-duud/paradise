@@ -7,6 +7,7 @@ import {
   currencyPreviewQuerySchema,
   productSchema,
   verifyActivationCodeSchema,
+  verifyLogin2faSchema,
 } from './schemas.ts';
 
 describe('convertYerToSar', () => {
@@ -91,5 +92,19 @@ describe('schemas validation', () => {
     assert.equal(ok.amountYer, 14000);
     assert.equal(ok.rate, 140);
     assert.equal(ok.mode, 'EXACT_2');
+  });
+
+  it('normalizes Arabic-Indic digits and enforces 6 digits in verifyLogin2faSchema', () => {
+    assert.deepEqual(
+      verifyLogin2faSchema.parse({ challengeId: 'challenge-12345', code: '١٢٣٤٥٦' }),
+      { challengeId: 'challenge-12345', code: '123456' }
+    );
+    assert.deepEqual(
+      verifyLogin2faSchema.parse({ challengeId: 'challenge-12345', code: ' 901 234 ' }),
+      { challengeId: 'challenge-12345', code: '901234' }
+    );
+    assert.equal(verifyLogin2faSchema.safeParse({ challengeId: 'challenge-12345', code: '12345' }).success, false);
+    assert.equal(verifyLogin2faSchema.safeParse({ challengeId: 'challenge-12345', code: '1234567' }).success, false);
+    assert.equal(verifyLogin2faSchema.safeParse({ challengeId: 'challenge-12345', code: 'abcdef' }).success, false);
   });
 });

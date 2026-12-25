@@ -11,6 +11,17 @@ import { getSql, isPgUniqueViolation, newId, toIso } from '../config/db.ts';
 import { getEnv } from '../config/env.ts';
 import { AppError } from '../lib/errors.ts';
 import type { Row } from '../lib/mappers.ts';
+import { getOrCreateSiteSettings } from './site.service.ts';
+
+async function getStoreDisplayName(): Promise<string> {
+  try {
+    const s = await getOrCreateSiteSettings();
+    const name = String(s?.storeNameAr ?? '').trim();
+    return name || 'بارادايس';
+  } catch {
+    return 'بارادايس';
+  }
+}
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
@@ -385,6 +396,7 @@ export async function processTelegramUpdate(
   const sql = getSql();
   const fromId = String(msg.from.id);
   const chatId = String(msg.chat.id);
+  const storeName = await getStoreDisplayName();
 
   // Track every visitor/user who interacts with the bot (even unregistered visitors)
   await upsertTelegramSubscriber({
@@ -410,7 +422,7 @@ export async function processTelegramUpdate(
     if (!normalizedContactPhone) {
       await sendTelegramMessage({
         chat_id: chatId,
-        text: '⚠️ تعذّر قراءة رقم الهاتف المشارك. يرجى التأكد من رقمك والمحاولة مرة أخرى أو التواصل مع إدارة متجر بارادايس.',
+        text: `⚠️ تعذّر قراءة رقم الهاتف المشارك. يرجى التأكد من رقمك والمحاولة مرة أخرى أو التواصل مع إدارة متجر ${storeName}.`,
         reply_markup: REMOVE_KEYBOARD_MARKUP,
       });
       return { handled: true, reason: 'INVALID_PHONE_NUMBER' };
@@ -427,7 +439,7 @@ export async function processTelegramUpdate(
       await sendTelegramMessage({
         chat_id: chatId,
         text:
-          `❌ هذا الرقم (${normalizedContactPhone}) غير مسجّل في متجر بارادايس.\n\n` +
+          `❌ هذا الرقم (${normalizedContactPhone}) غير مسجّل في متجر ${storeName}.\n\n` +
           `يرجى إنشاء حساب جديد على الموقع باستخدام نفس رقم هاتفك هذا، ثم العودة هنا ومشاركة رقمك لتفعيله فوراً.`,
         reply_markup: REMOVE_KEYBOARD_MARKUP,
       });
@@ -437,7 +449,7 @@ export async function processTelegramUpdate(
     if (user.status === 'SUSPENDED') {
       await sendTelegramMessage({
         chat_id: chatId,
-        text: '⚠️ هذا الحساب موقوف حالياً. يرجى التواصل مع إدارة متجر بارادايس.',
+        text: `⚠️ هذا الحساب موقوف حالياً. يرجى التواصل مع إدارة متجر ${storeName}.`,
         reply_markup: REMOVE_KEYBOARD_MARKUP,
       });
       return { handled: true, reason: 'ACCOUNT_SUSPENDED' };
@@ -451,7 +463,7 @@ export async function processTelegramUpdate(
     if (linkedRows.length > 0) {
       await sendTelegramMessage({
         chat_id: chatId,
-        text: '❌ حساب تيليجرام هذا مرتبط مسبقاً بحساب آخر في متجر بارادايس.',
+        text: `❌ حساب تيليجرام هذا مرتبط مسبقاً بحساب آخر في متجر ${storeName}.`,
         reply_markup: REMOVE_KEYBOARD_MARKUP,
       });
       return { handled: true, reason: 'TELEGRAM_ALREADY_LINKED' };
@@ -480,11 +492,11 @@ export async function processTelegramUpdate(
         `;
         const extra =
           user.role === 'ADMIN'
-            ? ' ستصلك الآن تنبيهات الطلبات الجديدة وتنبيهات المخزون تلقائياً.'
-            : ' ستصلك الآن إشعارات طلباتك وتحديثاتها تلقائياً هنا.';
+            ? ' ستصلك الآن تنبيهات الطلبات الجديدة، تنبيهات المخزون، ورموز التحقق بخطوتين تلقائياً.'
+            : ' ستصلك الآن إشعارات طلباتك ورموز التحقق بخطوتين تلقائياً هنا.';
         await sendTelegramMessage({
           chat_id: chatId,
-          text: `✅ تم ربط حسابك (${String(user.name)}) ببوت بارادايس بنجاح!${extra}`,
+          text: `✅ تم ربط حسابك (${String(user.name)}) ببوت ${storeName} بنجاح!${extra}`,
           reply_markup: REMOVE_KEYBOARD_MARKUP,
         });
         return { handled: true, reason: 'ACTIVE_USER_LINKED' };
@@ -492,7 +504,7 @@ export async function processTelegramUpdate(
 
       await sendTelegramMessage({
         chat_id: chatId,
-        text: '✅ حسابك في بارادايس مفعّل ومربوط بالفعل! يمكنك العودة إلى الموقع والمتابعة مباشرةً.',
+        text: `✅ حسابك في ${storeName} مفعّل ومربوط بالفعل! يمكنك العودة إلى الموقع والمتابعة مباشرةً.`,
         reply_markup: REMOVE_KEYBOARD_MARKUP,
       });
       return { handled: true, reason: 'ALREADY_ACTIVE' };
@@ -530,8 +542,8 @@ export async function processTelegramUpdate(
     await sendTelegramMessage({
       chat_id: chatId,
       text:
-        `✅ تم التحقق من رقمك وتفعيل حسابك في متجر بارادايس بنجاح!\n\n` +
-        `ارجع الآن إلى الموقع، وستتحدث الصفحة تلقائياً خلال لحظات. كما ستصلك إشعارات طلباتك وعروضنا هنا.`,
+        `✅ تم التحقق من رقمك وتفعيل حسابك في متجر ${storeName} بنجاح!\n\n` +
+        `ارجع الآن إلى الموقع، وستتحدث الصفحة تلقائياً خلال لحظات. كما ستصلك إشعارات طلباتك ورموز التحقق هنا.`,
       reply_markup: REMOVE_KEYBOARD_MARKUP,
     });
 
@@ -545,13 +557,13 @@ export async function processTelegramUpdate(
   }
 
   const firstName = msg.from.first_name?.trim();
-  const greeting = firstName ? `مرحباً ${firstName} 🌿` : 'مرحباً بك في بوت متجر بارادايس 🌿';
+  const greeting = firstName ? `مرحباً ${firstName} 🌿` : `مرحباً بك في بوت متجر ${storeName} 🌿`;
 
   await sendTelegramMessage({
     chat_id: chatId,
     text:
       `${greeting}\n\n` +
-      `لتفعيل حسابك في متجر بارادايس تلقائياً واستلام إشعارات طلباتك، اضغط على زر «مشاركة رقم هاتفي» بالأسفل للتحقق من رقمك المسجّل في الموقع.`,
+      `لتفعيل حسابك في متجر ${storeName} تلقائياً واستلام إشعارات طلباتك، اضغط على زر «مشاركة رقم هاتفي» بالأسفل للتحقق من رقمك المسجّل في الموقع.`,
     reply_markup: CONTACT_REQUEST_MARKUP,
   });
 
@@ -714,7 +726,11 @@ export async function notifyCustomerOrderStatusChanged(
 
     const meta = statusMeta[newStatus] ?? { icon: '🔔', headline: 'تحديث جديد على طلبك' };
     const cleanNote = note?.trim();
-    const trackUrl = `${getStoreBaseUrl()}/track-order?order=${encodeURIComponent(order.orderNumber)}`;
+    const storeName = await getStoreDisplayName();
+    const baseUrl = getStoreBaseUrl();
+    const trackUrl = `${baseUrl}/track-order?order=${encodeURIComponent(order.orderNumber)}`;
+    const invoiceUrl = `${baseUrl}/orders/${encodeURIComponent(order.orderNumber)}/invoice`;
+    const showInvoiceButton = ['CONFIRMED', 'PREPARING', 'SHIPPED', 'DELIVERED'].includes(newStatus);
 
     const text =
       `${meta.icon} <b>${escapeTelegramHtml(meta.headline)}</b>\n\n` +
@@ -722,17 +738,20 @@ export async function notifyCustomerOrderStatusChanged(
       `الحالة الحالية: <b>${escapeTelegramHtml(ORDER_STATUS_LABELS[newStatus] ?? newStatus)}</b>\n` +
       `الإجمالي: ${escapeTelegramHtml(formatYer(order.totalYer))}\n` +
       (cleanNote ? `\n📝 <b>ملاحظة:</b> ${escapeTelegramHtml(cleanNote)}\n` : '') +
-      `\nشكراً لتسوقك من متجر بارادايس 🌿`;
+      `\nشكراً لتسوقك من متجر ${escapeTelegramHtml(storeName)} 🌿`;
+
+    const inlineRows: Array<Array<{ text: string; url: string }>> = [
+      [{ text: newStatus === 'RECEIPT_REJECTED_RETRY' ? '🔄 إعادة رفع الإيصال' : '📦 عرض حالة الطلب', url: trackUrl }],
+    ];
+    if (showInvoiceButton) {
+      inlineRows.push([{ text: '🧾 عرض / تحميل الفاتورة', url: invoiceUrl }]);
+    }
 
     await sendTelegramMessage({
       chat_id: chatId,
       text,
       parse_mode: 'HTML',
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: newStatus === 'RECEIPT_REJECTED_RETRY' ? '🔄 إعادة رفع الإيصال' : '📦 عرض حالة الطلب', url: trackUrl }],
-        ],
-      },
+      reply_markup: { inline_keyboard: inlineRows },
     });
   } catch (err) {
     console.error('notifyCustomerOrderStatusChanged failed:', err);
@@ -749,6 +768,7 @@ export async function notifyAdminNewOrder(order: OrderNotificationPayload): Prom
     const adminChatIds = await resolveAdminChatIds(settings);
     if (adminChatIds.length === 0) return;
 
+    const storeName = await getStoreDisplayName();
     const itemsSummary = (order.items ?? [])
       .slice(0, 6)
       .map(
@@ -758,7 +778,7 @@ export async function notifyAdminNewOrder(order: OrderNotificationPayload): Prom
       .join('\n');
 
     const text =
-      `🔔 <b>طلب جديد في متجر بارادايس!</b>\n\n` +
+      `🔔 <b>طلب جديد في متجر ${escapeTelegramHtml(storeName)}!</b>\n\n` +
       `رقم الطلب: <code>${escapeTelegramHtml(order.orderNumber)}</code>\n` +
       `العميل: <b>${escapeTelegramHtml(order.customerName)}</b>\n` +
       `الهاتف: <code>${escapeTelegramHtml(order.customerPhone)}</code>\n` +
@@ -1043,8 +1063,9 @@ export async function sendAdminTestTelegramMessage() {
     );
   }
 
+  const storeName = await getStoreDisplayName();
   const text =
-    `✅ <b>اختبار تنبيهات إدارة بارادايس</b>\n\n` +
+    `✅ <b>اختبار تنبيهات إدارة ${escapeTelegramHtml(storeName)}</b>\n\n` +
     `تم ربط بوت تيليجرام بنجاح! ستصلك هنا تنبيهات الطلبات الجديدة، إعادة رفع الإيصالات، وانخفاض المخزون.`;
 
   const results = await Promise.all(
@@ -1327,5 +1348,305 @@ export async function sendDirectTelegramMessage(
     sentCount: 1,
     failedCount: 0,
     savedToHistory,
+  };
+}
+
+// ==================== Login 2FA OTP via Telegram ====================
+const OTP_TTL_SECONDS = 5 * 60;
+const OTP_RESEND_COOLDOWN_SECONDS = 60;
+const OTP_MAX_ATTEMPTS = 5;
+
+let loginOtpTablePromise: Promise<void> | null = null;
+
+async function ensureLoginOtpTable(): Promise<void> {
+  if (!loginOtpTablePromise) {
+    loginOtpTablePromise = (async () => {
+      const sql = getSql();
+      await sql`
+        CREATE TABLE IF NOT EXISTS "LoginOtpChallenge" (
+          "id" TEXT NOT NULL,
+          "userId" TEXT NOT NULL,
+          "codeHash" TEXT NOT NULL,
+          "telegramChatId" TEXT NOT NULL,
+          "attempts" INTEGER NOT NULL DEFAULT 0,
+          "maxAttempts" INTEGER NOT NULL DEFAULT 5,
+          "expiresAt" TIMESTAMP(3) NOT NULL,
+          "lastSentAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "consumedAt" TIMESTAMP(3),
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+          CONSTRAINT "LoginOtpChallenge_pkey" PRIMARY KEY ("id"),
+          CONSTRAINT "LoginOtpChallenge_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+        )
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS "LoginOtpChallenge_userId_createdAt_idx"
+        ON "LoginOtpChallenge" ("userId", "createdAt" DESC)
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS "LoginOtpChallenge_expiresAt_idx"
+        ON "LoginOtpChallenge" ("expiresAt")
+      `;
+      await sql`
+        ALTER TABLE "LoginOtpChallenge" ENABLE ROW LEVEL SECURITY
+      `;
+    })().catch((err) => {
+      loginOtpTablePromise = null;
+      console.error('ensureLoginOtpTable failed:', err);
+      throw err;
+    });
+  }
+  return loginOtpTablePromise;
+}
+
+function generate6DigitOtp(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return String(100_000 + (buf[0] % 900_000));
+}
+
+async function hashOtpCode(challengeId: string, code: string): Promise<string> {
+  const env = getEnv();
+  const data = new TextEncoder().encode(`${env.JWT_SECRET}:${challengeId}:${code}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export type Login2faResult =
+  | { required: false; warning?: string }
+  | { required: true; challengeId: string; expiresInSeconds: number; resendAfterSeconds: number };
+
+export async function createAndSendLogin2faChallenge(user: {
+  id: string;
+  name: string;
+  phone: string;
+  role: 'ADMIN' | 'CUSTOMER';
+  status: string;
+  telegramUserId: string | null;
+}): Promise<Login2faResult> {
+  const env = getEnv();
+
+  if (!env.TELEGRAM_BOT_TOKEN) {
+    if (user.role === 'ADMIN') {
+      return {
+        required: false,
+        warning: 'بوت تيليجرام غير مفعّل في الخادم؛ لم يُطلب التحقق بخطوتين.',
+      };
+    }
+    return { required: false };
+  }
+
+  // Pending customers must complete activation first
+  if (user.role === 'CUSTOMER' && user.status !== 'ACTIVE') {
+    return { required: false };
+  }
+
+  let targetChatId: string | null = user.telegramUserId?.trim() || null;
+  if (!targetChatId && user.role === 'ADMIN') {
+    const notifSettings = await getTelegramNotificationSettings();
+    const adminIds = await resolveAdminChatIds(notifSettings);
+    targetChatId = adminIds[0] ?? null;
+  }
+
+  if (!targetChatId) {
+    if (user.role === 'ADMIN') {
+      return {
+        required: false,
+        warning:
+          'لم يتم ربط تيليجرام الإدارة بعد — اربط حسابك من صفحة «رسائل وبث تيليجرام» لتفعيل التحقق بخطوتين.',
+      };
+    }
+    return { required: false };
+  }
+
+  await ensureLoginOtpTable();
+  const sql = getSql();
+  const challengeId = newId();
+  const code = generate6DigitOtp();
+  const codeHash = await hashOtpCode(challengeId, code);
+  const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000);
+  const storeName = await getStoreDisplayName();
+
+  // Invalidate previous unconsumed challenges for this user
+  await sql`
+    UPDATE "LoginOtpChallenge"
+    SET "consumedAt" = NOW() AT TIME ZONE 'UTC'
+    WHERE "userId" = ${user.id} AND "consumedAt" IS NULL
+  `;
+
+  await sql`
+    INSERT INTO "LoginOtpChallenge" (
+      "id", "userId", "codeHash", "telegramChatId", "attempts", "maxAttempts",
+      "expiresAt", "lastSentAt", "createdAt"
+    ) VALUES (
+      ${challengeId}, ${user.id}, ${codeHash}, ${targetChatId}, 0, ${OTP_MAX_ATTEMPTS},
+      ${expiresAt.toISOString()}, NOW() AT TIME ZONE 'UTC', NOW() AT TIME ZONE 'UTC'
+    )
+  `;
+
+  const roleLabel = user.role === 'ADMIN' ? 'لوحة الإدارة' : 'حسابك';
+  const text =
+    `🔐 <b>رمز التحقق لتسجيل الدخول — ${escapeTelegramHtml(storeName)}</b>\n\n` +
+    `مرحباً ${escapeTelegramHtml(user.name)}،\n` +
+    `تم طلب تسجيل الدخول إلى ${roleLabel}. رمز التحقق الخاص بك هو:\n\n` +
+    `<code>${code}</code>\n\n` +
+    `⏱ صالح لمدة <b>5 دقائق</b>. لا تشارك هذا الرمز مع أي شخص.`;
+
+  const outcome = await sendTelegramMessage({
+    chat_id: targetChatId,
+    text,
+    parse_mode: 'HTML',
+  });
+
+  if (!outcome.ok) {
+    await sql`DELETE FROM "LoginOtpChallenge" WHERE "id" = ${challengeId}`.catch(() => undefined);
+    if (user.role === 'ADMIN') {
+      return {
+        required: false,
+        warning:
+          'تعذّر إرسال كود التحقق إلى تيليجرام حالياً؛ تم السماح بالدخول مؤقتاً. تأكد من فتح البوت وصحة معرّف الإدارة.',
+      };
+    }
+    throw new AppError(
+      502,
+      'تعذّر إرسال كود التحقق إلى تيليجرام. تأكد من عدم حظر البوت ثم أعد المحاولة.',
+      'TELEGRAM_OTP_SEND_FAILED'
+    );
+  }
+
+  return {
+    required: true,
+    challengeId,
+    expiresInSeconds: OTP_TTL_SECONDS,
+    resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS,
+  };
+}
+
+export async function verifyLogin2faChallenge(challengeId: string, code: string): Promise<string> {
+  await ensureLoginOtpTable();
+  const sql = getSql();
+  const rows = await sql<Row[]>`
+    SELECT * FROM "LoginOtpChallenge" WHERE "id" = ${challengeId} LIMIT 1
+  `;
+  const row = rows[0];
+  if (!row || row.consumedAt) {
+    throw new AppError(400, 'جلسة التحقق غير صالحة أو مستخدمة مسبقاً. أعد تسجيل الدخول.', 'OTP_INVALID');
+  }
+
+  const expiresAt = new Date(String(row.expiresAt)).getTime();
+  if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) {
+    await sql`
+      UPDATE "LoginOtpChallenge" SET "consumedAt" = NOW() AT TIME ZONE 'UTC' WHERE "id" = ${challengeId}
+    `;
+    throw new AppError(400, 'انتهت صلاحية كود التحقق. أعد إرسال كود جديد.', 'OTP_EXPIRED');
+  }
+
+  const attempts = Number(row.attempts ?? 0);
+  const maxAttempts = Number(row.maxAttempts ?? OTP_MAX_ATTEMPTS);
+  if (attempts >= maxAttempts) {
+    await sql`
+      UPDATE "LoginOtpChallenge" SET "consumedAt" = NOW() AT TIME ZONE 'UTC' WHERE "id" = ${challengeId}
+    `;
+    throw new AppError(429, 'تجاوزت عدد المحاولات المسموح بها. أعد تسجيل الدخول لطلب كود جديد.', 'OTP_LOCKED');
+  }
+
+  const expectedHash = String(row.codeHash);
+  const providedHash = await hashOtpCode(challengeId, code);
+  if (!timingSafeEqualStr(expectedHash, providedHash)) {
+    const nextAttempts = attempts + 1;
+    await sql`
+      UPDATE "LoginOtpChallenge"
+      SET
+        "attempts" = ${nextAttempts},
+        "consumedAt" = ${nextAttempts >= maxAttempts ? new Date().toISOString() : null}
+      WHERE "id" = ${challengeId}
+    `;
+    const remaining = Math.max(0, maxAttempts - nextAttempts);
+    if (remaining === 0) {
+      throw new AppError(429, 'تجاوزت عدد المحاولات المسموح بها. أعد تسجيل الدخول لطلب كود جديد.', 'OTP_LOCKED');
+    }
+    throw new AppError(
+      401,
+      `كود التحقق غير صحيح. المحاولات المتبقية: ${remaining}`,
+      'OTP_WRONG_CODE'
+    );
+  }
+
+  await sql`
+    UPDATE "LoginOtpChallenge"
+    SET "consumedAt" = NOW() AT TIME ZONE 'UTC'
+    WHERE "id" = ${challengeId}
+  `;
+
+  return String(row.userId);
+}
+
+export async function resendLogin2faChallenge(challengeId: string): Promise<{
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}> {
+  await ensureLoginOtpTable();
+  const sql = getSql();
+  const rows = await sql<Row[]>`
+    SELECT c.*, u."name" AS "userName", u."role" AS "userRole"
+    FROM "LoginOtpChallenge" c
+    INNER JOIN "User" u ON u."id" = c."userId"
+    WHERE c."id" = ${challengeId}
+    LIMIT 1
+  `;
+  const row = rows[0];
+  if (!row || row.consumedAt) {
+    throw new AppError(400, 'جلسة التحقق غير صالحة أو منتهية. أعد تسجيل الدخول.', 'OTP_INVALID');
+  }
+
+  const lastSentAt = new Date(String(row.lastSentAt)).getTime();
+  const elapsedSeconds = Math.floor((Date.now() - lastSentAt) / 1000);
+  if (elapsedSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
+    const waitSeconds = OTP_RESEND_COOLDOWN_SECONDS - elapsedSeconds;
+    throw new AppError(
+      429,
+      `يرجى الانتظار ${waitSeconds} ثانية قبل إعادة إرسال الكود.`,
+      'OTP_COOLDOWN'
+    );
+  }
+
+  const code = generate6DigitOtp();
+  const codeHash = await hashOtpCode(challengeId, code);
+  const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000);
+  const storeName = await getStoreDisplayName();
+  const roleLabel = row.userRole === 'ADMIN' ? 'لوحة الإدارة' : 'حسابك';
+
+  const text =
+    `🔐 <b>كود تحقق جديد لتسجيل الدخول — ${escapeTelegramHtml(storeName)}</b>\n\n` +
+    `مرحباً ${escapeTelegramHtml(String(row.userName ?? ''))}،\n` +
+    `رمز الدخول الجديد إلى ${roleLabel} هو:\n\n` +
+    `<code>${code}</code>\n\n` +
+    `⏱ صالح لمدة <b>5 دقائق</b>. لا تشاركه مع أي شخص.`;
+
+  const outcome = await sendTelegramMessage({
+    chat_id: String(row.telegramChatId),
+    text,
+    parse_mode: 'HTML',
+  });
+
+  if (!outcome.ok) {
+    throw new AppError(502, 'تعذّر إعادة إرسال الكود عبر تيليجرام، حاول لاحقاً.', 'TELEGRAM_OTP_SEND_FAILED');
+  }
+
+  await sql`
+    UPDATE "LoginOtpChallenge"
+    SET
+      "codeHash" = ${codeHash},
+      "attempts" = 0,
+      "expiresAt" = ${expiresAt.toISOString()},
+      "lastSentAt" = NOW() AT TIME ZONE 'UTC'
+    WHERE "id" = ${challengeId}
+  `;
+
+  return {
+    expiresInSeconds: OTP_TTL_SECONDS,
+    resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS,
   };
 }
