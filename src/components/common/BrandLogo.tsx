@@ -15,8 +15,8 @@ export function BrandLogo({ inverted = false, compact = false }: BrandLogoProps)
         <img
           src={apiUrl(settings.logoUrl)}
           alt={settings.storeNameAr}
-          className={`h-10 w-10 rounded-2xl object-cover shadow-sm bg-sand-white ${
-            inverted ? 'border border-white/25' : 'border border-olive/15'
+          className={`h-9 w-9 sm:h-10 sm:w-10 rounded-xl object-cover bg-sand-white border ${
+            inverted ? 'border-white/20' : 'border-olive/12'
           }`}
         />
         {!compact && (
@@ -40,10 +40,10 @@ export function BrandLogo({ inverted = false, compact = false }: BrandLogoProps)
   return (
     <div className="flex items-center gap-3 select-none">
       <div
-        className={`relative flex h-10 w-10 items-center justify-center rounded-2xl shadow-card ring-1 ${
+        className={`relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border ${
           inverted
-            ? 'bg-sun text-olive-deep ring-white/20'
-            : 'bg-olive text-sand-white ring-olive-deep/10'
+            ? 'bg-sun text-olive-deep border-white/20'
+            : 'bg-olive text-sand-white border-olive-deep/10'
         }`}
       >
         <svg viewBox="0 0 36 36" className="h-6 w-6" fill="none" aria-hidden="true">

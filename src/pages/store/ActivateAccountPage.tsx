@@ -132,7 +132,7 @@ export function ActivateAccountPage() {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-md px-4 py-14">
-        <div className="h-80 rounded-[2rem] skeleton-shimmer" />
+        <div className="h-80 rounded-2xl skeleton-shimmer" />
       </div>
     );
   }
@@ -140,11 +140,11 @@ export function ActivateAccountPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="surface-plinth rounded-[2rem] p-8 space-y-4">
+        <div className="surface-clean rounded-2xl p-8 space-y-4">
           <h1 className="text-xl font-bold text-olive-deep">يرجى تسجيل الدخول أولاً</h1>
           <Link
             to={`/auth?redirect=${encodeURIComponent(`/activate-account?redirect=${redirectTarget}`)}`}
-            className="inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm btn-sun"
+            className="inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm btn-olive"
           >
             تسجيل الدخول
           </Link>
@@ -170,11 +170,11 @@ export function ActivateAccountPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
-      <div className="surface-plinth rounded-[2rem] p-7 sm:p-8 space-y-6 text-center">
+      <div className="surface-clean rounded-2xl p-7 sm:p-8 space-y-6 text-center">
         {/* Compact Header */}
         <div className="space-y-3">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-olive text-sun shadow-sm">
-            <ShieldCheck className="h-7 w-7" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-olive/10 text-olive">
+            <ShieldCheck className="h-6 w-6" />
           </div>
           <div className="space-y-1">
             <span className="inline-flex items-center rounded-full bg-sun-soft border border-sun-hover/40 px-3 py-0.5 text-[11px] font-bold text-olive-deep">

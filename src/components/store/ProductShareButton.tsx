@@ -71,7 +71,7 @@ export function ProductShareButton({ title, text, url }: ProductShareButtonProps
         aria-label="مشاركة المنتج"
         aria-expanded={open}
         title="مشاركة المنتج"
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-sand-white border border-olive/18 text-olive-deep shadow-xs hover:border-olive hover:bg-sun hover:text-ink-deep cursor-pointer transition-all"
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-white border border-olive/15 text-olive-deep hover:border-olive hover:bg-sand-frame/70 cursor-pointer transition-colors"
       >
         <Share2 className="h-4 w-4" />
       </button>
@@ -80,7 +80,7 @@ export function ProductShareButton({ title, text, url }: ProductShareButtonProps
         <div
           role="menu"
           aria-label="خيارات مشاركة المنتج"
-          className="absolute left-0 top-12 z-30 w-44 rounded-2xl border border-olive/15 bg-sand-white p-1.5 shadow-float"
+          className="absolute left-0 top-11 z-30 w-44 rounded-2xl border border-olive/12 bg-white p-1.5 shadow-card-hover"
         >
           <a
             role="menuitem"

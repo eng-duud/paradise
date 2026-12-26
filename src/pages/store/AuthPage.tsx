@@ -168,7 +168,7 @@ export function AuthPage() {
   if (otpChallengeId) {
     return (
       <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
-        <div className="surface-plinth rounded-[2rem] p-7 sm:p-9 space-y-6">
+        <div className="surface-clean rounded-2xl p-7 sm:p-9 space-y-6">
           <div className="flex flex-col items-center text-center space-y-2.5">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-olive text-sun shadow-sm">
               <Send className="h-6 w-6" />
@@ -242,7 +242,7 @@ export function AuthPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
-      <div className="surface-plinth rounded-[2rem] p-7 sm:p-9 space-y-6">
+      <div className="surface-clean rounded-2xl p-7 sm:p-9 space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
           <BrandLogo />
           <p className="text-xs font-medium text-ink-soft pt-1">

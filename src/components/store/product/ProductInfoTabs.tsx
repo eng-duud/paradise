@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { FileText, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
 import type { ShippingZoneDTO } from '@paradise/shared';
 
 type TabKey = 'details' | 'shipping' | 'returns';
@@ -10,15 +9,14 @@ interface ProductInfoTabsProps {
   sku: string | null;
   shippingPolicyAr: string;
   returnPolicyAr: string;
-  freeShippingThresholdYer: number | null;
   shippingZones: ShippingZoneDTO[];
   fmtYer: (amountYer: number) => string;
 }
 
-const TABS: Array<{ key: TabKey; label: string; Icon: typeof FileText }> = [
-  { key: 'details', label: 'تفاصيل المنتج', Icon: FileText },
-  { key: 'shipping', label: 'الشحن والتوصيل', Icon: Truck },
-  { key: 'returns', label: 'الاستبدال والاسترجاع', Icon: RefreshCw },
+const TABS: Array<{ key: TabKey; label: string }> = [
+  { key: 'details', label: 'التفاصيل' },
+  { key: 'shipping', label: 'الشحن' },
+  { key: 'returns', label: 'الاسترجاع' },
 ];
 
 export function ProductInfoTabs({
@@ -27,7 +25,6 @@ export function ProductInfoTabs({
   sku,
   shippingPolicyAr,
   returnPolicyAr,
-  freeShippingThresholdYer,
   shippingZones,
   fmtYer,
 }: ProductInfoTabsProps) {
@@ -60,17 +57,14 @@ export function ProductInfoTabs({
   };
 
   return (
-    <section
-      aria-label="معلومات المنتج والسياسات"
-      className="surface-plinth rounded-[1.4rem] sm:rounded-[1.75rem] overflow-hidden"
-    >
-      {/* WAI-ARIA Tab Bar */}
+    <section aria-label="معلومات المنتج والسياسات" className="pt-2">
+      {/* Clean Underline WAI-ARIA Tab Bar */}
       <div
         role="tablist"
         aria-label="تبويبات معلومات المنتج"
-        className="flex items-center gap-1 overflow-x-auto border-b border-olive/12 bg-sand-light/55 px-2 pt-2 sm:px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-center gap-6 overflow-x-auto border-b border-olive/12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {TABS.map(({ key, label, Icon }, idx) => {
+        {TABS.map(({ key, label }, idx) => {
           const selected = activeTab === key;
           return (
             <button
@@ -86,27 +80,26 @@ export function ProductInfoTabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => setActiveTab(key)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
-              className={`shrink-0 inline-flex items-center gap-2 rounded-t-xl px-3.5 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-olive ${
+              className={`shrink-0 pb-3 text-sm border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-olive ${
                 selected
-                  ? 'border-olive bg-sand-white text-olive-deep shadow-xs'
-                  : 'border-transparent text-ink-soft hover:text-olive-deep hover:bg-sand-white/50'
+                  ? 'border-olive text-olive-deep font-bold'
+                  : 'border-transparent text-ink-soft font-medium hover:text-olive-deep'
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
+              {label}
             </button>
           );
         })}
       </div>
 
-      {/* Tab Panels */}
-      <div className="bg-sand-white/80 p-4 sm:p-6">
+      {/* Clean Tab Panels */}
+      <div className="pt-5">
         {activeTab === 'details' && (
           <div
             id="product-panel-details"
             role="tabpanel"
             aria-labelledby="product-tab-details"
-            className="space-y-3"
+            className="space-y-3 max-w-3xl"
           >
             {descriptionAr || shortDescriptionAr ? (
               <p className="text-sm leading-loose text-ink-soft whitespace-pre-line">
@@ -116,10 +109,9 @@ export function ProductInfoTabs({
               <p className="text-sm text-ink-soft">لا توجد تفاصيل إضافية لهذا المنتج حالياً.</p>
             )}
             {sku && (
-              <div className="inline-flex items-center gap-2 rounded-lg bg-sand-light px-3 py-1.5 text-xs font-semibold text-olive-deep">
-                <span>رمز المنتج:</span>
-                <span className="font-latin tabular-nums">{sku}</span>
-              </div>
+              <p className="text-xs text-ink-soft/65 tabular-nums">
+                رمز المنتج: <span className="font-latin">{sku}</span>
+              </p>
             )}
           </div>
         )}
@@ -129,35 +121,29 @@ export function ProductInfoTabs({
             id="product-panel-shipping"
             role="tabpanel"
             aria-labelledby="product-tab-shipping"
-            className="space-y-4"
+            className="space-y-4 max-w-3xl"
           >
-            {freeShippingThresholdYer && (
-              <div className="inline-flex items-center gap-2 rounded-xl bg-olive/10 border border-olive/15 px-3.5 py-2 text-xs sm:text-sm font-bold text-olive-deep tabular-nums">
-                <Truck className="h-4 w-4 text-olive shrink-0" aria-hidden="true" />
-                <span>شحن مجاني للطلبات فوق {fmtYer(freeShippingThresholdYer)}</span>
-              </div>
-            )}
             {shippingPolicyAr ? (
               <p className="text-sm leading-loose text-ink-soft whitespace-pre-line">
                 {shippingPolicyAr}
               </p>
             ) : (
-              <p className="text-sm text-ink-soft">توصيل موثوق وسريع إلى جميع المحافظات المتاحة.</p>
+              <p className="text-sm text-ink-soft">توصيل متاح إلى جميع المحافظات المدرجة أدناه.</p>
             )}
             {shippingZones.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
                 {shippingZones.map((zone) => (
                   <div
                     key={zone.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-sand-light/75 border border-olive/10 px-3.5 py-2.5 text-xs"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-white border border-olive/10 px-4 py-3 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-olive-deep truncate">{zone.nameAr}</div>
+                      <div className="font-semibold text-olive-deep truncate">{zone.nameAr}</div>
                       {zone.estimatedDaysAr && (
-                        <div className="text-ink-soft mt-0.5">{zone.estimatedDaysAr}</div>
+                        <div className="text-ink-soft/75 mt-0.5">{zone.estimatedDaysAr}</div>
                       )}
                     </div>
-                    <span className="shrink-0 font-bold text-olive tabular-nums">
+                    <span className="shrink-0 font-semibold text-olive tabular-nums">
                       {zone.feeYer <= 0 ? 'مجاني' : fmtYer(zone.feeYer)}
                     </span>
                   </div>
@@ -172,7 +158,7 @@ export function ProductInfoTabs({
             id="product-panel-returns"
             role="tabpanel"
             aria-labelledby="product-tab-returns"
-            className="space-y-3"
+            className="max-w-3xl"
           >
             {returnPolicyAr ? (
               <p className="text-sm leading-loose text-ink-soft whitespace-pre-line">
@@ -183,10 +169,6 @@ export function ProductInfoTabs({
                 يرجى التواصل مع فريق خدمة العملاء للاستفسار عن شروط الاستبدال والاسترجاع.
               </p>
             )}
-            <div className="inline-flex items-center gap-2 rounded-xl bg-sand-light px-3.5 py-2 text-xs font-semibold text-olive-deep">
-              <ShieldCheck className="h-4 w-4 text-olive shrink-0" aria-hidden="true" />
-              <span>تثبيت سعر الصرف لحظة إتمام الطلب</span>
-            </div>
           </div>
         )}
       </div>

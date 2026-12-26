@@ -117,7 +117,7 @@ export function TrackOrderPage() {
   if (authLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12">
-        <div className="h-64 rounded-[2rem] skeleton-shimmer" />
+        <div className="h-64 rounded-2xl skeleton-shimmer" />
       </div>
     );
   }
@@ -125,15 +125,15 @@ export function TrackOrderPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <div className="surface-plinth rounded-[2rem] p-8 sm:p-10 space-y-5">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-olive text-sun shadow-xs">
+        <div className="surface-clean rounded-2xl p-8 sm:p-10 space-y-5">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-olive/10 text-olive">
             <Lock className="h-7 w-7" />
           </div>
           <div className="space-y-1.5">
             <h1 className="text-2xl font-extrabold text-olive-deep">تتبع الطلب</h1>
             <p className="text-sm text-ink-soft">سجّل دخولك لمتابعة حالة طلباتك وتحديثات التوصيل.</p>
           </div>
-          <Link to="/auth?redirect=/track-order" className="inline-flex rounded-xl px-6 py-3 text-sm btn-sun">
+          <Link to="/auth?redirect=/track-order" className="inline-flex rounded-xl px-6 py-3 text-sm btn-olive">
             تسجيل الدخول
           </Link>
         </div>
@@ -144,8 +144,8 @@ export function TrackOrderPage() {
   if (isPendingApproval) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <div className="surface-plinth rounded-[2rem] p-8 sm:p-10 space-y-5">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 border border-amber-300 text-amber-800">
+        <div className="surface-clean rounded-2xl p-8 sm:p-10 space-y-5">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 border border-amber-200 text-amber-800">
             <AlertTriangle className="h-7 w-7" />
           </div>
           <div className="space-y-1.5">
@@ -164,12 +164,12 @@ export function TrackOrderPage() {
   const activeStepIdx = order ? getStepIndex(order.status) : -1;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10 sm:px-6 space-y-8">
-      {/* Search Plinth */}
-      <div className="surface-plinth rounded-[2rem] p-6 sm:p-8 space-y-5">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10 sm:px-6 space-y-6">
+      {/* Search Card */}
+      <div className="surface-clean rounded-2xl p-6 sm:p-8 space-y-5">
         <div className="flex items-center gap-3.5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-olive text-sun shadow-xs">
-            <PackageSearch className="h-6 w-6" />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-olive/10 text-olive">
+            <PackageSearch className="h-5 w-5" />
           </span>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-olive-deep">تتبع الطلب</h1>
@@ -192,17 +192,17 @@ export function TrackOrderPage() {
           <button
             type="submit"
             disabled={loading}
-            className="sm:col-span-3 rounded-xl px-4 py-3 text-sm btn-sun cursor-pointer"
+            className="sm:col-span-3 rounded-xl px-4 py-3 text-sm btn-olive cursor-pointer"
           >
-            {loading ? 'جاري البحث...' : 'بحث عن الطلب'}
+            {loading ? 'جاري البحث...' : 'بحث'}
           </button>
         </form>
       </div>
 
       {order && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Status Overview Card */}
-          <div className="surface-glass rounded-[1.75rem] p-6 sm:p-7 space-y-5">
+          <div className="surface-clean rounded-2xl p-6 sm:p-7 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-ink-soft">رقم الطلب</p>
@@ -212,7 +212,7 @@ export function TrackOrderPage() {
                 <OrderStatusBadge status={order.status} />
                 <Link
                   to={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-olive-deep bg-sand-white border border-olive/18 hover:border-olive hover:bg-sun-soft"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold btn-outline-olive"
                 >
                   <FileText className="h-3.5 w-3.5 text-olive" />
                   الفاتورة / PDF
@@ -222,7 +222,7 @@ export function TrackOrderPage() {
 
             {/* Visual Order Lifecycle Progress Bar */}
             {order.status !== 'CANCELLED' && (
-              <div className="rounded-2xl bg-sand-white/85 border border-olive/12 p-4 sm:p-5">
+              <div className="rounded-xl bg-sand-white border border-olive/10 p-4 sm:p-5">
                 <ol className="grid grid-cols-5 gap-2">
                   {PROGRESS_STEPS.map((step, idx) => {
                     const reached = activeStepIdx >= idx;
@@ -231,19 +231,19 @@ export function TrackOrderPage() {
                       <li key={step.status} className="flex flex-col items-center text-center gap-2">
                         <div className="flex w-full items-center justify-center">
                           <span
-                            className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-xs font-extrabold tabular-nums transition-colors ${
+                            className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-xs font-bold tabular-nums transition-colors ${
                               reached
                                 ? current
-                                  ? 'bg-sun text-ink-deep ring-4 ring-sun/35'
+                                  ? 'bg-sun text-ink-deep ring-4 ring-sun/30'
                                   : 'bg-olive text-sand-white'
-                                : 'bg-sand-light text-ink-soft/60 border border-olive/15'
+                                : 'bg-sand-frame text-ink-soft/60'
                             }`}
                           >
                             {idx + 1}
                           </span>
                         </div>
                         <span
-                          className={`text-[10px] sm:text-xs font-bold leading-tight ${
+                          className={`text-[10px] sm:text-xs font-semibold leading-tight ${
                             reached ? 'text-olive-deep' : 'text-ink-soft/60'
                           }`}
                         >
@@ -256,7 +256,7 @@ export function TrackOrderPage() {
               </div>
             )}
 
-            <div className="rounded-xl bg-sand-white/85 border border-olive/14 p-4 text-sm text-ink-soft flex items-start gap-2.5 leading-relaxed">
+            <div className="rounded-xl bg-sand-white border border-olive/10 p-4 text-sm text-ink-soft flex items-start gap-2.5 leading-relaxed">
               {order.status === 'RECEIPT_REJECTED_RETRY' ? (
                 <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
               ) : order.status === 'DELIVERED' || order.status === 'CONFIRMED' ? (
@@ -271,7 +271,7 @@ export function TrackOrderPage() {
             {order.status === 'RECEIPT_REJECTED_RETRY' && (
               <form
                 onSubmit={handleReupload}
-                className="rounded-2xl bg-amber-50 border-2 border-amber-400/70 p-5 space-y-4"
+                className="rounded-2xl bg-amber-50 border border-amber-300 p-5 space-y-4"
               >
                 <div>
                   <h3 className="text-base font-bold text-amber-950">مطلوب إعادة رفع إيصال التحويل</h3>
@@ -298,7 +298,7 @@ export function TrackOrderPage() {
                   />
                 </div>
 
-                <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-500/60 bg-white/85 p-5 cursor-pointer hover:bg-white">
+                <label className="flex flex-col items-center justify-center rounded-xl border border-dashed border-amber-500/60 bg-white p-5 cursor-pointer hover:bg-amber-50/40">
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -306,7 +306,7 @@ export function TrackOrderPage() {
                     className="sr-only"
                   />
                   <UploadCloud className="h-6 w-6 text-amber-700 mb-1" />
-                  <span className="text-sm font-bold text-amber-950 text-center">
+                  <span className="text-sm font-semibold text-amber-950 text-center">
                     {newFile ? newFile.name : 'اضغط لاختيار صورة الإيصال الجديد (حد أقصى 5 ميجابايت)'}
                   </span>
                 </label>
@@ -323,40 +323,40 @@ export function TrackOrderPage() {
 
             {/* 4-Column Order Metrics Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-sm">
-              <div className="rounded-xl bg-sand-white/85 border border-olive/10 p-3.5">
+              <div className="rounded-xl bg-sand-white border border-olive/10 p-3.5">
                 <span className="text-xs text-ink-soft block mb-0.5">الإجمالي باليمني</span>
-                <span className="font-extrabold text-olive-deep tabular-nums">{fmtYer(order.totalYer)}</span>
+                <span className="font-bold text-olive-deep tabular-nums">{fmtYer(order.totalYer)}</span>
               </div>
-              <div className="rounded-xl bg-sand-white/85 border border-olive/10 p-3.5">
+              <div className="rounded-xl bg-sand-white border border-olive/10 p-3.5">
                 <span className="text-xs text-ink-soft block mb-0.5">المقابل بالسعودي</span>
-                <span className="font-extrabold text-olive tabular-nums">
+                <span className="font-bold text-olive tabular-nums">
                   {fmtSar(order.totalSarSnapshot, order.sarRoundingModeSnapshot)}
                 </span>
               </div>
-              <div className="rounded-xl bg-sand-white/85 border border-olive/10 p-3.5">
-                <span className="text-xs text-ink-soft block mb-0.5">سعر الصرف المثبّت</span>
-                <span className="font-bold text-olive-deep tabular-nums">{order.exchangeRateSnapshot} ر.ي</span>
+              <div className="rounded-xl bg-sand-white border border-olive/10 p-3.5">
+                <span className="text-xs text-ink-soft block mb-0.5">سعر الصرف</span>
+                <span className="font-semibold text-olive-deep tabular-nums">{order.exchangeRateSnapshot} ر.ي</span>
               </div>
-              <div className="rounded-xl bg-sand-white/85 border border-olive/10 p-3.5">
+              <div className="rounded-xl bg-sand-white border border-olive/10 p-3.5">
                 <span className="text-xs text-ink-soft block mb-0.5">المدينة</span>
-                <span className="font-bold text-olive-deep truncate block">{order.cityNameSnapshot}</span>
+                <span className="font-semibold text-olive-deep truncate block">{order.cityNameSnapshot}</span>
               </div>
             </div>
           </div>
 
           {/* 2-Column Items & Status Timeline Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-            <div className="surface-glass rounded-[1.75rem] p-6 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+            <div className="surface-clean rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="font-extrabold text-olive-deep">عناصر الطلب</h2>
-                <span className="text-xs font-bold text-olive tabular-nums">{order.items.length} عناصر</span>
+                <h2 className="font-bold text-olive-deep">عناصر الطلب</h2>
+                <span className="text-xs text-ink-soft/75 tabular-nums">{order.items.length} عناصر</span>
               </div>
               <ul className="divide-y divide-olive/10 text-sm">
                 {order.items.map((item) => (
                   <li key={item.id} className="py-3 flex justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-bold text-olive-deep leading-snug">{item.productNameAr}</p>
-                      <p className="text-xs text-ink-soft tabular-nums mt-0.5">
+                      <p className="font-semibold text-olive-deep leading-snug">{item.productNameAr}</p>
+                      <p className="text-xs text-ink-soft/75 tabular-nums mt-0.5">
                         {item.variantLabelAr ? `${item.variantLabelAr} • ` : ''}الكمية: {item.quantity}
                       </p>
                     </div>
@@ -366,18 +366,18 @@ export function TrackOrderPage() {
               </ul>
             </div>
 
-            <div className="surface-glass rounded-[1.75rem] p-6 space-y-4">
-              <h2 className="font-extrabold text-olive-deep">سجل التحديثات</h2>
+            <div className="surface-clean rounded-2xl p-6 space-y-4">
+              <h2 className="font-bold text-olive-deep">سجل التحديثات</h2>
               <ol className="space-y-4 text-sm relative">
                 {order.statusHistory.map((h) => (
-                  <li key={h.id} className="relative border-r-2 border-olive/35 pr-4 space-y-0.5">
+                  <li key={h.id} className="relative border-r-2 border-olive/25 pr-4 space-y-0.5">
                     <span
-                      className="absolute -right-[5px] top-1.5 h-2 w-2 rounded-full bg-olive ring-4 ring-sand-card"
+                      className="absolute -right-[5px] top-1.5 h-2 w-2 rounded-full bg-olive ring-4 ring-white"
                       aria-hidden="true"
                     />
-                    <div className="font-bold text-olive-deep">{ORDER_STATUS_LABELS[h.toStatus]}</div>
+                    <div className="font-semibold text-olive-deep">{ORDER_STATUS_LABELS[h.toStatus]}</div>
                     {h.note && <div className="text-xs text-ink-soft leading-relaxed">{h.note}</div>}
-                    <div className="text-[11px] text-ink-soft/75 tabular-nums">
+                    <div className="text-[11px] text-ink-soft/70 tabular-nums">
                       {new Date(h.createdAt).toLocaleString('ar-YE')}
                     </div>
                   </li>
@@ -385,12 +385,12 @@ export function TrackOrderPage() {
               </ol>
 
               {order.receipts.length > 0 && (
-                <div className="pt-4 border-t border-olive/12 space-y-2">
-                  <h3 className="text-xs font-bold text-olive">محاولات رفع الإيصال ({order.receipts.length})</h3>
+                <div className="pt-4 border-t border-olive/10 space-y-2">
+                  <h3 className="text-xs font-semibold text-olive">محاولات رفع الإيصال ({order.receipts.length})</h3>
                   {order.receipts.map((r) => (
                     <div
                       key={r.id}
-                      className="flex items-center justify-between text-xs bg-sand-white/85 border border-olive/10 rounded-xl px-3.5 py-2.5"
+                      className="flex items-center justify-between text-xs bg-sand-white border border-olive/10 rounded-xl px-3.5 py-2.5"
                     >
                       <span className="font-semibold text-olive-deep">{RECEIPT_STATUS_LABELS[r.status]}</span>
                       <span className="tabular-nums text-ink-soft">{new Date(r.uploadedAt).toLocaleDateString('ar-YE')}</span>

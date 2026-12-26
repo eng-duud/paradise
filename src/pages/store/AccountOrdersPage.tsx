@@ -28,7 +28,7 @@ export function AccountOrdersPage() {
   if (authLoading) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-4">
-        <div className="h-32 rounded-[1.75rem] skeleton-shimmer" />
+        <div className="h-32 rounded-2xl skeleton-shimmer" />
         <div className="h-28 rounded-2xl skeleton-shimmer" />
       </div>
     );
@@ -37,10 +37,10 @@ export function AccountOrdersPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="surface-plinth rounded-[2rem] p-10 space-y-4">
+        <div className="surface-clean rounded-2xl p-10 space-y-4">
           <h1 className="text-2xl font-extrabold text-olive-deep">يرجى تسجيل الدخول أولاً</h1>
           <p className="text-sm text-ink-soft">سجّل دخولك لاستعراض سجل طلباتك وحالتها.</p>
-          <Link to="/auth?redirect=/account/orders" className="inline-flex rounded-xl px-6 py-3 text-sm btn-sun">
+          <Link to="/auth?redirect=/account/orders" className="inline-flex rounded-xl px-6 py-3 text-sm btn-olive">
             تسجيل الدخول
           </Link>
         </div>
@@ -54,23 +54,23 @@ export function AccountOrdersPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10 sm:px-6 space-y-7">
       {/* Profile Header Card */}
-      <div className="surface-plinth rounded-[1.75rem] p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="surface-clean rounded-2xl p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-olive text-xl font-extrabold text-sun shadow-xs">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-olive text-lg font-bold text-sand-white">
             {initialLetter}
           </div>
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-xl sm:text-2xl font-extrabold text-olive-deep truncate">مرحباً، {user.name}</h1>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs font-bold ${
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs font-semibold ${
                   user.status === 'ACTIVE'
-                    ? 'bg-olive text-sand-white'
-                    : 'bg-amber-100 border border-amber-300 text-amber-950'
+                    ? 'bg-olive/10 text-olive-deep'
+                    : 'bg-amber-50 border border-amber-200 text-amber-900'
                 }`}
               >
                 {user.status === 'ACTIVE' ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-sun" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-olive" />
                 ) : (
                   <AlertTriangle className="h-3.5 w-3.5" />
                 )}
@@ -100,11 +100,11 @@ export function AccountOrdersPage() {
       </div>
 
       {isPendingApproval && (
-        <div className="rounded-2xl bg-amber-50 border-2 border-amber-400/70 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-2xl bg-amber-50 border border-amber-300 p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-base font-bold text-amber-950">حسابك بانتظار التفعيل</h2>
             <p className="text-xs text-amber-900 leading-relaxed">
-              وثّق حسابك عبر بوت تيليجرام التلقائي أو كود واتساب المتجر لتتمكن من إتمام الطلبات.
+              وثّق حسابك عبر بوت تيليجرام أو كود واتساب المتجر لتتمكن من إتمام الطلبات.
             </p>
           </div>
           <Link to="/activate-account" className="rounded-xl px-5 py-2.5 text-sm btn-sun">
@@ -114,9 +114,9 @@ export function AccountOrdersPage() {
       )}
 
       {!isPendingApproval && !user.telegramLinked && telegramEnabled && telegramBotUsername && (
-        <div className="rounded-2xl bg-sand-white/90 border border-olive/15 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="surface-clean rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-sun">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive/10 text-olive">
               <Send className="h-4 w-4" />
             </span>
             <p className="text-xs text-ink-soft leading-relaxed">
@@ -138,9 +138,9 @@ export function AccountOrdersPage() {
       {/* Orders Section */}
       <div className="space-y-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="section-title text-xl sm:text-2xl">طلباتي السابقة</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-olive-deep">طلباتي السابقة</h2>
           {!isLoading && orders.length > 0 && (
-            <span className="rounded-full bg-olive/10 px-3 py-0.5 text-xs font-bold text-olive-deep tabular-nums">
+            <span className="text-xs font-medium text-ink-soft/75 tabular-nums">
               {orders.length} طلب
             </span>
           )}
@@ -152,25 +152,25 @@ export function AccountOrdersPage() {
             <div className="h-28 rounded-2xl skeleton-shimmer" />
           </div>
         ) : orders.length === 0 ? (
-          <div className="surface-glass rounded-[1.75rem] p-12 text-center space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-olive/10 text-olive">
+          <div className="surface-clean rounded-2xl p-12 text-center space-y-4">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-olive/8 text-olive">
               <ShoppingBag className="h-7 w-7" />
             </div>
             <div className="space-y-1">
-              <p className="text-base font-extrabold text-olive-deep">لا توجد طلبات مسجلة في حسابك بعد</p>
+              <p className="text-base font-bold text-olive-deep">لا توجد طلبات مسجلة في حسابك بعد</p>
               <p className="text-sm text-ink-soft">تصفح منتجاتنا وابدأ أول طلب لك بكل سهولة.</p>
             </div>
-            <Link to="/products" className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm btn-sun">
+            <Link to="/products" className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm btn-olive">
               ابدأ التسوق
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5">
+          <div className="grid grid-cols-1 gap-3">
             {orders.map((order) => (
               <div
                 key={order.id}
-                className="surface-glass rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-sand-white/90 transition-colors"
+                className="surface-clean rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-olive/25 transition-colors"
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2.5">

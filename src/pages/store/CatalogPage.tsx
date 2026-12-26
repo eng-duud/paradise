@@ -32,9 +32,9 @@ const SORT_OPTIONS = [
 
 function readInitialGridCols(): 2 | 4 {
   try {
-    return window.localStorage.getItem(GRID_STORAGE_KEY) === '4' ? 4 : 2;
+    return window.localStorage.getItem(GRID_STORAGE_KEY) === '2' ? 2 : 4;
   } catch {
-    return 2;
+    return 4;
   }
 }
 
@@ -256,22 +256,22 @@ export function CatalogPage() {
 
   const gridClass =
     gridCols === 4
-      ? 'grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4'
-      : 'grid grid-cols-2 gap-3.5 sm:gap-5 lg:gap-6';
+      ? 'grid grid-cols-2 gap-x-3.5 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:grid-cols-4'
+      : 'grid grid-cols-2 gap-x-3.5 gap-y-6 sm:gap-x-5 sm:gap-y-8';
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 sm:px-6 space-y-5 sm:space-y-6">
       {/* Compact Single-Row Toolbar */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          {/* Right: Title + Count Pill */}
+          {/* Right: Title + Count */}
           <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <h1 className="section-title text-xl sm:text-3xl truncate">
+            <div className="flex items-baseline gap-2.5 min-w-0">
+              <h1 className="text-xl sm:text-3xl font-extrabold text-olive-deep tracking-tight truncate">
                 {activeCategoryObj ? activeCategoryObj.nameAr : 'جميع المنتجات'}
               </h1>
               {pagination && (
-                <span className="shrink-0 rounded-full bg-olive/10 px-2.5 py-0.5 text-[11px] sm:text-xs font-bold text-olive-deep tabular-nums">
+                <span className="shrink-0 text-xs font-medium text-ink-soft/75 tabular-nums">
                   {pagination.total} منتج
                 </span>
               )}
@@ -299,13 +299,13 @@ export function CatalogPage() {
               aria-expanded={searchOpen}
               aria-label="بحث في المنتجات"
               title="بحث"
-              className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+              className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                 searchOpen || urlSearch
-                  ? 'bg-olive text-sand-white border-olive shadow-xs'
-                  : 'bg-sand-white text-olive-deep border-olive/18 hover:border-olive/50'
+                  ? 'bg-olive text-sand-white border-olive'
+                  : 'bg-white text-olive-deep border-olive/15 hover:border-olive/45'
               }`}
             >
-              <Search className="h-[18px] w-[18px]" />
+              <Search className="h-4 w-4" />
             </button>
 
             {/* Sort Icon + Popover */}
@@ -317,17 +317,17 @@ export function CatalogPage() {
                 aria-expanded={sortOpen}
                 aria-label="ترتيب المنتجات"
                 title="ترتيب"
-                className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+                className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                   sortOpen || urlSort !== 'newest'
-                    ? 'bg-olive text-sand-white border-olive shadow-xs'
-                    : 'bg-sand-white text-olive-deep border-olive/18 hover:border-olive/50'
+                    ? 'bg-olive text-sand-white border-olive'
+                    : 'bg-white text-olive-deep border-olive/15 hover:border-olive/45'
                 }`}
               >
-                <ArrowUpDown className="h-[18px] w-[18px]" />
+                <ArrowUpDown className="h-4 w-4" />
                 {urlSort !== 'newest' && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-1.5 left-1.5 h-2 w-2 rounded-full bg-sun ring-2 ring-olive"
+                    className="absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full bg-sun"
                   />
                 )}
               </button>
@@ -341,7 +341,7 @@ export function CatalogPage() {
                     transition={{ duration: 0.16 }}
                     role="menu"
                     aria-label="خيارات الترتيب"
-                    className="absolute left-0 top-full mt-2 w-56 rounded-2xl surface-glass border border-olive/15 p-1.5 shadow-xl z-30"
+                    className="absolute left-0 top-full mt-2 w-56 rounded-2xl bg-white border border-olive/12 p-1.5 shadow-card-hover z-30"
                   >
                     {SORT_OPTIONS.map((opt) => {
                       const active = urlSort === opt.value;
@@ -355,10 +355,10 @@ export function CatalogPage() {
                             updateParams({ sort: opt.value === 'newest' ? null : opt.value });
                             setSortOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-right transition-colors cursor-pointer ${
+                          className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-right transition-colors cursor-pointer ${
                             active
-                              ? 'bg-olive/12 text-olive-deep'
-                              : 'text-ink-deep hover:bg-sand-light'
+                              ? 'bg-olive/10 text-olive-deep'
+                              : 'text-ink-deep hover:bg-sand-frame/70'
                           }`}
                         >
                           <span>{opt.label}</span>
@@ -380,53 +380,51 @@ export function CatalogPage() {
               }}
               aria-label="تصفية المنتجات"
               title="تصفية"
-              className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+              className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                 activeFilterCount > 0
-                  ? 'bg-olive text-sand-white border-olive shadow-xs'
-                  : 'bg-sand-white text-olive-deep border-olive/18 hover:border-olive/50'
+                  ? 'bg-olive text-sand-white border-olive'
+                  : 'bg-white text-olive-deep border-olive/15 hover:border-olive/45'
               }`}
             >
-              <SlidersHorizontal className="h-[18px] w-[18px]" />
+              <SlidersHorizontal className="h-4 w-4" />
               {activeFilterCount > 0 && (
-                <span className="absolute -top-1.5 -left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-sun px-1 text-[10px] font-extrabold text-ink-deep tabular-nums shadow-xs">
+                <span className="absolute -top-1.5 -left-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-sun px-1 text-[10px] font-bold text-ink-deep tabular-nums">
                   {activeFilterCount}
                 </span>
               )}
             </button>
 
-            {/* Grid Column Switcher (default ×2, toggleable ×4 on tablet/desktop) */}
+            {/* Grid Column Switcher (default ×4, toggleable ×2 on tablet/desktop) */}
             <div
               role="group"
               aria-label="تخطيط شبكة المنتجات"
-              className="hidden md:inline-flex items-center rounded-xl bg-sand-white/95 border border-olive/18 p-1 shadow-xs"
+              className="hidden md:inline-flex items-center rounded-xl bg-white border border-olive/15 p-0.5"
             >
-              <button
-                type="button"
-                onClick={() => handleGridColsChange(2)}
-                aria-pressed={gridCols === 2}
-                title="شبكة ×2"
-                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold cursor-pointer ${
-                  gridCols === 2
-                    ? 'bg-olive text-sand-white shadow-xs'
-                    : 'text-olive-deep hover:bg-olive/10'
-                }`}
-              >
-                <Grid2x2 className="h-3.5 w-3.5" />
-                <span className="tabular-nums">×2</span>
-              </button>
               <button
                 type="button"
                 onClick={() => handleGridColsChange(4)}
                 aria-pressed={gridCols === 4}
                 title="شبكة ×4"
-                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold cursor-pointer ${
                   gridCols === 4
-                    ? 'bg-olive text-sand-white shadow-xs'
-                    : 'text-olive-deep hover:bg-olive/10'
+                    ? 'bg-olive text-sand-white'
+                    : 'text-olive-deep hover:bg-olive/8'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="tabular-nums">×4</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleGridColsChange(2)}
+                aria-pressed={gridCols === 2}
+                title="شبكة ×2"
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold cursor-pointer ${
+                  gridCols === 2
+                    ? 'bg-olive text-sand-white'
+                    : 'text-olive-deep hover:bg-olive/8'
+                }`}
+              >
+                <Grid2x2 className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -444,7 +442,7 @@ export function CatalogPage() {
               className="overflow-hidden"
             >
               <div className="relative pt-1">
-                <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-olive/70 pointer-events-none mt-0.5" />
+                <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-olive/60 pointer-events-none mt-0.5" />
                 <input
                   ref={searchInputRef}
                   type="search"
@@ -462,7 +460,7 @@ export function CatalogPage() {
                   }}
                   placeholder="ابحث باسم المنتج أو الوصف..."
                   aria-label="ابحث في المنتجات"
-                  className="input-paradise pr-10 pl-10 py-2.5 text-sm shadow-xs"
+                  className="input-paradise pr-10 pl-10 py-2.5 text-sm"
                 />
                 <button
                   type="button"
@@ -496,10 +494,10 @@ export function CatalogPage() {
               const qs = next.toString();
               navigate(qs ? `/products?${qs}` : '/products');
             }}
-            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold border transition-all cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
               !urlCategory
-                ? 'bg-olive text-sand-white border-olive shadow-xs'
-                : 'bg-sand-white/90 text-olive-deep border-olive/15 hover:border-olive/45'
+                ? 'bg-olive text-sand-white border-olive'
+                : 'bg-white text-olive-deep border-olive/15 hover:border-olive/45'
             }`}
           >
             الكل
@@ -515,10 +513,10 @@ export function CatalogPage() {
                 const qs = next.toString();
                 navigate(qs ? `/category/${encodeURIComponent(cat.slug)}?${qs}` : `/category/${encodeURIComponent(cat.slug)}`);
               }}
-              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold border transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
                 urlCategory === cat.slug
-                  ? 'bg-olive text-sand-white border-olive shadow-xs'
-                  : 'bg-sand-white/90 text-olive-deep border-olive/15 hover:border-olive/45'
+                  ? 'bg-olive text-sand-white border-olive'
+                  : 'bg-white text-olive-deep border-olive/15 hover:border-olive/45'
               }`}
             >
               {cat.nameAr}
@@ -536,7 +534,7 @@ export function CatalogPage() {
                   setSearchDraft('');
                   updateParams({ search: null });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-sand-white border border-olive/20 px-3 py-1 text-[11px] font-bold text-olive-deep hover:border-olive cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-olive/15 px-3 py-1 text-[11px] font-semibold text-olive-deep hover:border-olive cursor-pointer"
               >
                 <span>بحث: {urlSearch}</span>
                 <X className="h-3 w-3 text-olive" />
@@ -549,7 +547,7 @@ export function CatalogPage() {
                   setMinDraft('');
                   updateParams({ minPrice: null });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-sand-white border border-olive/20 px-3 py-1 text-[11px] font-bold text-olive-deep hover:border-olive tabular-nums cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-olive/15 px-3 py-1 text-[11px] font-semibold text-olive-deep hover:border-olive tabular-nums cursor-pointer"
               >
                 <span>من {Number(urlMin).toLocaleString('en-US')} ر.ي</span>
                 <X className="h-3 w-3 text-olive" />
@@ -562,7 +560,7 @@ export function CatalogPage() {
                   setMaxDraft('');
                   updateParams({ maxPrice: null });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-sand-white border border-olive/20 px-3 py-1 text-[11px] font-bold text-olive-deep hover:border-olive tabular-nums cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-olive/15 px-3 py-1 text-[11px] font-semibold text-olive-deep hover:border-olive tabular-nums cursor-pointer"
               >
                 <span>إلى {Number(urlMax).toLocaleString('en-US')} ر.ي</span>
                 <X className="h-3 w-3 text-olive" />
@@ -575,7 +573,7 @@ export function CatalogPage() {
                   setInStockDraft(false);
                   updateParams({ inStock: null });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
               >
                 <span>المتوفر فقط</span>
                 <X className="h-3 w-3" />
@@ -584,7 +582,7 @@ export function CatalogPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="text-[11px] font-bold text-rose-800 hover:underline px-1.5 cursor-pointer"
+              className="text-[11px] font-semibold text-rose-800 hover:underline px-1.5 cursor-pointer"
             >
               مسح الكل
             </button>
@@ -596,26 +594,22 @@ export function CatalogPage() {
       {isLoading ? (
         <div className={gridClass}>
           {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="overflow-hidden rounded-[1.25rem] sm:rounded-[1.5rem] bg-sand-white border border-white/70 shadow-card"
-            >
-              <div className="aspect-square w-full skeleton-shimmer" />
-              <div className="p-3 sm:p-4 space-y-2.5">
-                <div className="h-3 w-1/3 rounded-full skeleton-shimmer" />
+            <div key={i} className="space-y-3">
+              <div className="aspect-square w-full rounded-2xl skeleton-shimmer" />
+              <div className="space-y-2">
                 <div className="h-4 w-4/5 rounded-full skeleton-shimmer" />
-                <div className="h-5 w-1/2 rounded-full skeleton-shimmer mt-3" />
+                <div className="h-4 w-2/5 rounded-full skeleton-shimmer" />
               </div>
             </div>
           ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="surface-plinth rounded-[2rem] p-12 sm:p-16 text-center space-y-4">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-olive/10 text-olive">
-            <PackageOpen className="h-8 w-8" />
+        <div className="surface-clean rounded-2xl p-12 sm:p-16 text-center space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-olive/8 text-olive">
+            <PackageOpen className="h-7 w-7" />
           </div>
           <div className="space-y-1.5">
-            <p className="text-lg font-extrabold text-olive-deep">لم نجد منتجات تطابق بحثك</p>
+            <p className="text-lg font-bold text-olive-deep">لم نجد منتجات تطابق بحثك</p>
             <p className="text-sm text-ink-soft max-w-md mx-auto">
               جرّب تغيير الكلمات المفتاحية أو مسح الفلاتر لعرض جميع المنتجات المتوفرة.
             </p>
@@ -623,7 +617,7 @@ export function CatalogPage() {
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-2 rounded-xl px-6 py-2.5 text-sm btn-sun cursor-pointer"
+            className="mt-2 rounded-xl px-6 py-2.5 text-sm btn-olive cursor-pointer"
           >
             عرض جميع المنتجات
           </button>
@@ -646,7 +640,7 @@ export function CatalogPage() {
                 disabled={urlPage <= 1}
                 onClick={() => updateParams({ page: String(urlPage - 1) })}
                 aria-label="الصفحة السابقة"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-sand-white border border-olive/15 text-olive-deep hover:border-olive disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white border border-olive/15 text-olive-deep hover:border-olive disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -659,10 +653,10 @@ export function CatalogPage() {
                     type="button"
                     onClick={() => updateParams({ page: String(pageNum) })}
                     aria-current={pageNum === urlPage ? 'page' : undefined}
-                    className={`h-10 min-w-10 rounded-xl px-3 text-sm font-bold tabular-nums cursor-pointer border ${
+                    className={`h-9 min-w-9 rounded-xl px-3 text-sm font-semibold tabular-nums cursor-pointer border ${
                       pageNum === urlPage
-                        ? 'bg-olive text-sand-white border-olive shadow-xs'
-                        : 'bg-sand-white text-olive-deep border-olive/15 hover:border-olive/40'
+                        ? 'bg-olive text-sand-white border-olive'
+                        : 'bg-white text-olive-deep border-olive/15 hover:border-olive/40'
                     }`}
                   >
                     {pageNum}
@@ -675,7 +669,7 @@ export function CatalogPage() {
                 disabled={urlPage >= pagination.totalPages}
                 onClick={() => updateParams({ page: String(urlPage + 1) })}
                 aria-label="الصفحة التالية"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-sand-white border border-olive/15 text-olive-deep hover:border-olive disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white border border-olive/15 text-olive-deep hover:border-olive disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -694,7 +688,7 @@ export function CatalogPage() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setFilterOpen(false)}
-              className="fixed inset-0 bg-ink-deep/45 backdrop-blur-xs"
+              className="fixed inset-0 bg-ink-deep/40 backdrop-blur-xs"
             />
             <motion.form
               onSubmit={applyDrawerFilters}
@@ -702,18 +696,18 @@ export function CatalogPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 40 }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="fixed inset-x-0 bottom-0 sm:inset-y-0 sm:left-0 sm:right-auto sm:w-96 rounded-t-[1.75rem] sm:rounded-none sm:rounded-r-[1.75rem] bg-sand-white border border-olive/15 shadow-2xl p-5 sm:p-6 flex flex-col max-h-[85vh] sm:max-h-none"
+              className="fixed inset-x-0 bottom-0 sm:inset-y-0 sm:left-0 sm:right-auto sm:w-96 rounded-t-2xl sm:rounded-none sm:rounded-r-2xl bg-sand-white border border-olive/12 p-5 sm:p-6 flex flex-col max-h-[85vh] sm:max-h-none"
             >
               {/* Mobile drag handle */}
-              <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-olive/20 sm:hidden" />
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-olive/20 sm:hidden" />
 
               <div className="flex items-center justify-between border-b border-olive/10 pb-3.5">
-                <h2 className="text-lg font-extrabold text-olive-deep">تصفية المنتجات</h2>
+                <h2 className="text-lg font-bold text-olive-deep">تصفية المنتجات</h2>
                 <button
                   type="button"
                   onClick={() => setFilterOpen(false)}
                   aria-label="إغلاق نافذة التصفية"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl text-olive-deep hover:bg-olive/10 cursor-pointer"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl text-olive-deep hover:bg-olive/8 cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -722,10 +716,10 @@ export function CatalogPage() {
               <div className="flex-1 overflow-y-auto py-5 space-y-6">
                 {/* Price Range */}
                 <div className="space-y-3">
-                  <div className="text-xs font-bold text-olive-deep">نطاق السعر (ر.ي)</div>
+                  <div className="text-xs font-semibold text-olive-deep">نطاق السعر (ر.ي)</div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label htmlFor="filter-min-price" className="text-[11px] font-semibold text-ink-soft">
+                      <label htmlFor="filter-min-price" className="text-[11px] font-medium text-ink-soft">
                         الحد الأدنى
                       </label>
                       <input
@@ -739,7 +733,7 @@ export function CatalogPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <label htmlFor="filter-max-price" className="text-[11px] font-semibold text-ink-soft">
+                      <label htmlFor="filter-max-price" className="text-[11px] font-medium text-ink-soft">
                         الحد الأعلى
                       </label>
                       <input
@@ -755,10 +749,10 @@ export function CatalogPage() {
                   </div>
                 </div>
 
-                {/* In-Stock Toggle Card */}
-                <label className="flex items-center justify-between gap-4 rounded-2xl border border-olive/15 bg-sand-light/45 p-4 cursor-pointer hover:border-olive/40">
+                {/* In-Stock Toggle */}
+                <label className="flex items-center justify-between gap-4 rounded-xl border border-olive/12 bg-white p-4 cursor-pointer hover:border-olive/35">
                   <div>
-                    <div className="text-sm font-bold text-olive-deep">المتوفر فقط</div>
+                    <div className="text-sm font-semibold text-olive-deep">المتوفر فقط</div>
                     <div className="text-xs text-ink-soft mt-0.5">إخفاء المنتجات التي نفدت كميتها</div>
                   </div>
                   <input
@@ -771,13 +765,13 @@ export function CatalogPage() {
               </div>
 
               <div className="flex items-center gap-2.5 border-t border-olive/10 pt-4">
-                <button type="submit" className="flex-1 rounded-xl py-3 text-sm btn-olive cursor-pointer">
-                  تطبيق الفلاتر
+                <button type="submit" className="flex-1 rounded-xl py-2.5 text-sm btn-olive cursor-pointer">
+                  تطبيق
                 </button>
                 <button
                   type="button"
                   onClick={resetDrawerFilters}
-                  className="rounded-xl px-4 py-3 text-sm btn-outline-olive cursor-pointer"
+                  className="rounded-xl px-4 py-2.5 text-sm btn-outline-olive cursor-pointer"
                 >
                   إعادة ضبط
                 </button>

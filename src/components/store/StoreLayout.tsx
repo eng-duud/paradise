@@ -67,10 +67,10 @@ export function StoreLayout() {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center gap-2 text-sm font-semibold px-3.5 py-2 rounded-xl transition-all ${
+    `inline-flex items-center text-sm px-3 py-1.5 rounded-lg transition-colors ${
       isActive
-        ? 'bg-olive text-sand-white shadow-xs'
-        : 'text-olive-deep/90 hover:bg-sand-white/75 hover:text-olive-deep'
+        ? 'text-olive-deep font-bold bg-olive/8'
+        : 'text-ink-soft font-medium hover:text-olive-deep hover:bg-olive/5'
     }`;
 
   const socialEntries = Object.entries(settings.socialLinks ?? {}).filter(
@@ -107,28 +107,26 @@ export function StoreLayout() {
   const hasPolicies = Boolean(settings.shippingPolicyAr || settings.returnPolicyAr);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* Announcement Bar (configured from Admin Settings) */}
+    <div className="flex min-h-screen flex-col bg-sand-white text-ink">
+      {/* Slim Announcement Bar (configured from Admin Settings) */}
       {settings.announcementEnabled && settings.announcementText && (
-        <div className="bg-olive-deep text-sand-light text-xs sm:text-[13px] font-medium py-2.5 px-4 text-center border-b border-white/10">
+        <div className="bg-olive-deep text-sand-light/90 text-xs font-medium py-1.5 px-4 text-center">
           {settings.announcementLink ? (
             isExternalHref(settings.announcementLink) ? (
               <a
                 href={settings.announcementLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-sun transition-colors inline-flex items-center justify-center gap-2"
+                className="hover:text-sand-white transition-colors"
               >
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-sun shrink-0" />
-                <span>{settings.announcementText}</span>
+                {settings.announcementText}
               </a>
             ) : (
               <Link
                 to={settings.announcementLink}
-                className="hover:text-sun transition-colors inline-flex items-center justify-center gap-2"
+                className="hover:text-sand-white transition-colors"
               >
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-sun shrink-0" />
-                <span>{settings.announcementText}</span>
+                {settings.announcementText}
               </Link>
             )
           ) : (
@@ -137,15 +135,15 @@ export function StoreLayout() {
         </div>
       )}
 
-      {/* Sticky Glass Header */}
-      <header className="sticky top-0 z-40 border-b border-white/60 bg-sand-light/85 backdrop-blur-xl shadow-[0_6px_24px_-14px_rgba(38,40,24,0.18)]">
+      {/* Flat Hairline Sticky Header */}
+      <header className="sticky top-0 z-40 border-b border-olive/10 bg-sand-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 sm:gap-5 px-4 py-3 sm:px-6">
           {/* Right Zone: Mobile Trigger + Brand */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-sand-white/80 border border-olive/15 text-olive-deep hover:bg-sand-white lg:hidden cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-olive-deep hover:bg-olive/6 lg:hidden cursor-pointer"
               aria-label={mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
               aria-expanded={mobileMenuOpen}
             >
@@ -156,8 +154,8 @@ export function StoreLayout() {
             </Link>
           </div>
 
-          {/* Center Zone: Primary Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 rounded-2xl bg-sand-white/55 border border-white/70 p-1" aria-label="التنقل الرئيسي">
+          {/* Center Zone: Clean Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-1" aria-label="التنقل الرئيسي">
             <NavLink to="/" end className={navLinkClass}>
               الرئيسية
             </NavLink>
@@ -171,34 +169,25 @@ export function StoreLayout() {
 
           {/* Search Bar */}
           <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-xs items-center relative">
-            <Search className="absolute right-3.5 h-4 w-4 text-olive/65 pointer-events-none" />
+            <Search className="absolute right-3.5 h-4 w-4 text-olive/60 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث عن منتج..."
               aria-label="ابحث عن منتج"
-              className="w-full rounded-xl border border-olive/18 bg-sand-white/90 py-2.5 pr-10 pl-3.5 text-sm text-ink outline-none placeholder:text-ink-soft/50 focus:border-olive focus:bg-sand-white focus:ring-3 focus:ring-sun/30"
+              className="w-full rounded-full border border-transparent bg-sand-frame/75 py-2 pr-9 pl-3.5 text-sm text-ink outline-none placeholder:text-ink-soft/50 focus:border-olive/30 focus:bg-white"
             />
           </form>
 
-          {/* Left Zone: Exchange Rate, Account, Cart */}
-          <div className="flex items-center gap-2 shrink-0">
-            {settings.showSarEquivalent && (
-              <span
-                className="hidden xl:inline-flex items-center rounded-xl bg-sand-white/85 border border-olive/15 px-3 py-2 text-[11px] font-semibold text-olive-deep tabular-nums"
-                title="سعر الصرف المعتمد"
-              >
-                1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar} {settings.primaryCurrencyLabel}
-              </span>
-            )}
-
+          {/* Left Zone: Account, Cart */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               to={accountHref}
-              className={`flex h-10 items-center gap-2 rounded-xl border px-3 sm:px-3.5 text-sm font-semibold ${
+              className={`flex h-10 items-center gap-2 rounded-xl px-2.5 sm:px-3 text-sm font-medium transition-colors ${
                 isPendingApproval
-                  ? 'bg-amber-100 border-amber-400/80 text-amber-950 hover:bg-amber-200'
-                  : 'bg-sand-white/85 border-olive/15 text-olive-deep hover:bg-sand-white hover:border-olive/35'
+                  ? 'bg-amber-50 border border-amber-300/80 text-amber-950 hover:bg-amber-100'
+                  : 'text-olive-deep hover:bg-olive/6'
               }`}
               title={
                 user
@@ -217,13 +206,13 @@ export function StoreLayout() {
             <button
               type="button"
               onClick={openDrawer}
-              className="relative flex h-10 items-center gap-2 rounded-xl px-3.5 sm:px-4 text-sm btn-sun cursor-pointer"
+              className="relative flex h-10 items-center gap-2 rounded-xl bg-olive px-3.5 text-sm font-semibold text-sand-white hover:bg-olive-hover cursor-pointer"
               aria-label="فتح سلة التسوق"
             >
               <ShoppingBag className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">السلة</span>
               {totalCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-olive-deep px-1.5 text-[11px] font-bold text-sun tabular-nums">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-sun px-1.5 text-[11px] font-bold text-ink-deep tabular-nums">
                   {totalCount}
                 </span>
               )}
@@ -236,27 +225,27 @@ export function StoreLayout() {
         <Outlet />
       </main>
 
-      {/* Editorial Luxury Footer powered by Admin Site Settings */}
-      <footer className="mt-20 bg-gradient-to-b from-olive to-olive-dark text-sand-light border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-16">
+      {/* Clean Minimal Footer powered by Admin Site Settings */}
+      <footer className="mt-16 bg-olive-deep text-sand-light/85 border-t border-olive/15">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-14">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
             {/* Brand & About */}
-            <div className="lg:col-span-4 space-y-4">
+            <div className="lg:col-span-5 space-y-4">
               <BrandLogo inverted />
               {(settings.footerAboutAr || settings.descriptionAr) && (
-                <p className="text-sm leading-relaxed text-sand-light/85 max-w-sm">
+                <p className="text-sm leading-relaxed text-sand-light/75 max-w-sm">
                   {settings.footerAboutAr || settings.descriptionAr}
                 </p>
               )}
               {socialEntries.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-2">
+                <div className="flex flex-wrap gap-2 pt-1">
                   {socialEntries.map(([key, url]) => (
                     <a
                       key={key}
                       href={url!}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-xl bg-white/10 border border-white/10 px-3 py-1.5 text-xs font-semibold text-sand-white hover:bg-sun hover:text-ink-deep hover:border-sun"
+                      className="rounded-lg bg-white/8 px-3 py-1.5 text-xs font-medium text-sand-light/90 hover:bg-white/15 hover:text-sand-white"
                     >
                       {socialLabels[key] ?? key}
                     </a>
@@ -266,27 +255,27 @@ export function StoreLayout() {
             </div>
 
             {/* Quick Links */}
-            <div className="lg:col-span-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-sun mb-4">روابط سريعة</h3>
-              <ul className="space-y-2.5 text-sm text-sand-light/85">
+            <div className="lg:col-span-3">
+              <h3 className="text-xs font-bold text-sand-white mb-4">روابط سريعة</h3>
+              <ul className="space-y-2.5 text-sm text-sand-light/75">
                 <li>
-                  <Link to="/" className="hover:text-sun transition-colors">
+                  <Link to="/" className="hover:text-sand-white transition-colors">
                     الرئيسية
                   </Link>
                 </li>
                 <li>
-                  <Link to="/products" className="hover:text-sun transition-colors">
+                  <Link to="/products" className="hover:text-sand-white transition-colors">
                     جميع المنتجات
                   </Link>
                 </li>
                 <li>
-                  <Link to="/track-order" className="inline-flex items-center gap-1.5 hover:text-sun transition-colors">
-                    <PackageSearch className="h-4 w-4 text-sun/90" />
+                  <Link to="/track-order" className="inline-flex items-center gap-1.5 hover:text-sand-white transition-colors">
+                    <PackageSearch className="h-4 w-4 text-sand-light/60" />
                     تتبع الطلب
                   </Link>
                 </li>
                 <li>
-                  <Link to={accountHref} className="hover:text-sun transition-colors">
+                  <Link to={accountHref} className="hover:text-sand-white transition-colors">
                     {user ? (isPendingApproval ? 'تفعيل الحساب' : 'طلباتي') : 'تسجيل الدخول'}
                   </Link>
                 </li>
@@ -295,12 +284,12 @@ export function StoreLayout() {
 
             {/* Contact Info */}
             {hasContactInfo && (
-              <div className="lg:col-span-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-sun mb-4">التواصل</h3>
-                <ul className="space-y-3 text-sm text-sand-light/85">
+              <div className="lg:col-span-4">
+                <h3 className="text-xs font-bold text-sand-white mb-4">التواصل</h3>
+                <ul className="space-y-2.5 text-sm text-sand-light/75">
                   {settings.contactPhone && (
                     <li className="flex items-center gap-2.5">
-                      <Phone className="h-4 w-4 text-sun shrink-0" />
+                      <Phone className="h-4 w-4 text-sand-light/60 shrink-0" />
                       <span dir="ltr" className="tabular-nums">
                         {settings.contactPhone}
                       </span>
@@ -308,13 +297,13 @@ export function StoreLayout() {
                   )}
                   {settings.contactWhatsappDisplay && whatsappDigits && (
                     <li className="flex items-center gap-2.5">
-                      <MessageCircle className="h-4 w-4 text-sun shrink-0" />
+                      <MessageCircle className="h-4 w-4 text-sand-light/60 shrink-0" />
                       <a
                         href={`https://wa.me/${whatsappDigits}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         dir="ltr"
-                        className="hover:text-sun tabular-nums"
+                        className="hover:text-sand-white tabular-nums"
                       >
                         {settings.contactWhatsappDisplay}
                       </a>
@@ -322,49 +311,56 @@ export function StoreLayout() {
                   )}
                   {settings.contactEmail && (
                     <li className="flex items-center gap-2.5">
-                      <Mail className="h-4 w-4 text-sun shrink-0" />
+                      <Mail className="h-4 w-4 text-sand-light/60 shrink-0" />
                       <span className="truncate">{settings.contactEmail}</span>
                     </li>
                   )}
                   {settings.addressAr && (
                     <li className="flex items-start gap-2.5">
-                      <MapPin className="h-4 w-4 text-sun shrink-0 mt-0.5" />
+                      <MapPin className="h-4 w-4 text-sand-light/60 shrink-0 mt-0.5" />
                       <span className="leading-relaxed">{settings.addressAr}</span>
                     </li>
                   )}
                   {settings.workingHoursAr && (
                     <li className="flex items-center gap-2.5">
-                      <Clock className="h-4 w-4 text-sun shrink-0" />
+                      <Clock className="h-4 w-4 text-sand-light/60 shrink-0" />
                       <span>{settings.workingHoursAr}</span>
                     </li>
                   )}
                 </ul>
               </div>
             )}
-
-            {/* Policies */}
-            {hasPolicies && (
-              <div className="lg:col-span-3 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-sun mb-4">السياسات</h3>
-                {settings.shippingPolicyAr && (
-                  <p className="text-xs leading-relaxed text-sand-light/80">{settings.shippingPolicyAr}</p>
-                )}
-                {settings.returnPolicyAr && (
-                  <p className="text-xs leading-relaxed text-sand-light/80 border-t border-white/15 pt-3">
-                    {settings.returnPolicyAr}
-                  </p>
-                )}
-              </div>
-            )}
           </div>
 
-          <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-sand-light/75">
+          {hasPolicies && (
+            <div className="mt-10 border-t border-white/10 pt-5 space-y-2 text-xs text-sand-light/70">
+              {settings.shippingPolicyAr && (
+                <details className="group">
+                  <summary className="cursor-pointer list-none font-medium text-sand-light/85 hover:text-sand-white inline-flex items-center gap-1.5">
+                    <span>سياسة الشحن والتوصيل</span>
+                    <span className="text-[10px] opacity-60 group-open:rotate-180 transition-transform">▾</span>
+                  </summary>
+                  <p className="mt-2 max-w-3xl leading-relaxed text-sand-light/70">
+                    {settings.shippingPolicyAr}
+                  </p>
+                </details>
+              )}
+              {settings.returnPolicyAr && (
+                <details className="group">
+                  <summary className="cursor-pointer list-none font-medium text-sand-light/85 hover:text-sand-white inline-flex items-center gap-1.5">
+                    <span>سياسة الاستبدال والاسترجاع</span>
+                    <span className="text-[10px] opacity-60 group-open:rotate-180 transition-transform">▾</span>
+                  </summary>
+                  <p className="mt-2 max-w-3xl leading-relaxed text-sand-light/70">
+                    {settings.returnPolicyAr}
+                  </p>
+                </details>
+              )}
+            </div>
+          )}
+
+          <div className="mt-8 border-t border-white/10 pt-5 text-xs text-sand-light/60">
             <p>{settings.copyrightText || `© ${new Date().getFullYear()} ${settings.storeNameAr}`}</p>
-            {settings.showSarEquivalent && (
-              <p className="rounded-lg bg-white/8 px-3 py-1.5 font-medium tabular-nums">
-                1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar} {settings.primaryCurrencyLabel}
-              </p>
-            )}
           </div>
         </div>
       </footer>
@@ -379,20 +375,20 @@ export function StoreLayout() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 z-50 bg-olive-deep/45 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-50 bg-olive-deep/40 backdrop-blur-xs lg:hidden"
             />
             <motion.aside
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 340, damping: 34 }}
-              className="fixed inset-y-0 right-0 z-50 flex w-[84vw] max-w-xs flex-col bg-sand-card shadow-2xl border-l border-white/70 lg:hidden"
+              className="fixed inset-y-0 right-0 z-50 flex w-[84vw] max-w-xs flex-col bg-sand-white border-l border-olive/10 lg:hidden"
               role="dialog"
               aria-modal="true"
               aria-label="القائمة الرئيسية"
             >
               {/* Drawer Header */}
-              <div className="flex items-center justify-between border-b border-olive/12 bg-sand-white/75 px-5 py-4">
+              <div className="flex items-center justify-between border-b border-olive/10 px-5 py-4">
                 <Link
                   to="/"
                   onClick={() => setMobileMenuOpen(false)}
@@ -404,7 +400,7 @@ export function StoreLayout() {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-olive/15 bg-sand-white text-olive-deep hover:bg-sand-light cursor-pointer"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl text-olive-deep hover:bg-olive/8 cursor-pointer"
                   aria-label="إغلاق القائمة"
                 >
                   <X className="h-4 w-4" />
@@ -414,18 +410,18 @@ export function StoreLayout() {
               {/* Drawer Body */}
               <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
                 <form onSubmit={handleSearch} className="relative flex items-center">
-                  <Search className="absolute right-3.5 h-4 w-4 text-olive/70 pointer-events-none" />
+                  <Search className="absolute right-3.5 h-4 w-4 text-olive/60 pointer-events-none" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="ابحث عن منتج..."
                     aria-label="ابحث عن منتج"
-                    className="input-paradise pr-10 py-2.5 text-sm"
+                    className="w-full rounded-full border border-transparent bg-sand-frame/80 py-2.5 pr-10 pl-3.5 text-sm text-ink outline-none placeholder:text-ink-soft/50 focus:border-olive/30 focus:bg-white"
                   />
                 </form>
 
-                <nav className="flex flex-col gap-1.5" aria-label="قائمة الجوال">
+                <nav className="flex flex-col gap-1" aria-label="قائمة الجوال">
                   {[
                     { to: '/', label: 'الرئيسية', icon: Home, end: true },
                     { to: '/products', label: 'المنتجات', icon: LayoutGrid },
@@ -437,10 +433,10 @@ export function StoreLayout() {
                       end={end}
                       onClick={() => setMobileMenuOpen(false)}
                       className={({ isActive }) =>
-                        `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-bold transition-all ${
+                        `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
                           isActive
-                            ? 'bg-olive text-sand-white shadow-xs'
-                            : 'text-olive-deep/90 hover:bg-sand-white/85'
+                            ? 'bg-olive text-sand-white font-bold'
+                            : 'text-olive-deep font-medium hover:bg-olive/6'
                         }`
                       }
                     >
@@ -453,10 +449,10 @@ export function StoreLayout() {
                     to="/cart"
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-bold transition-all ${
+                      `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
                         isActive
-                          ? 'bg-olive text-sand-white shadow-xs'
-                          : 'text-olive-deep/90 hover:bg-sand-white/85'
+                          ? 'bg-olive text-sand-white font-bold'
+                          : 'text-olive-deep font-medium hover:bg-olive/6'
                       }`
                     }
                   >
@@ -473,12 +469,12 @@ export function StoreLayout() {
                     to={accountHref}
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-bold transition-all ${
+                      `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
                         isActive
-                          ? 'bg-olive text-sand-white shadow-xs'
+                          ? 'bg-olive text-sand-white font-bold'
                           : isPendingApproval
-                            ? 'bg-amber-100/90 text-amber-950 border border-amber-300/70'
-                            : 'text-olive-deep/90 hover:bg-sand-white/85'
+                            ? 'bg-amber-50 text-amber-950 border border-amber-300/70 font-semibold'
+                            : 'text-olive-deep font-medium hover:bg-olive/6'
                       }`
                     }
                   >
@@ -491,26 +487,18 @@ export function StoreLayout() {
               </div>
 
               {/* Drawer Footer */}
-              {(settings.showSarEquivalent || whatsappDigits) && (
-                <div className="border-t border-olive/12 bg-sand-white/70 p-4 space-y-2.5">
-                  {settings.showSarEquivalent && (
-                    <div className="rounded-xl bg-sand-card border border-olive/12 px-3 py-2 text-xs font-semibold text-olive-deep tabular-nums text-center">
-                      1 {settings.secondaryCurrencyLabel} = {settings.exchangeRateYerPerSar}{' '}
-                      {settings.primaryCurrencyLabel}
-                    </div>
-                  )}
-                  {whatsappDigits && (
-                    <a
-                      href={`https://wa.me/${whatsappDigits}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2.5 text-xs font-bold text-white shadow-xs"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      تواصل عبر واتساب
-                    </a>
-                  )}
+              {whatsappDigits && (
+                <div className="border-t border-olive/10 p-4">
+                  <a
+                    href={`https://wa.me/${whatsappDigits}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-2.5 text-xs font-semibold text-white"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    تواصل عبر واتساب
+                  </a>
                 </div>
               )}
             </motion.aside>
