@@ -83,7 +83,7 @@ export function ProductCard3D({ product }: ProductCard3DProps) {
 
       {/* Minimal Content Block */}
       <div className="flex flex-1 flex-col min-w-0 pt-3">
-        <h3 className="text-xs sm:text-sm font-semibold text-olive-deep leading-snug line-clamp-2 group-hover:text-olive transition-colors">
+        <h3 className="font-heading text-[13px] sm:text-[15px] font-bold text-olive-deep leading-snug line-clamp-2 group-hover:text-olive transition-colors">
           {product.nameAr}
         </h3>
 

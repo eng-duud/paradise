@@ -4,19 +4,18 @@ import { useSiteConfig } from '../../context/SiteConfigContext';
 export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVariant }) {
   const { settings } = useSiteConfig();
   return (
-    <div className="relative h-full w-full min-h-[200px] sm:min-h-[320px] lg:min-h-[460px] overflow-hidden rounded-xl lg:rounded-[2rem] flex items-center justify-center p-2 sm:p-6">
+    <div className="relative h-full w-full min-h-[240px] sm:min-h-[340px] lg:min-h-[460px] flex items-center justify-center p-2 sm:p-4">
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 50% 40%, rgba(251,248,242,0.95) 0%, rgba(239,229,211,0.62) 52%, rgba(216,195,160,0.18) 88%)',
+            'radial-gradient(ellipse 68% 68% at 50% 48%, rgba(251,248,242,0.82) 0%, rgba(243,237,226,0) 72%)',
         }}
       />
-      <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 h-36 w-3/4 rounded-full bg-sun/25 blur-3xl pointer-events-none" />
 
       <svg
         viewBox="0 0 420 440"
-        className="relative z-10 h-full w-full max-w-[390px] drop-shadow-[0_24px_38px_rgba(38,40,24,0.2)]"
+        className="relative z-10 h-full w-full max-w-[390px] drop-shadow-[0_18px_28px_rgba(38,40,24,0.14)]"
         role="img"
         aria-label={settings.storeNameAr}
       >

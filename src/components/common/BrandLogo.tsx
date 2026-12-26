@@ -21,7 +21,7 @@ export function BrandLogo({ inverted = false, compact = false }: BrandLogoProps)
         />
         {!compact && (
           <div className="leading-none">
-            <div className={`font-extrabold text-lg sm:text-xl tracking-tight ${inverted ? 'text-sand-white' : 'text-olive-deep'}`}>
+            <div className={`font-display font-bold text-lg sm:text-xl tracking-tight ${inverted ? 'text-sand-white' : 'text-olive-deep'}`}>
               {settings.storeNameAr}
             </div>
             <div
@@ -70,7 +70,7 @@ export function BrandLogo({ inverted = false, compact = false }: BrandLogoProps)
       </div>
       {!compact && (
         <div className="leading-none">
-          <div className={`font-extrabold text-lg sm:text-xl tracking-tight ${inverted ? 'text-sand-white' : 'text-olive-deep'}`}>
+          <div className={`font-display font-bold text-lg sm:text-xl tracking-tight ${inverted ? 'text-sand-white' : 'text-olive-deep'}`}>
             {settings.storeNameAr}
           </div>
           <div

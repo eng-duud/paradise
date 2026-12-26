@@ -308,7 +308,7 @@ export function ProductDetailPage() {
           <div className="lg:col-span-6 flex flex-col gap-4 sm:gap-5">
             {/* Title + Icon-Only Share Button */}
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-olive-deep leading-snug tracking-tight min-w-0">
+              <h1 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-olive-deep leading-snug tracking-tight min-w-0">
                 {product.nameAr}
               </h1>
               <ProductShareButton
