@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ShoppingBag,
@@ -8,27 +8,26 @@ import {
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  ZoomIn,
-  X,
   Truck,
   ShieldCheck,
+  Zap,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { buildJsonLdGraph, normalizeSeoDescription, normalizeSeoTitle } from '@paradise/shared';
-import { apiFetch, apiUrl, type ProductDTO } from '../../lib/api';
+import { apiFetch, type ProductDTO } from '../../lib/api';
 import { usePageSeo } from '../../lib/seo';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useCartStore } from '../../store/cartStore';
 import { ProductCard3D } from '../../components/store/ProductCard3D';
 import { ProductShareButton } from '../../components/store/ProductShareButton';
-
-const SWIPE_THRESHOLD_PX = 40;
+import { ProductGallery } from '../../components/store/product/ProductGallery';
+import { ProductLightbox } from '../../components/store/product/ProductLightbox';
+import { ProductInfoTabs } from '../../components/store/product/ProductInfoTabs';
+import { ProductStickyBar } from '../../components/store/product/ProductStickyBar';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const { settings, shippingZones, fmtYer, fmtSar, toSar } = useSiteConfig();
   const addItem = useCartStore((s) => s.addItem);
 
@@ -48,11 +47,9 @@ export function ProductDetailPage() {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [showStickyBar, setShowStickyBar] = useState(false);
 
-  const pointerStartXRef = useRef<number | null>(null);
-  const didSwipeRef = useRef(false);
-  const thumbRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const lightboxThumbRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const ctaRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setSelectedImageIdx(0);
@@ -60,15 +57,35 @@ export function ProductDetailPage() {
     setIsLightboxOpen(false);
     setQuantity(1);
     if (product?.hasVariants && product.variants.length > 0) {
-      const firstAvailable = product.variants.find((v) => v.isActive && v.stock > 0) ?? product.variants[0];
+      const firstAvailable =
+        product.variants.find((v) => v.isActive && v.stock > 0) ?? product.variants[0];
       setSelectedVariantId(firstAvailable.id);
     } else {
       setSelectedVariantId(null);
     }
   }, [product?.id, product?.hasVariants, product?.variants]);
 
+  // Show mobile sticky buy bar only when primary CTA row scrolls out of view
+  useEffect(() => {
+    const el = ctaRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setShowStickyBar(!entry.isIntersecting);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [product?.id]);
+
   const productSeoTitle = normalizeSeoTitle(
-    product ? `${product.nameAr} | ${settings.storeNameAr}` : `${settings.storeNameAr} | ${settings.storeNameEn}`
+    product
+      ? `${product.nameAr} | ${settings.storeNameAr}`
+      : `${settings.storeNameAr} | ${settings.storeNameEn}`
   );
   const productSeoDesc = useMemo(() => {
     if (!product) return settings.seoDescription || settings.storeNameAr;
@@ -83,7 +100,8 @@ export function ProductDetailPage() {
 
   const productJsonLd = useMemo(() => {
     if (!product) return null;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://paradise-opal.vercel.app';
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://paradise-opal.vercel.app';
     const canonicalUrl = `${origin}/products/${encodeURIComponent(product.slug)}`;
     return buildJsonLdGraph({
       origin,
@@ -120,7 +138,9 @@ export function ProductDetailPage() {
   usePageSeo({
     title: productSeoTitle,
     description: productSeoDesc,
-    canonicalPath: product ? `/products/${encodeURIComponent(product.slug)}` : `/products/${encodeURIComponent(slug ?? '')}`,
+    canonicalPath: product
+      ? `/products/${encodeURIComponent(product.slug)}`
+      : `/products/${encodeURIComponent(slug ?? '')}`,
     ogType: product ? 'product' : 'website',
     ogImage: product?.primaryImageUrl || product?.images[0]?.url || settings.ogImageUrl,
     ogImageAlt: product?.nameAr || settings.storeNameAr,
@@ -150,95 +170,18 @@ export function ProductDetailPage() {
     setSelectedImageIdx((prev) => (prev - 1 + totalImages) % totalImages);
   }, [totalImages]);
 
-  const isFirstThumbSyncRef = useRef(true);
-
-  // Keep active thumbnail visible horizontally inside its own strip without scrolling the page vertically
-  useEffect(() => {
-    if (isFirstThumbSyncRef.current) {
-      isFirstThumbSyncRef.current = false;
-      return;
-    }
-
-    const scrollStripToThumb = (thumb: HTMLButtonElement | null) => {
-      const container = thumb?.parentElement;
-      if (!thumb || !container) return;
-      const thumbRect = thumb.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      if (thumbRect.left < containerRect.left || thumbRect.right > containerRect.right) {
-        const offset =
-          thumbRect.left - containerRect.left - (containerRect.width - thumbRect.width) / 2;
-        container.scrollBy({ left: offset, behavior: 'smooth' });
-      }
-    };
-
-    scrollStripToThumb(thumbRefs.current[selectedImageIdx]);
-    if (isLightboxOpen) {
-      scrollStripToThumb(lightboxThumbRefs.current[selectedImageIdx]);
-    }
-  }, [selectedImageIdx, isLightboxOpen]);
-
-  // Lightbox keyboard support + body scroll lock
-  useEffect(() => {
-    if (!isLightboxOpen) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsLightboxOpen(false);
-      } else if (e.key === 'ArrowLeft') {
-        // RTL: ArrowLeft advances to the next image
-        e.preventDefault();
-        goNext();
-      } else if (e.key === 'ArrowRight') {
-        // RTL: ArrowRight returns to the previous image
-        e.preventDefault();
-        goPrev();
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isLightboxOpen, goNext, goPrev]);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    if (totalImages <= 1) return;
-    if ((e.target as HTMLElement).closest('button[data-gallery-control="true"]')) return;
-    pointerStartXRef.current = e.clientX;
-    didSwipeRef.current = false;
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLElement>) => {
-    if (pointerStartXRef.current === null) return;
-    const deltaX = e.clientX - pointerStartXRef.current;
-    pointerStartXRef.current = null;
-
-    if (Math.abs(deltaX) >= SWIPE_THRESHOLD_PX) {
-      didSwipeRef.current = true;
-      // RTL gesture: dragging right (positive deltaX) flips forward to the next image
-      if (deltaX > 0) goNext();
-      else goPrev();
-    }
-  };
-
-  const handlePointerCancel = () => {
-    pointerStartXRef.current = null;
-  };
-
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10 sm:px-6">
-        <div className="surface-plinth rounded-[2rem] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-          <div className="lg:col-span-6 aspect-square rounded-[1.75rem] skeleton-shimmer" />
-          <div className="lg:col-span-6 space-y-5 py-2">
+      <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3 pb-16 sm:py-6 space-y-4">
+        <div className="h-4 w-48 rounded-full skeleton-shimmer" />
+        <div className="surface-plinth rounded-[1.4rem] sm:rounded-[2rem] p-3.5 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8">
+          <div className="lg:col-span-5 h-[245px] sm:h-[300px] lg:h-[420px] rounded-2xl skeleton-shimmer" />
+          <div className="lg:col-span-7 space-y-3.5 py-1">
             <div className="h-5 w-28 rounded-full skeleton-shimmer" />
-            <div className="h-10 w-3/4 rounded-xl skeleton-shimmer" />
-            <div className="h-24 w-full rounded-2xl skeleton-shimmer" />
-            <div className="h-14 w-full rounded-2xl skeleton-shimmer" />
+            <div className="h-8 w-3/4 rounded-xl skeleton-shimmer" />
+            <div className="h-16 w-full rounded-xl skeleton-shimmer" />
+            <div className="h-12 w-full rounded-xl skeleton-shimmer" />
+            <div className="h-10 w-full rounded-xl skeleton-shimmer" />
           </div>
         </div>
       </div>
@@ -247,11 +190,14 @@ export function ProductDetailPage() {
 
   if (error || !product) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <div className="surface-plinth rounded-[2rem] p-10 space-y-4">
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <div className="surface-plinth rounded-[2rem] p-8 sm:p-10 space-y-4">
           <h1 className="text-2xl font-extrabold text-olive-deep">المنتج غير موجود</h1>
           <p className="text-sm text-ink-soft">ربما تم حذف هذا المنتج أو تغيير رابطه.</p>
-          <Link to="/products" className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun">
+          <Link
+            to="/products"
+            className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun"
+          >
             <ArrowRight className="h-4 w-4" />
             العودة للمنتجات
           </Link>
@@ -269,18 +215,20 @@ export function ProductDetailPage() {
   const maxStock = product.hasVariants ? (activeVariant?.stock ?? 0) : product.stock;
   const isOutOfStock = maxStock <= 0;
   const currentImage = images[selectedImageIdx] ?? images[0];
-  const hasDiscount = Boolean(product.compareAtPriceYer && product.compareAtPriceYer > effectivePriceYer);
+  const hasDiscount = Boolean(
+    product.compareAtPriceYer && product.compareAtPriceYer > effectivePriceYer
+  );
   const discountPercent = hasDiscount
     ? Math.round(((product.compareAtPriceYer! - effectivePriceYer) / product.compareAtPriceYer!) * 100)
     : 0;
 
-  const handleAddToCart = () => {
+  const addSelectedToCart = () => {
     if (product.hasVariants && !activeVariant) {
       toast.error('يرجى اختيار أحد الخيارات المتاحة');
-      return;
+      return null;
     }
-    if (isOutOfStock) return;
-    const res = addItem({
+    if (isOutOfStock) return null;
+    return addItem({
       productId: product.id,
       variantId: activeVariant?.id ?? null,
       slug: product.slug,
@@ -291,6 +239,11 @@ export function ProductDetailPage() {
       maxStock,
       quantity,
     });
+  };
+
+  const handleAddToCart = () => {
+    const res = addSelectedToCart();
+    if (!res) return;
     if (res.added === 0) {
       toast.warning(`وصلت للحد الأقصى المتوفر (${maxStock}) من "${product.nameAr}" في السلة`);
     } else if (res.reachedMaxStock) {
@@ -300,381 +253,265 @@ export function ProductDetailPage() {
     }
   };
 
-  const handleStageClick = () => {
-    if (didSwipeRef.current) {
-      didSwipeRef.current = false;
-      return;
+  const handleBuyNow = () => {
+    const res = addSelectedToCart();
+    if (!res) return;
+    if (res.added === 0) {
+      toast.info(`الكمية المتوفرة من "${product.nameAr}" موجودة مسبقاً في سلتك`);
     }
-    if (currentImage) setIsLightboxOpen(true);
+    navigate('/checkout');
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-9 sm:px-6 space-y-12 sm:space-y-16">
-      {/* Breadcrumb */}
-      <nav aria-label="مسار التصفح" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-olive">
-        <Link to="/" className="hover:text-olive-deep transition-colors">
-          الرئيسية
-        </Link>
-        <span className="text-olive/40">/</span>
-        <Link to="/products" className="hover:text-olive-deep transition-colors">
-          المنتجات
-        </Link>
-        {product.categoryNameAr && (
-          <>
-            <span className="text-olive/40">/</span>
-            <Link to={`/category/${product.categorySlug}`} className="hover:text-olive-deep transition-colors">
-              {product.categoryNameAr}
-            </Link>
-          </>
-        )}
-        <span className="text-olive/40">/</span>
-        <span className="text-olive-deep truncate max-w-[220px]">{product.nameAr}</span>
-      </nav>
-
-      {/* Main 2-Column Product Plinth */}
-      <div className="surface-plinth rounded-[1.75rem] sm:rounded-[2.25rem] p-5 sm:p-8 lg:p-11">
-        <div className="grid grid-cols-1 gap-8 lg:gap-12 lg:grid-cols-12 items-start">
-          {/* Interactive Multi-Image Gallery (Right Column in RTL) */}
-          <div className="lg:col-span-6 space-y-3.5 sm:space-y-4 lg:sticky lg:top-24">
-            <div
-              className={`group relative aspect-square w-full overflow-hidden rounded-[1.4rem] sm:rounded-[1.75rem] bg-sand-light border border-white/80 shadow-card select-none touch-pan-y ${
-                currentImage ? 'cursor-zoom-in' : ''
-              }`}
-              onPointerDown={handlePointerDown}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerCancel}
-              onClick={handleStageClick}
-            >
-              {currentImage ? (
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.img
-                    key={currentImage.id}
-                    src={apiUrl(currentImage.url)}
-                    alt={currentImage.altAr || product.nameAr}
-                    width={800}
-                    height={800}
-                    fetchPriority="high"
-                    decoding="async"
-                    initial={{ opacity: 0, x: slideDirection * -18, scale: 0.985 }}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: slideDirection * 18, scale: 0.985 }}
-                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                    draggable={false}
-                    className="h-full w-full object-cover"
-                  />
-                </AnimatePresence>
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-olive/35">
-                  <ShoppingBag className="h-16 w-16" />
-                </div>
-              )}
-
-              {/* Counter Badge */}
-              {totalImages > 1 && (
-                <div
-                  dir="ltr"
-                  className="pointer-events-none absolute top-3.5 right-3.5 z-20 rounded-full bg-olive-deep/82 px-3 py-1 text-xs font-bold text-sand-white backdrop-blur-md shadow-sm tabular-nums"
-                >
-                  {selectedImageIdx + 1} / {totalImages}
-                </div>
-              )}
-
-              {/* Zoom Button */}
-              {currentImage && (
-                <button
-                  type="button"
-                  data-gallery-control="true"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsLightboxOpen(true);
-                  }}
-                  aria-label="تكبير الصورة"
-                  title="تكبير الصورة"
-                  className="absolute top-3.5 left-3.5 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/92 text-olive-deep backdrop-blur-md shadow-sm hover:bg-sun hover:text-ink-deep cursor-pointer"
-                >
-                  <ZoomIn className="h-4 w-4 sm:h-5 sm:w-5" />
-                </button>
-              )}
-
-              {/* RTL-aware Prev / Next Controls */}
-              {totalImages > 1 && (
-                <>
-                  <button
-                    type="button"
-                    data-gallery-control="true"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      goPrev();
-                    }}
-                    aria-label="الصورة السابقة"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/90 text-olive-deep backdrop-blur-md shadow-card hover:bg-olive hover:text-sand-white cursor-pointer"
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                  <button
-                    type="button"
-                    data-gallery-control="true"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      goNext();
-                    }}
-                    aria-label="الصورة التالية"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-sand-white/90 text-olive-deep backdrop-blur-md shadow-card hover:bg-olive hover:text-sand-white cursor-pointer"
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
-                </>
-              )}
-
-              {/* Dot indicators (overlay on mobile) */}
-              {totalImages > 1 && (
-                <div className="absolute inset-x-0 bottom-3 z-20 flex sm:hidden items-center justify-center gap-1.5">
-                  {images.map((img, idx) => {
-                    const active = idx === selectedImageIdx;
-                    return (
-                      <button
-                        key={img.id}
-                        type="button"
-                        data-gallery-control="true"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          goToImage(idx);
-                        }}
-                        aria-label={`عرض الصورة ${idx + 1}`}
-                        className={`h-2 rounded-full transition-all cursor-pointer shadow-sm ${
-                          active ? 'w-6 bg-sun' : 'w-2 bg-sand-white/75 hover:bg-sand-white'
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Scrollable Thumbnail Strip */}
-            {totalImages > 1 && (
-              <div
-                className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto pb-1 snap-x snap-mandatory [scrollbar-width:thin]"
-                aria-label="صور المنتج المصغرة"
+    <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3 pb-24 lg:pb-12 sm:py-5 lg:py-6 space-y-5 sm:space-y-8">
+      {/* Compact Breadcrumb + Product Card */}
+      <div>
+        <nav
+          aria-label="مسار التصفح"
+          className="mb-2.5 flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-olive"
+        >
+          <Link to="/" className="hover:text-olive-deep transition-colors">
+            الرئيسية
+          </Link>
+          <span className="text-olive/40">/</span>
+          <Link to="/products" className="hover:text-olive-deep transition-colors">
+            المنتجات
+          </Link>
+          {product.categoryNameAr && (
+            <>
+              <span className="text-olive/40">/</span>
+              <Link
+                to={`/category/${product.categorySlug}`}
+                className="hover:text-olive-deep transition-colors"
               >
-                {images.map((img, idx) => {
-                  const active = idx === selectedImageIdx;
-                  return (
-                    <button
-                      key={img.id}
-                      ref={(el) => {
-                        thumbRefs.current[idx] = el;
-                      }}
-                      type="button"
-                      onClick={() => goToImage(idx)}
-                      aria-label={img.altAr || `صورة ${idx + 1} للمنتج`}
-                      aria-current={active ? 'true' : undefined}
-                      className={`shrink-0 snap-start h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-xl border-2 cursor-pointer transition-all ${
-                        active
-                          ? 'border-olive ring-2 ring-olive/25 opacity-100 shadow-xs'
-                          : 'border-white/70 opacity-70 hover:opacity-100 hover:border-olive/50'
-                      }`}
-                    >
-                      <img
-                        src={apiUrl(img.url)}
-                        alt={img.altAr || product.nameAr}
-                        width={80}
-                        height={80}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                {product.categoryNameAr}
+              </Link>
+            </>
+          )}
+          <span className="text-olive/40">/</span>
+          <span className="text-olive-deep truncate max-w-[180px] sm:max-w-[260px]">
+            {product.nameAr}
+          </span>
+        </nav>
 
-          {/* Product Info & Purchase Panel (Left Column in RTL) */}
-          <div className="lg:col-span-6 flex flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              {product.categoryNameAr && (
-                <Link
-                  to={`/category/${product.categorySlug}`}
-                  className="inline-block rounded-full bg-olive/10 px-3.5 py-1 text-xs font-bold text-olive hover:bg-olive hover:text-sand-white transition-colors"
-                >
-                  {product.categoryNameAr}
-                </Link>
-              )}
-              {(activeVariant?.sku || product.sku) && (
-                <span className="text-xs text-ink-soft/75 font-latin tabular-nums">
-                  SKU: {activeVariant?.sku ?? product.sku}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="text-2xl sm:text-4xl font-extrabold text-olive-deep leading-tight tracking-tight min-w-0">
-                {product.nameAr}
-              </h1>
-              <ProductShareButton
-                title={`${product.nameAr} | ${settings.storeNameAr}`}
-                text={`${product.nameAr} — ${fmtYer(effectivePriceYer)}${
-                  settings.showSarEquivalent ? ` (≈ ${fmtSar(effectivePriceSar)})` : ''
-                }`}
+        {/* Main Compact Above-the-Fold Plinth */}
+        <div className="surface-plinth rounded-[1.4rem] sm:rounded-[2rem] p-3.5 sm:p-6 lg:p-7">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:gap-8 lg:grid-cols-12 items-start">
+            {/* Gallery Column (5/12 on Desktop, Compact ~245px on Mobile) */}
+            <div className="lg:col-span-5 lg:sticky lg:top-20">
+              <ProductGallery
+                productNameAr={product.nameAr}
+                images={images}
+                selectedIndex={selectedImageIdx}
+                slideDirection={slideDirection}
+                discountPercent={discountPercent}
+                isOutOfStock={isOutOfStock}
+                onSelect={goToImage}
+                onPrev={goPrev}
+                onNext={goNext}
+                onOpenLightbox={() => setIsLightboxOpen(true)}
               />
             </div>
 
-            {/* Price & Availability Panel */}
-            <div className="mt-5 rounded-2xl bg-sand-white border border-olive/12 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="flex items-baseline gap-2.5 flex-wrap">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-olive-deep tabular-nums">
+            {/* Info & Purchase Column (7/12 on Desktop, Visible Above the Fold) */}
+            <div className="lg:col-span-7 flex flex-col gap-3 sm:gap-4">
+              {/* Top Meta Row: Category + Availability Badge */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {product.categoryNameAr && (
+                    <Link
+                      to={`/category/${product.categorySlug}`}
+                      className="inline-flex items-center rounded-full bg-olive/10 px-3 py-0.5 text-[11px] sm:text-xs font-bold text-olive hover:bg-olive hover:text-sand-white transition-colors"
+                    >
+                      {product.categoryNameAr}
+                    </Link>
+                  )}
+                  {isOutOfStock ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      نفدت الكمية
+                    </span>
+                  ) : maxStock <= product.lowStockThreshold ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sun/45 border border-sun-hover/40 px-2.5 py-0.5 text-[11px] font-bold text-ink-deep tabular-nums">
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      متبقي {maxStock} فقط
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-olive/10 border border-olive/15 px-2.5 py-0.5 text-[11px] font-bold text-olive-deep tabular-nums">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-olive" aria-hidden="true" />
+                      متوفر ({maxStock})
+                    </span>
+                  )}
+                </div>
+
+                {(activeVariant?.sku || product.sku) && (
+                  <span className="text-[11px] text-ink-soft/75 font-latin tabular-nums">
+                    SKU: {activeVariant?.sku ?? product.sku}
+                  </span>
+                )}
+              </div>
+
+              {/* Title + Minimal Icon-Only Share Button */}
+              <div className="flex items-start justify-between gap-2.5">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-olive-deep leading-snug tracking-tight min-w-0">
+                  {product.nameAr}
+                </h1>
+                <ProductShareButton
+                  title={`${product.nameAr} | ${settings.storeNameAr}`}
+                  text={`${product.nameAr} — ${fmtYer(effectivePriceYer)}${
+                    settings.showSarEquivalent ? ` (≈ ${fmtSar(effectivePriceSar)})` : ''
+                  }`}
+                />
+              </div>
+
+              {/* Compact Price Bar */}
+              <div className="rounded-xl sm:rounded-2xl bg-sand-white border border-olive/12 px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-xs flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <span className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-olive-deep tabular-nums">
                     {fmtYer(effectivePriceYer)}
                   </span>
                   {hasDiscount && (
-                    <>
-                      <span className="text-sm text-ink-soft/55 line-through tabular-nums">
-                        {fmtYer(product.compareAtPriceYer!)}
-                      </span>
-                      <span
-                        dir="ltr"
-                        className="rounded-full bg-sun px-2.5 py-0.5 text-xs font-extrabold text-ink-deep tabular-nums"
-                      >
-                        -{discountPercent}%
-                      </span>
-                    </>
+                    <span className="text-xs sm:text-sm text-ink-soft/55 line-through tabular-nums">
+                      {fmtYer(product.compareAtPriceYer!)}
+                    </span>
                   )}
                 </div>
                 {settings.showSarEquivalent && (
-                  <div className="mt-1.5 text-sm font-bold text-olive tabular-nums">
-                    المقابل بالريال السعودي: ≈ {fmtSar(effectivePriceSar)}
+                  <span className="text-xs sm:text-sm font-bold text-olive tabular-nums">
+                    ≈ {fmtSar(effectivePriceSar)}
+                  </span>
+                )}
+              </div>
+
+              {/* Short Summary (capped to 2 lines so buy buttons stay above the fold) */}
+              {product.shortDescriptionAr && (
+                <p className="text-xs sm:text-sm leading-relaxed text-ink-soft line-clamp-2">
+                  {product.shortDescriptionAr}
+                </p>
+              )}
+
+              {/* Compact Variants Picker */}
+              {product.hasVariants && product.variants.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-xs font-bold text-olive-deep">الخيار المتاح:</div>
+                  <div className="flex flex-wrap gap-2">
+                    {product.variants.map((variant) => {
+                      const selected = variant.id === selectedVariantId;
+                      const vOut = variant.stock <= 0;
+                      return (
+                        <button
+                          key={variant.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedVariantId(variant.id);
+                            setQuantity(1);
+                          }}
+                          className={`rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold border-2 cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-olive text-sand-white border-olive shadow-xs'
+                              : vOut
+                                ? 'bg-sand-light/60 text-ink-soft/60 border-sand-border/50 line-through'
+                                : 'bg-sand-white text-olive-deep border-olive/18 hover:border-olive'
+                          }`}
+                        >
+                          <span>{variant.labelAr}</span>
+                          {variant.priceYer && variant.priceYer !== product.priceYer && (
+                            <span className="mr-1.5 text-[11px] opacity-85 tabular-nums">
+                              ({fmtYer(variant.priceYer)})
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
-              <div className="flex items-center gap-1.5 text-xs font-bold">
-                {isOutOfStock ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-3 py-1.5 text-rose-800">
-                    <AlertTriangle className="h-4 w-4" />
-                    نفدت الكمية
-                  </span>
-                ) : maxStock <= product.lowStockThreshold ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sun/45 border border-sun-hover/40 px-3 py-1.5 text-ink-deep">
-                    <AlertTriangle className="h-4 w-4" />
-                    متبقي {maxStock} قطع فقط
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-olive/12 border border-olive/20 px-3 py-1.5 text-olive-deep">
-                    <CheckCircle2 className="h-4 w-4 text-olive" />
-                    متوفر ({maxStock} قطعة)
-                  </span>
-                )}
-              </div>
-            </div>
+              {/* Primary Purchase Controls (observed for mobile sticky bar) */}
+              <div ref={ctaRef} className="pt-1 flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                {/* Quantity Stepper */}
+                <div className="inline-flex h-11 shrink-0 items-center rounded-xl bg-sand-white border border-olive/20 px-0.5 shadow-xs">
+                  <button
+                    type="button"
+                    disabled={quantity <= 1 || isOutOfStock}
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-olive-deep hover:bg-sand-light disabled:opacity-40 cursor-pointer"
+                    aria-label="تقليل الكمية"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="w-8 text-center text-sm font-bold tabular-nums">{quantity}</span>
+                  <button
+                    type="button"
+                    disabled={quantity >= maxStock || isOutOfStock}
+                    onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-olive-deep hover:bg-sand-light disabled:opacity-40 cursor-pointer"
+                    aria-label="زيادة الكمية"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
 
-            {product.shortDescriptionAr && (
-              <p className="mt-5 text-base leading-relaxed text-ink-soft">{product.shortDescriptionAr}</p>
-            )}
+                {/* Add to Cart + Buy Now */}
+                <div className="grid flex-1 min-w-[200px] grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={isOutOfStock}
+                    onClick={handleAddToCart}
+                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-olive/35 bg-sand-light/70 px-3 text-xs sm:text-sm font-bold text-olive-deep hover:bg-olive hover:text-sand-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{isOutOfStock ? 'غير متوفر' : 'إضافة للسلة'}</span>
+                  </button>
 
-            {/* Variants Picker */}
-            {product.hasVariants && product.variants.length > 0 && (
-              <div className="mt-6 space-y-2.5">
-                <label className="block text-sm font-bold text-olive-deep">اختر الخيار المتاح:</label>
-                <div className="flex flex-wrap gap-2.5">
-                  {product.variants.map((variant) => {
-                    const selected = variant.id === selectedVariantId;
-                    const vOut = variant.stock <= 0;
-                    return (
-                      <button
-                        key={variant.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedVariantId(variant.id);
-                          setQuantity(1);
-                        }}
-                        className={`rounded-xl px-4 py-2.5 text-sm font-bold border-2 cursor-pointer ${
-                          selected
-                            ? 'bg-olive text-sand-white border-olive shadow-xs'
-                            : vOut
-                              ? 'bg-sand-light/60 text-ink-soft/60 border-sand-border/50 line-through'
-                              : 'bg-sand-white text-olive-deep border-olive/18 hover:border-olive'
-                        }`}
-                      >
-                        <span>{variant.labelAr}</span>
-                        {variant.priceYer && variant.priceYer !== product.priceYer && (
-                          <span className="mr-2 text-xs opacity-85 tabular-nums">
-                            ({fmtYer(variant.priceYer)})
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                  <button
+                    type="button"
+                    disabled={isOutOfStock}
+                    onClick={handleBuyNow}
+                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs sm:text-sm font-extrabold btn-sun disabled:bg-sand-border/70 disabled:text-ink-soft disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                  >
+                    <Zap className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{isOutOfStock ? 'نفدت الكمية' : 'اطلب الآن'}</span>
+                  </button>
                 </div>
               </div>
-            )}
 
-            {/* Quantity + Add to Cart Row */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center rounded-2xl bg-sand-white border border-olive/20 p-1 shadow-xs">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="p-2.5 rounded-xl text-olive-deep hover:bg-sand-light cursor-pointer"
-                  aria-label="تقليل الكمية"
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <span className="w-10 text-center text-base font-bold tabular-nums">{quantity}</span>
-                <button
-                  type="button"
-                  disabled={quantity >= maxStock}
-                  onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
-                  className="p-2.5 rounded-xl text-olive-deep hover:bg-sand-light disabled:opacity-40 cursor-pointer"
-                  aria-label="زيادة الكمية"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                disabled={isOutOfStock}
-                onClick={handleAddToCart}
-                className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-base btn-sun disabled:bg-sand-border/70 disabled:text-ink-soft disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ShoppingBag className="h-5 w-5" />
-                {isOutOfStock ? 'نفدت الكمية حالياً' : 'إضافة إلى السلة'}
-              </button>
-            </div>
-
-            {/* Compact Assurance Grid */}
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-olive-deep">
-                <Truck className="h-4 w-4 text-olive shrink-0" />
-                <span className="tabular-nums">
-                  {settings.freeShippingThresholdYer
-                    ? `شحن مجاني فوق ${fmtYer(settings.freeShippingThresholdYer)}`
-                    : 'توصيل سريع إلى مدينتك'}
-                </span>
-              </div>
-              <div className="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-olive-deep">
-                <ShieldCheck className="h-4 w-4 text-olive shrink-0" />
-                <span>تثبيت سعر الصرف لحظة الطلب</span>
+              {/* Slim Assurance Strip */}
+              <div className="grid grid-cols-2 gap-2 pt-0.5">
+                <div className="surface-subtle rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-olive-deep">
+                  <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-olive shrink-0" aria-hidden="true" />
+                  <span className="truncate tabular-nums">
+                    {settings.freeShippingThresholdYer
+                      ? `شحن مجاني فوق ${fmtYer(settings.freeShippingThresholdYer)}`
+                      : 'توصيل سريع لمدينتك'}
+                  </span>
+                </div>
+                <div className="surface-subtle rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-olive-deep">
+                  <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-olive shrink-0" aria-hidden="true" />
+                  <span className="truncate">تثبيت سعر الصرف</span>
+                </div>
               </div>
             </div>
-
-            {/* Product Description */}
-            {product.descriptionAr && (
-              <div className="mt-7 border-t border-olive/12 pt-6">
-                <h2 className="text-base font-extrabold text-olive-deep mb-2.5">تفاصيل المنتج</h2>
-                <p className="text-sm leading-loose text-ink-soft whitespace-pre-line">{product.descriptionAr}</p>
-              </div>
-            )}
           </div>
         </div>
       </div>
 
+      {/* Product Details / Shipping / Returns Tabs */}
+      <ProductInfoTabs
+        descriptionAr={product.descriptionAr}
+        shortDescriptionAr={product.shortDescriptionAr}
+        sku={activeVariant?.sku ?? product.sku}
+        shippingPolicyAr={settings.shippingPolicyAr}
+        returnPolicyAr={settings.returnPolicyAr}
+        freeShippingThresholdYer={settings.freeShippingThresholdYer}
+        shippingZones={shippingZones}
+        fmtYer={fmtYer}
+      />
+
       {/* Related Products */}
       {related.length > 0 && (
-        <section className="space-y-6">
-          <div className="space-y-1">
+        <section className="space-y-4 sm:space-y-5 pt-2">
+          <div className="space-y-0.5">
             <span className="section-eyebrow">قد يعجبك أيضاً</span>
             <h2 className="section-title text-xl sm:text-2xl">منتجات مشابهة</h2>
           </div>
@@ -686,140 +523,31 @@ export function ProductDetailPage() {
         </section>
       )}
 
-      {/* Full-Screen Lightbox Modal */}
-      <AnimatePresence>
-        {isLightboxOpen && currentImage && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`معرض صور ${product.nameAr}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex flex-col bg-ink-deep/94 backdrop-blur-md"
-            onClick={() => setIsLightboxOpen(false)}
-          >
-            {/* Top Bar */}
-            <div
-              className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4 text-sand-white"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                {totalImages > 1 && (
-                  <span
-                    dir="ltr"
-                    className="shrink-0 rounded-full bg-sand-white/15 px-3 py-1 text-xs font-bold text-sun tabular-nums"
-                  >
-                    {selectedImageIdx + 1} / {totalImages}
-                  </span>
-                )}
-                <span className="truncate text-sm font-semibold text-sand-light">
-                  {currentImage.altAr || product.nameAr}
-                </span>
-              </div>
+      {/* Smart Mobile Sticky Bottom Buy Bar */}
+      <ProductStickyBar
+        visible={showStickyBar && !isLightboxOpen}
+        effectivePriceYer={effectivePriceYer}
+        effectivePriceSar={effectivePriceSar}
+        showSarEquivalent={settings.showSarEquivalent}
+        isOutOfStock={isOutOfStock}
+        fmtYer={fmtYer}
+        fmtSar={fmtSar}
+        onAddToCart={handleAddToCart}
+        onBuyNow={handleBuyNow}
+      />
 
-              <button
-                type="button"
-                onClick={() => setIsLightboxOpen(false)}
-                aria-label="إغلاق المعرض"
-                className="shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-sand-white/15 text-sand-white hover:bg-sun hover:text-ink-deep cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Stage */}
-            <div
-              className="relative flex-1 flex items-center justify-center px-3 sm:px-16 pb-4 min-h-0 touch-pan-y select-none"
-              onPointerDown={handlePointerDown}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerCancel}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setIsLightboxOpen(false);
-              }}
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.img
-                  key={currentImage.id}
-                  src={apiUrl(currentImage.url)}
-                  alt={currentImage.altAr || product.nameAr}
-                  initial={{ opacity: 0, scale: 0.96, x: slideDirection * -24 }}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, x: slideDirection * 24 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  draggable={false}
-                  onClick={(e) => e.stopPropagation()}
-                  className="max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
-                />
-              </AnimatePresence>
-
-              {totalImages > 1 && (
-                <>
-                  <button
-                    type="button"
-                    data-gallery-control="true"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      goPrev();
-                    }}
-                    aria-label="الصورة السابقة"
-                    className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-sand-white/18 text-sand-white backdrop-blur-md hover:bg-sun hover:text-ink-deep cursor-pointer"
-                  >
-                    <ChevronRight className="h-6 w-6" />
-                  </button>
-                  <button
-                    type="button"
-                    data-gallery-control="true"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      goNext();
-                    }}
-                    aria-label="الصورة التالية"
-                    className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-sand-white/18 text-sand-white backdrop-blur-md hover:bg-sun hover:text-ink-deep cursor-pointer"
-                  >
-                    <ChevronLeft className="h-6 w-6" />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Bottom Thumbnail Strip */}
-            {totalImages > 1 && (
-              <div
-                className="flex items-center justify-center gap-2 overflow-x-auto px-4 pb-5 pt-2"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {images.map((img, idx) => {
-                  const active = idx === selectedImageIdx;
-                  return (
-                    <button
-                      key={img.id}
-                      ref={(el) => {
-                        lightboxThumbRefs.current[idx] = el;
-                      }}
-                      type="button"
-                      onClick={() => goToImage(idx)}
-                      aria-label={`عرض الصورة ${idx + 1}`}
-                      className={`shrink-0 h-14 w-14 sm:h-16 sm:w-16 overflow-hidden rounded-xl border-2 cursor-pointer transition-all ${
-                        active
-                          ? 'border-sun ring-2 ring-sun/40 opacity-100'
-                          : 'border-transparent opacity-55 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={apiUrl(img.url)}
-                        alt={img.altAr || product.nameAr}
-                        className="h-full w-full object-cover"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Full-Screen Accessible Lightbox Modal */}
+      <ProductLightbox
+        isOpen={isLightboxOpen}
+        productNameAr={product.nameAr}
+        images={images}
+        selectedIndex={selectedImageIdx}
+        slideDirection={slideDirection}
+        onSelect={goToImage}
+        onPrev={goPrev}
+        onNext={goNext}
+        onClose={() => setIsLightboxOpen(false)}
+      />
     </div>
   );
 }
