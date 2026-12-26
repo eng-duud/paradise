@@ -136,7 +136,7 @@ export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVarian
         )}
 
         {variant === 'bag' && (
-          <g transform="translate(0 -6)">
+          <g transform="translate(160 164) scale(1.16) translate(-160 -164)">
             {/* Draped crossbody leather strap curving behind left and forward on right */}
             <path
               d="M84 134 C58 176 58 214 96 220"

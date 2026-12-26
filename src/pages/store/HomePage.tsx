@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { buildJsonLdGraph, normalizeSeoDescription, normalizeSeoTitle } from '@paradise/shared';
 import {
@@ -181,6 +181,12 @@ export function HomePage() {
     setTimerCycle((c) => c + 1);
   };
 
+  const handlePrevSlide = () =>
+    handleSelectSlide((activeSlide - 1 + FLAGSHIP_SLIDES.length) % FLAGSHIP_SLIDES.length);
+
+  const handleNextSlide = () =>
+    handleSelectSlide((activeSlide + 1) % FLAGSHIP_SLIDES.length);
+
   const handleDragChange = (dragging: boolean) => {
     setIsDragging(dragging);
     if (!dragging) {
@@ -322,6 +328,26 @@ export function HomePage() {
               >
                 اسحب للتدوير 360°
               </span>
+
+              {/* 3D Showcase Navigation Arrows (RTL: Right = Prev, Left = Next) */}
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={handlePrevSlide}
+                aria-label="المنتج السابق"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-sand-white/85 backdrop-blur-xs border border-olive/15 text-olive-deep shadow-xs hover:bg-white hover:border-olive/35 active:scale-95 transition cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={handleNextSlide}
+                aria-label="المنتج التالي"
+                className="absolute left-1.5 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-sand-white/85 backdrop-blur-xs border border-olive/15 text-olive-deep shadow-xs hover:bg-white hover:border-olive/35 active:scale-95 transition cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
             </div>
           </div>
 

@@ -418,7 +418,7 @@ export function CrossbodyBagModel() {
   };
 
   return (
-    <group position={[0, -0.02, 0]} rotation={[0.04, -0.22, 0]} scale={0.95}>
+    <group position={[0, 0.02, 0]} rotation={[0.04, -0.2, 0]} scale={1.38}>
       {/* 1. Structured warm-sand calfskin body */}
       <mesh geometry={geos.bodyGeo} castShadow receiveShadow>
         <meshPhysicalMaterial {...leatherMaterialProps} />
