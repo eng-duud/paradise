@@ -7,6 +7,33 @@ import { apiUrl } from '../../lib/api';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useCartStore } from '../../store/cartStore';
 
+interface QuickAddTarget {
+  variantId: string | null;
+  variantLabelAr: string | null;
+  unitPriceYer: number;
+  maxStock: number;
+}
+
+function resolveQuickAddTarget(product: ProductDTO): QuickAddTarget | null {
+  if (!product.hasVariants) {
+    if (product.stock <= 0) return null;
+    return {
+      variantId: null,
+      variantLabelAr: null,
+      unitPriceYer: product.priceYer,
+      maxStock: product.stock,
+    };
+  }
+  const defaultVariant = product.variants?.find((v) => v.isActive && v.stock > 0);
+  if (!defaultVariant) return null;
+  return {
+    variantId: defaultVariant.id,
+    variantLabelAr: defaultVariant.labelAr,
+    unitPriceYer: defaultVariant.effectivePriceYer ?? product.priceYer,
+    maxStock: defaultVariant.stock,
+  };
+}
+
 interface ProductCard3DProps {
   product: ProductDTO;
 }
@@ -16,6 +43,7 @@ export function ProductCard3D({ product }: ProductCard3DProps) {
   const addItem = useCartStore((s) => s.addItem);
 
   const isOutOfStock = product.totalAvailableStock <= 0;
+  const quickAddTarget = resolveQuickAddTarget(product);
   const hasDiscount = Boolean(product.compareAtPriceYer && product.compareAtPriceYer > product.priceYer);
   const discountPercent = hasDiscount
     ? Math.round(((product.compareAtPriceYer! - product.priceYer) / product.compareAtPriceYer!) * 100)
@@ -23,24 +51,27 @@ export function ProductCard3D({ product }: ProductCard3DProps) {
   const displayImageUrl = product.primaryImageUrl || product.images?.[0]?.url || null;
 
   const handleQuickAdd = (e: React.MouseEvent) => {
+    if (!quickAddTarget) return;
     e.preventDefault();
     e.stopPropagation();
-    if (isOutOfStock || product.hasVariants) return;
     const res = addItem({
       productId: product.id,
-      variantId: null,
+      variantId: quickAddTarget.variantId,
       slug: product.slug,
       nameAr: product.nameAr,
-      variantLabelAr: null,
+      variantLabelAr: quickAddTarget.variantLabelAr,
       imageUrl: displayImageUrl,
-      unitPriceYer: product.priceYer,
-      maxStock: product.stock,
+      unitPriceYer: quickAddTarget.unitPriceYer,
+      maxStock: quickAddTarget.maxStock,
       quantity: 1,
     });
+    const displayName = quickAddTarget.variantLabelAr
+      ? `${product.nameAr} (${quickAddTarget.variantLabelAr})`
+      : product.nameAr;
     if (res.added === 0) {
-      toast.warning(`وصلت للحد الأقصى المتوفر من "${product.nameAr}" في المخزون`);
+      toast.warning(`وصلت للحد الأقصى المتوفر من "${displayName}" في المخزون`);
     } else {
-      toast.success(`تمت إضافة "${product.nameAr}" إلى السلة`);
+      toast.success(`تمت إضافة "${displayName}" إلى السلة`);
     }
   };
 
@@ -106,7 +137,7 @@ export function ProductCard3D({ product }: ProductCard3DProps) {
             )}
           </div>
 
-          {!product.hasVariants && !isOutOfStock && (
+          {!isOutOfStock && (
             <button
               type="button"
               onClick={handleQuickAdd}
