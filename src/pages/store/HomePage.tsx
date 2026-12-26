@@ -4,7 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { buildJsonLdGraph, normalizeSeoDescription, normalizeSeoTitle } from '@paradise/shared';
-import { apiFetch, apiUrl, type BannerDTO, type CategoryDTO, type ProductListResponse } from '../../lib/api';
+import {
+  apiFetch,
+  apiUrl,
+  type BannerDTO,
+  type CategoryDTO,
+  type ProductDTO,
+  type ProductListResponse,
+} from '../../lib/api';
 import { usePageSeo } from '../../lib/seo';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { Hero3DFallback } from '../../components/three/Hero3DFallback';
@@ -13,18 +20,51 @@ import type { Hero3DVariant } from '../../components/three/Hero3DScene';
 
 const Hero3DScene = lazy(() => import('../../components/three/Hero3DScene'));
 
-const SLIDE_INTERVAL_MS = 6500;
+const SLIDE_INTERVAL_MS = 7000;
 
-interface HeroSlide {
+interface FlagshipSlideConfig {
   id: string;
+  slug: string;
   variant: Hero3DVariant;
-  chapter: string;
-  title: string;
-  subtitle: string;
-  ctaText: string;
-  ctaLink: string;
-  secondaryLink: { text: string; link: string };
+  tabLabel: string;
+  fallbackTitle: string;
+  fallbackSubtitle: string;
 }
+
+const FLAGSHIP_SLIDES: FlagshipSlideConfig[] = [
+  {
+    id: 'perfume',
+    slug: 'paradise-sands-edp',
+    variant: 'perfume',
+    tabLabel: 'عطر بارادايس',
+    fallbackTitle: 'عطر بارادايس ساندز',
+    fallbackSubtitle: 'قارورة زجاج مصنفر بغطاء حجر اليشم الزيتوني — أو دو برفيوم.',
+  },
+  {
+    id: 'watch',
+    slug: 'paradise-classic-olive-watch',
+    variant: 'watch',
+    tabLabel: 'ساعة كلاسيك',
+    fallbackTitle: 'ساعة بارادايس كلاسيك — ميناء زيتوني',
+    fallbackSubtitle: 'ميناء زيتوني بتأثير أشعة الشمس وهيكل ذهبي مع سوار جلد طبيعي.',
+  },
+  {
+    id: 'audio',
+    slug: 'sand-wireless-anc-headphones',
+    variant: 'audio',
+    tabLabel: 'سماعة ANC',
+    fallbackTitle: 'سماعة لاسلكية عازلة للضوضاء ANC',
+    fallbackSubtitle: 'تصميم رملي هادئ بمفاصل ذهبية مصقولة ووسائد ناعمة.',
+  },
+  {
+    id: 'living',
+    slug: 'travertine-oud-vanilla-candle',
+    variant: 'living',
+    tabLabel: 'شمعة الترافرتين',
+    fallbackTitle: 'شمعة عود وفانيليا في وعاء ترافرتين',
+    fallbackSubtitle: 'وعاء حجر ترافرتين مخدّد يدوياً مع غطاء نحاسي مصقول.',
+  },
+];
 
 function isExternalHttpUrl(url?: string | null): boolean {
   return Boolean(url && /^https?:\/\//i.test(url.trim()));
@@ -55,7 +95,7 @@ function SmartCtaLink({
 }
 
 export function HomePage() {
-  const { settings, shippingZones } = useSiteConfig();
+  const { settings, shippingZones, fmtYer, fmtSar } = useSiteConfig();
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [mount3D, setMount3D] = useState(false);
@@ -111,64 +151,17 @@ export function HomePage() {
     jsonLd: homeJsonLd,
   });
 
-  const heroSlides: HeroSlide[] = [
-    {
-      id: 'perfume',
-      variant: 'perfume',
-      chapter: settings.heroBadgeAr || 'العطور والعود',
-      title: settings.heroTitleAr || settings.storeNameAr,
-      subtitle:
-        settings.heroSubtitleAr ||
-        settings.taglineAr ||
-        'توليفات عطرية هادئة وتفاصيل فاخرة تصنع فرقاً في يومك.',
-      ctaText: settings.heroCtaTextAr || 'تسوق الآن',
-      ctaLink: settings.heroCtaLink || '/products',
-      secondaryLink: { text: 'تتبع الطلب', link: '/track-order' },
-    },
-    {
-      id: 'watch',
-      variant: 'watch',
-      chapter: 'الأناقة',
-      title: 'أناقة متزنة بتفاصيل زيتونية وذهبية',
-      subtitle: 'ساعات كلاسيكية، نظارات مستقطبة، ومنتجات جلد طبيعي منتقاة بعناية.',
-      ctaText: 'استكشف الأناقة',
-      ctaLink: '/category/fashion-accessories',
-      secondaryLink: { text: 'تصفح الكل', link: '/products' },
-    },
-    {
-      id: 'audio',
-      variant: 'audio',
-      chapter: 'الصوتيات',
-      title: 'صوت نقي بتصميم رملي هادئ',
-      subtitle: 'سماعات عازلة للضوضاء ومكبرات صوت محمولة ترافقك طوال اليوم.',
-      ctaText: 'تصفح التقنية',
-      ctaLink: '/category/tech-audio',
-      secondaryLink: { text: 'تصفح الكل', link: '/products' },
-    },
-    {
-      id: 'living',
-      variant: 'living',
-      chapter: 'المنزل',
-      title: 'دفء الترافرتين وإضاءة تجمّل مساحتك',
-      subtitle: 'فناجين سيراميك يدوية، شموع معطرة بالعود، ومصابيح لاسلكية دافئة.',
-      ctaText: 'اكتشف المنزل',
-      ctaLink: '/category/home-living',
-      secondaryLink: { text: 'تصفح الكل', link: '/products' },
-    },
-  ];
-
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+      setActiveSlide((prev) => (prev + 1) % FLAGSHIP_SLIDES.length);
     }, SLIDE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [paused, heroSlides.length]);
+  }, [paused]);
 
-  const currentSlide = heroSlides[activeSlide];
-
-  const goNextSlide = () => setActiveSlide((prev) => (prev + 1) % heroSlides.length);
-  const goPrevSlide = () => setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+  const goNextSlide = () => setActiveSlide((prev) => (prev + 1) % FLAGSHIP_SLIDES.length);
+  const goPrevSlide = () =>
+    setActiveSlide((prev) => (prev - 1 + FLAGSHIP_SLIDES.length) % FLAGSHIP_SLIDES.length);
 
   const { data: bannersData } = useQuery<{ banners: BannerDTO[] }>({
     queryKey: ['banners'],
@@ -180,20 +173,45 @@ export function HomePage() {
     queryFn: () => apiFetch('/api/categories'),
   });
 
+  const { data: catalogData } = useQuery<ProductListResponse>({
+    queryKey: ['products-hero-lookup'],
+    queryFn: () => apiFetch('/api/products?limit=24'),
+  });
+
   const { data: featuredData, isLoading: loadingFeatured } = useQuery<ProductListResponse>({
     queryKey: ['products-featured'],
     queryFn: () => apiFetch('/api/products?featured=true&limit=8'),
   });
+
+  const productBySlug = useMemo(() => {
+    const map = new Map<string, ProductDTO>();
+    for (const p of catalogData?.products ?? []) map.set(p.slug, p);
+    for (const p of featuredData?.products ?? []) {
+      if (!map.has(p.slug)) map.set(p.slug, p);
+    }
+    return map;
+  }, [catalogData?.products, featuredData?.products]);
+
+  const activeConfig = FLAGSHIP_SLIDES[activeSlide];
+  const activeProduct = productBySlug.get(activeConfig.slug) ?? null;
+
+  const slideTitle =
+    activeProduct?.nameAr ||
+    (activeSlide === 0 && settings.heroTitleAr ? settings.heroTitleAr : activeConfig.fallbackTitle);
+  const slideSubtitle =
+    activeProduct?.shortDescriptionAr ||
+    (activeSlide === 0 && settings.taglineAr ? settings.taglineAr : activeConfig.fallbackSubtitle);
+  const slideHref = `/products/${activeConfig.slug}`;
 
   const banners = bannersData?.banners ?? [];
   const categories = categoriesData?.categories ?? [];
   const featured = featuredData?.products ?? [];
 
   return (
-    <div className="space-y-14 sm:space-y-20 pb-12 sm:pb-16">
-      {/* ==================== 1. FULL-WIDTH ARCHITECTURAL 3D HERO ==================== */}
+    <div className="pb-12 sm:pb-16">
+      {/* ==================== 1. ULTRA-COMPACT PURE-STUDIO 3D HERO ==================== */}
       <section
-        className="w-full bg-sand-frame/80 border-b border-olive/10 overflow-hidden"
+        className="w-full bg-sand-frame/75 border-b border-olive/10 overflow-hidden"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onTouchStart={(e) => {
@@ -210,42 +228,48 @@ export function HomePage() {
           }
         }}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 pb-5 sm:pt-10 sm:pb-7 lg:pt-12 lg:pb-8">
-          <div className="grid grid-cols-1 items-center gap-4 sm:gap-8 lg:gap-12 lg:grid-cols-12">
-            {/* Editorial Copy (Right on Desktop, Below 3D on Mobile) */}
-            <div className="order-2 lg:order-1 lg:col-span-6 text-center lg:text-right min-h-[168px] sm:min-h-[220px] flex flex-col justify-center">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-3.5 pb-3 sm:pt-5 sm:pb-4 lg:py-4">
+          <div className="grid grid-cols-1 items-center gap-3 lg:gap-8 lg:grid-cols-12">
+            {/* Product Copy + Live Price + Single CTA (Right on Desktop, Below 3D on Mobile) */}
+            <div className="order-2 lg:order-1 lg:col-span-6 text-center lg:text-right min-h-[126px] sm:min-h-[146px] flex flex-col justify-center">
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={currentSlide.id}
-                  initial={{ opacity: 0, y: 10 }}
+                  key={activeConfig.id}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="space-y-3.5 sm:space-y-5"
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-2 sm:space-y-2.5"
                 >
-                  <h1 className="font-display text-3xl sm:text-5xl lg:text-[3.4rem] font-bold leading-[1.22] tracking-tight text-olive-deep">
-                    {currentSlide.title}
+                  <h1 className="font-display text-2xl sm:text-3xl lg:text-[2.2rem] font-bold leading-snug tracking-tight text-olive-deep">
+                    {slideTitle}
                   </h1>
 
-                  {currentSlide.subtitle && (
-                    <p className="max-w-lg mx-auto lg:mx-0 text-sm sm:text-base lg:text-[17px] leading-relaxed text-ink-soft">
-                      {currentSlide.subtitle}
+                  {slideSubtitle && (
+                    <p className="max-w-lg mx-auto lg:mx-0 text-xs sm:text-sm leading-relaxed text-ink-soft line-clamp-2">
+                      {slideSubtitle}
                     </p>
                   )}
 
-                  <div className="pt-1 flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-5">
-                    <SmartCtaLink
-                      href={currentSlide.ctaLink}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm sm:text-base btn-sun"
-                    >
-                      {currentSlide.ctaText}
-                      <ArrowLeft className="h-4 w-4" />
-                    </SmartCtaLink>
+                  <div className="pt-1 flex flex-wrap items-center justify-center lg:justify-start gap-4">
+                    {activeProduct && (
+                      <div className="flex items-baseline gap-2 tabular-nums">
+                        <span className="text-lg sm:text-xl font-bold text-olive-deep">
+                          {fmtYer(activeProduct.priceYer)}
+                        </span>
+                        {settings.showSarEquivalent && (
+                          <span className="text-xs text-ink-soft/75">
+                            ≈ {fmtSar(activeProduct.priceSar)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     <Link
-                      to={currentSlide.secondaryLink.link}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-olive-deep hover:text-olive transition-colors"
+                      to={slideHref}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-sm btn-sun"
                     >
-                      <span>{currentSlide.secondaryLink.text}</span>
+                      عرض المنتج
                       <ArrowLeft className="h-4 w-4" />
                     </Link>
                   </div>
@@ -253,26 +277,26 @@ export function HomePage() {
               </AnimatePresence>
             </div>
 
-            {/* Interactive 3D Sculpture Stage (Left on Desktop, Top on Mobile) */}
-            <div className="order-1 lg:order-2 lg:col-span-6 h-[240px] sm:h-[340px] lg:h-[460px]">
+            {/* Pure Studio 3D Digital Twin Stage (Left on Desktop, Top on Mobile) */}
+            <div className="order-1 lg:order-2 lg:col-span-6 h-[185px] sm:h-[225px] lg:h-[250px]">
               {mount3D ? (
-                <Suspense fallback={<Hero3DFallback variant={currentSlide.variant} />}>
-                  <Hero3DScene variant={currentSlide.variant} />
+                <Suspense fallback={<Hero3DFallback variant={activeConfig.variant} />}>
+                  <Hero3DScene variant={activeConfig.variant} />
                 </Suspense>
               ) : (
-                <Hero3DFallback variant={currentSlide.variant} />
+                <Hero3DFallback variant={activeConfig.variant} />
               )}
             </div>
           </div>
 
-          {/* Editorial Chapter Navigation Bar */}
-          <div className="mt-5 sm:mt-8 flex items-center justify-between gap-4 border-t border-olive/10 pt-3.5 sm:pt-4">
+          {/* Slim 4-Product Switcher Bar */}
+          <div className="mt-2.5 pt-2.5 flex items-center justify-between gap-4 border-t border-olive/10">
             <div
-              className="flex items-center gap-4 sm:gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex items-center gap-4 sm:gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               role="tablist"
-              aria-label="أقسام العرض الرئيسي"
+              aria-label="المنتجات ثلاثية الأبعاد"
             >
-              {heroSlides.map((slide, idx) => {
+              {FLAGSHIP_SLIDES.map((slide, idx) => {
                 const isActive = idx === activeSlide;
                 return (
                   <button
@@ -281,13 +305,13 @@ export function HomePage() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveSlide(idx)}
-                    className={`relative shrink-0 pb-2 font-heading text-xs sm:text-sm transition-colors cursor-pointer ${
+                    className={`relative shrink-0 pb-1.5 font-heading text-xs transition-colors cursor-pointer ${
                       isActive
                         ? 'font-bold text-olive-deep'
-                        : 'font-medium text-ink-soft/75 hover:text-olive-deep'
+                        : 'font-medium text-ink-soft/70 hover:text-olive-deep'
                     }`}
                   >
-                    <span>{slide.chapter}</span>
+                    <span>{slide.tabLabel}</span>
                     <span className="absolute inset-x-0 bottom-0 h-[2px] bg-olive/12 rounded-full overflow-hidden">
                       {isActive && (
                         <motion.span
@@ -312,16 +336,16 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={goPrevSlide}
-                aria-label="الشريحة السابقة"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-olive-deep hover:bg-olive/8 cursor-pointer"
+                aria-label="المنتج السابق"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-olive-deep hover:bg-olive/8 cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={goNextSlide}
-                aria-label="الشريحة التالية"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-olive-deep hover:bg-olive/8 cursor-pointer"
+                aria-label="المنتج التالي"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-olive-deep hover:bg-olive/8 cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -330,10 +354,60 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ==================== 2. FEATURED PRODUCTS GRID ==================== */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex items-baseline justify-between gap-4 mb-6 sm:mb-8">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-olive-deep">المنتجات المميزة</h2>
+      {/* ==================== 2. CATEGORIES (IMMEDIATELY ABOVE THE FOLD) ==================== */}
+      {categories.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-5 sm:pt-6">
+          <div className="flex items-baseline justify-between gap-4 mb-3.5 sm:mb-4">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-olive-deep">الأقسام</h2>
+            <Link
+              to="/products"
+              className="text-xs sm:text-sm font-medium text-olive hover:text-olive-deep inline-flex items-center gap-1 transition-colors"
+            >
+              عرض الكل
+              <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+            {categories.map((cat) => (
+              <Link
+                key={cat.id}
+                to={`/category/${cat.slug}`}
+                className="group relative block overflow-hidden rounded-2xl bg-sand-frame"
+              >
+                <div className="h-[120px] sm:h-[150px] lg:h-[175px] w-full overflow-hidden">
+                  {cat.imageUrl && (
+                    <img
+                      src={apiUrl(cat.imageUrl)}
+                      alt={cat.nameAr}
+                      width={400}
+                      height={220}
+                      loading="eager"
+                      decoding="async"
+                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    />
+                  )}
+                </div>
+                <div className="absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-olive-deep/85 via-olive-deep/35 to-transparent flex flex-col justify-end p-3 sm:p-4 text-right">
+                  <h3 className="font-display text-sm sm:text-lg font-bold text-sand-white leading-snug truncate">
+                    {cat.nameAr}
+                  </h3>
+                  {typeof cat.productCount === 'number' && (
+                    <span className="text-[11px] text-sand-light/80 tabular-nums">
+                      {cat.productCount} منتج
+                    </span>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ==================== 3. FEATURED PRODUCTS GRID ==================== */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-10 sm:pt-14">
+        <div className="flex items-baseline justify-between gap-4 mb-5 sm:mb-6">
+          <h2 className="font-display text-xl sm:text-3xl font-bold text-olive-deep">المنتجات المميزة</h2>
           <Link
             to="/products"
             className="text-sm font-medium text-olive hover:text-olive-deep inline-flex items-center gap-1 transition-colors"
@@ -368,60 +442,10 @@ export function HomePage() {
         )}
       </section>
 
-      {/* ==================== 3. EDITORIAL CATEGORIES SHOWCASE ==================== */}
-      {categories.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex items-baseline justify-between gap-4 mb-6 sm:mb-8">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-olive-deep">الأقسام</h2>
-            <Link
-              to="/products"
-              className="text-sm font-medium text-olive hover:text-olive-deep inline-flex items-center gap-1 transition-colors"
-            >
-              عرض الكل
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-4">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                to={`/category/${cat.slug}`}
-                className="group relative block overflow-hidden rounded-2xl bg-sand-frame"
-              >
-                <div className="aspect-[4/5] w-full overflow-hidden">
-                  {cat.imageUrl && (
-                    <img
-                      src={apiUrl(cat.imageUrl)}
-                      alt={cat.nameAr}
-                      width={400}
-                      height={500}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                    />
-                  )}
-                </div>
-                <div className="absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-olive-deep/85 via-olive-deep/35 to-transparent flex flex-col justify-end p-4 sm:p-5 text-right">
-                  <h3 className="font-display text-base sm:text-xl font-bold text-sand-white leading-snug truncate">
-                    {cat.nameAr}
-                  </h3>
-                  {typeof cat.productCount === 'number' && (
-                    <span className="mt-0.5 text-xs text-sand-light/80 tabular-nums">
-                      {cat.productCount} منتج
-                    </span>
-                  )}
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* ==================== 4. PRIMARY EDITORIAL BANNER ==================== */}
       {banners[0] && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="relative overflow-hidden rounded-2xl border border-olive/10 min-h-[260px] sm:min-h-[340px] flex items-center bg-sand-frame">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-10 sm:pt-14">
+          <div className="relative overflow-hidden rounded-2xl border border-olive/10 min-h-[240px] sm:min-h-[320px] flex items-center bg-sand-frame">
             <img
               src={apiUrl(banners[0].imageUrl)}
               alt={banners[0].titleAr}
@@ -429,7 +453,7 @@ export function HomePage() {
               loading="lazy"
             />
             <div className="absolute inset-0 bg-sand-white/86 sm:bg-transparent sm:bg-gradient-to-l sm:from-sand-white/95 sm:via-sand-white/75 sm:to-transparent" />
-            <div className="relative z-10 max-w-xl p-7 sm:p-12 space-y-3.5">
+            <div className="relative z-10 max-w-xl p-7 sm:p-12 space-y-3">
               {banners[0].badgeAr && (
                 <p className="font-heading text-xs font-medium text-olive">{banners[0].badgeAr}</p>
               )}
@@ -444,7 +468,7 @@ export function HomePage() {
               <div className="pt-1.5">
                 <SmartCtaLink
                   href={banners[0].ctaLink}
-                  className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun"
+                  className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm btn-sun"
                 >
                   {banners[0].ctaTextAr || 'اكتشف الآن'}
                   <ArrowLeft className="h-4 w-4" />
@@ -457,8 +481,8 @@ export function HomePage() {
 
       {/* ==================== 5. SECONDARY EDITORIAL BANNER (DEEP OLIVE) ==================== */}
       {banners[1] && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="relative overflow-hidden rounded-2xl min-h-[250px] sm:min-h-[320px] flex items-center bg-olive-deep">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-8 sm:pt-10">
+          <div className="relative overflow-hidden rounded-2xl min-h-[240px] sm:min-h-[300px] flex items-center bg-olive-deep">
             <img
               src={apiUrl(banners[1].imageUrl)}
               alt={banners[1].titleAr}
@@ -466,7 +490,7 @@ export function HomePage() {
               loading="lazy"
             />
             <div className="absolute inset-0 bg-olive-deep/80 sm:bg-transparent sm:bg-gradient-to-l sm:from-olive-deep/92 sm:via-olive-deep/65 sm:to-transparent" />
-            <div className="relative z-10 max-w-xl p-7 sm:p-12 space-y-3.5">
+            <div className="relative z-10 max-w-xl p-7 sm:p-12 space-y-3">
               {banners[1].badgeAr && (
                 <p className="font-heading text-xs font-medium text-sand-light/80">{banners[1].badgeAr}</p>
               )}
@@ -481,7 +505,7 @@ export function HomePage() {
               <div className="pt-1.5">
                 <SmartCtaLink
                   href={banners[1].ctaLink}
-                  className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm btn-sun"
+                  className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm btn-sun"
                 >
                   {banners[1].ctaTextAr || 'اكتشف الآن'}
                   <ArrowLeft className="h-4 w-4" />
