@@ -321,18 +321,33 @@ export default function Hero3DScene({
             shadow-mapSize={[1024, 1024]}
             shadow-bias={-0.0004}
             shadow-normalBias={0.02}
+            shadow-camera-left={-2.4}
+            shadow-camera-right={2.4}
+            shadow-camera-top={2.4}
+            shadow-camera-bottom={-2.4}
+            shadow-camera-near={1}
+            shadow-camera-far={14}
           />
           <directionalLight position={[-4.4, 2.6, -2.4]} intensity={0.72} color="#EBE1CC" />
           <directionalLight position={[0.6, 1.4, -4.6]} intensity={0.42} color={VARIANT_ACCENT[variant]} />
 
           <SweepingRimLight />
 
-          <Environment resolution={256} frames={1}>
-            <Lightformer form="rect" intensity={2.3} position={[0, 6.5, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} color="#FFF8EA" />
-            <Lightformer form="rect" intensity={3.1} position={[5.2, 1.8, 2.8]} rotation={[0, -Math.PI / 2.6, 0]} scale={[2.2, 7.5, 1]} color="#FFEFCD" />
-            <Lightformer form="rect" intensity={1.35} position={[-5.4, 1.2, 0.8]} rotation={[0, Math.PI / 2.2, 0]} scale={[7, 6, 1]} color="#DFD0B7" />
-            <Lightformer form="ring" intensity={1.85} position={[0, 3.2, -5.5]} scale={6} color="#FFF2D6" />
-            <Lightformer form="rect" intensity={0.62} position={[0, -3.5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[14, 14, 1]} color="#C8B698" />
+          {/* High-res single-bake studio window + vertical softbox reflections */}
+          <Environment resolution={512} frames={1}>
+            {/* Overhead warm softbox */}
+            <Lightformer form="rect" intensity={2.35} position={[0, 6.5, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} color="#FFF8EA" />
+            {/* Right vertical strip key light for crisp glass/metal edge speculars */}
+            <Lightformer form="rect" intensity={3.4} position={[5.2, 1.8, 2.6]} rotation={[0, -Math.PI / 2.6, 0]} scale={[1.6, 7.6, 1]} color="#FFEFCD" />
+            {/* Secondary architectural mullion window panels (authentic reflection on jade & sapphire crystal) */}
+            <Lightformer form="rect" intensity={2.6} position={[3.6, 3.1, 4.4]} rotation={[0.25, -Math.PI / 5, 0]} scale={[1.15, 2.2, 1]} color="#FFFDF7" />
+            <Lightformer form="rect" intensity={2.6} position={[2.1, 3.1, 4.8]} rotation={[0.25, -Math.PI / 5, 0]} scale={[1.15, 2.2, 1]} color="#FFFDF7" />
+            {/* Left warm sand fill card */}
+            <Lightformer form="rect" intensity={1.38} position={[-5.4, 1.2, 0.8]} rotation={[0, Math.PI / 2.2, 0]} scale={[7, 6, 1]} color="#DFD0B7" />
+            {/* Back rim ring */}
+            <Lightformer form="ring" intensity={1.9} position={[0, 3.2, -5.5]} scale={6} color="#FFF2D6" />
+            {/* Ground bounce card */}
+            <Lightformer form="rect" intensity={0.65} position={[0, -3.5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[14, 14, 1]} color="#C8B698" />
           </Environment>
 
           <BotanicalStage />

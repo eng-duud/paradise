@@ -243,11 +243,27 @@ export function HomePage() {
     <div className="pb-12 sm:pb-16">
       {/* ==================== 1. COMPACT BOUTIQUE 3D HERO ==================== */}
       <section
-        className="w-full bg-sand-frame/75 border-b border-olive/10 overflow-hidden"
+        className="relative w-full bg-sand-frame/75 border-b border-olive/10 overflow-hidden"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-3 pb-3 sm:pt-4 sm:pb-3.5 lg:py-3.5">
+        {/* Minimal top-right active 3D product name only */}
+        <div className="pointer-events-none absolute top-2.5 right-3 sm:top-3 sm:right-5 z-20">
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={activeConfig.id}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="inline-block rounded-full bg-sand-white/75 backdrop-blur-xs border border-olive/10 px-2.5 py-1 font-heading text-xs sm:text-[13px] font-bold text-olive-deep/90"
+            >
+              {activeConfig.tabLabel}
+            </motion.span>
+          </AnimatePresence>
+        </div>
+
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-3 pb-3.5 sm:pt-4 sm:pb-4 lg:py-4">
           <div className="grid grid-cols-1 items-center gap-3 lg:gap-8 lg:grid-cols-12">
             {/* Product Copy + Live Price + Single CTA (Right on Desktop, Below 3D on Mobile) */}
             <div className="order-2 lg:order-1 lg:col-span-6 text-center lg:text-right min-h-[126px] sm:min-h-[146px] flex flex-col justify-center">
@@ -350,51 +366,25 @@ export function HomePage() {
               </button>
             </div>
           </div>
-
-          {/* Slim 4-Product Switcher Bar (Click name or wait for bar completion) */}
-          <div className="mt-2 pt-2.5 flex items-center justify-center lg:justify-start border-t border-olive/10">
-            <div
-              className="flex items-center gap-5 sm:gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              role="tablist"
-              aria-label="المنتجات ثلاثية الأبعاد"
-            >
-              {FLAGSHIP_SLIDES.map((slide, idx) => {
-                const isActive = idx === activeSlide;
-                return (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => handleSelectSlide(idx)}
-                    className={`relative shrink-0 pb-1.5 font-heading text-xs transition-colors cursor-pointer ${
-                      isActive
-                        ? 'font-bold text-olive-deep'
-                        : 'font-medium text-ink-soft/70 hover:text-olive-deep'
-                    }`}
-                  >
-                    <span>{slide.tabLabel}</span>
-                    <span className="absolute inset-x-0 bottom-0 h-[2px] bg-olive/12 rounded-full overflow-hidden">
-                      {isActive && (
-                        <motion.span
-                          key={`${slide.id}-${timerCycle}-${effectivePaused ? 'p' : 'r'}`}
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: effectivePaused ? 0 : 1 }}
-                          transition={{
-                            duration: effectivePaused ? 0.18 : SLIDE_INTERVAL_MS / 1000,
-                            ease: 'linear',
-                          }}
-                          style={{ transformOrigin: 'right center' }}
-                          className="block h-full w-full bg-olive"
-                        />
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
+
+        {/* Whisper-thin auto-advance progress hairline */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-olive/8 overflow-hidden"
+        >
+          <motion.span
+            key={`${activeConfig.id}-${timerCycle}-${effectivePaused ? 'p' : 'r'}`}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: effectivePaused ? 0 : 1 }}
+            transition={{
+              duration: effectivePaused ? 0.18 : SLIDE_INTERVAL_MS / 1000,
+              ease: 'linear',
+            }}
+            style={{ transformOrigin: 'right center' }}
+            className="block h-full w-full bg-olive/55"
+          />
+        </span>
       </section>
 
       {/* ==================== 2. CATEGORIES (IMMEDIATELY ABOVE THE FOLD) ==================== */}

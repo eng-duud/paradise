@@ -358,6 +358,18 @@ export function CrossbodyBagModel() {
       pushDash(-0.635, y, 0.222, Math.PI / 2);
       pushDash(0.635, y, 0.222, Math.PI / 2);
     }
+    // Delicate cream saddle-stitches along draped front strap tail (zero extra draw calls)
+    for (const [sx, sy, sz, rot] of [
+      [0.74, -0.506, 0.36, -0.14],
+      [0.66, -0.512, 0.386, -0.05],
+      [0.54, -0.512, 0.408, 0.04],
+      [0.46, -0.506, 0.402, 0.1],
+      [0.39, -0.494, 0.386, 0.16],
+      [0.32, -0.478, 0.36, 0.22],
+    ]) {
+      pushDash(sx, sy + 0.022, sz + 0.012, rot);
+      pushDash(sx, sy - 0.022, sz + 0.012, rot);
+    }
 
     return list;
   }, []);
@@ -398,23 +410,23 @@ export function CrossbodyBagModel() {
   const leatherMaterialProps = {
     map: leather.map,
     bumpMap: leather.bumpMap,
-    bumpScale: 0.008,
+    bumpScale: 0.0085,
     roughnessMap: leather.roughnessMap,
-    roughness: 0.52,
+    roughness: 0.5,
     metalness: 0.02,
-    clearcoat: 0.14,
-    clearcoatRoughness: 0.48,
-    envMapIntensity: 1.05,
+    clearcoat: 0.16,
+    clearcoatRoughness: 0.45,
+    envMapIntensity: 1.08,
   };
 
   const goldMaterialProps = {
-    color: '#D8B35B',
-    metalness: 0.95,
-    roughness: 0.24,
+    color: '#DCBA62',
+    metalness: 0.96,
+    roughness: 0.2,
     roughnessMap: brushedGold.roughnessMap,
     bumpMap: brushedGold.bumpMap,
     bumpScale: 0.004,
-    envMapIntensity: 1.55,
+    envMapIntensity: 1.65,
   };
 
   return (
@@ -452,7 +464,7 @@ export function CrossbodyBagModel() {
         <meshPhysicalMaterial {...leatherMaterialProps} />
       </mesh>
 
-      {/* Subtle cream-sand saddle stitching along flap & front body */}
+      {/* Subtle cream-sand saddle stitching along flap, body & draped strap */}
       <instancedMesh
         ref={stitchMeshRef}
         args={[geos.stitchGeo, undefined, stitchMatrices.length]}
@@ -464,23 +476,41 @@ export function CrossbodyBagModel() {
       <group position={[0, -0.072, 0.258]}>
         {/* Recessed backing plate for crisp shadow depth */}
         <mesh geometry={geos.claspPlateGeo} position={[0, -0.004, -0.012]}>
-          <meshStandardMaterial color="#8E6C22" metalness={0.85} roughness={0.42} />
+          <meshStandardMaterial color="#7C5E1C" metalness={0.88} roughness={0.38} />
         </mesh>
         {/* Upper brushed-gold bar attached to flap lip */}
         <mesh geometry={geos.claspTopGeo} position={[0, 0.036, 0.014]} castShadow>
           <meshStandardMaterial {...goldMaterialProps} />
         </mesh>
-        {/* Lower matching catch bar separated by crisp 0.012 groove */}
+        {/* Subtle crisp center catch tongue seam inside gap */}
+        <mesh position={[0, 0, 0.012]}>
+          <boxGeometry args={[0.14, 0.014, 0.028]} />
+          <meshStandardMaterial color="#6D5015" metalness={0.92} roughness={0.34} />
+        </mesh>
+        {/* Lower matching catch bar separated by crisp shadow groove */}
         <mesh geometry={geos.claspBotGeo} position={[0, -0.038, 0.006]} castShadow>
+          <meshStandardMaterial {...goldMaterialProps} />
+        </mesh>
+        {/* Subtle bevelled lower release lip */}
+        <mesh position={[0, -0.068, 0.014]}>
+          <boxGeometry args={[0.16, 0.01, 0.022]} />
           <meshStandardMaterial {...goldMaterialProps} />
         </mesh>
       </group>
 
-      {/* 5. Side leather anchor tabs & brushed-gold D-ring hardware */}
+      {/* 5. Side leather anchor tabs, brass rivet studs & brushed-gold D-ring hardware */}
       {[-1, 1].map((side) => (
         <group key={`hw-${side}`} position={[side * 0.708, 0.22, -0.018]}>
           <mesh geometry={geos.anchorTabGeo} position={[0, -0.03, 0]} castShadow receiveShadow>
             <meshPhysicalMaterial {...leatherMaterialProps} />
+          </mesh>
+          {/* Brass securing rivet stud on anchor tab */}
+          <mesh
+            position={[side * 0.031, -0.06, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+          >
+            <cylinderGeometry args={[0.015, 0.015, 0.012, 16]} />
+            <meshStandardMaterial {...goldMaterialProps} />
           </mesh>
           <mesh
             geometry={geos.dRingGeo}

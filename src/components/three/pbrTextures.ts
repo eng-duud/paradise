@@ -110,12 +110,14 @@ function createPeriodicNoise(gridSize: number, seed: number) {
 }
 
 /** 1. Polished olive-jade serpentine stone (perfume spherical cap) */
-export function getJadeStoneTextures(): { map: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture } {
+export function getJadeStoneTextures(): PbrTextureSet {
   return cached('jade', () => {
     const size = 512;
     const [cCanvas, cCtx] = makeCanvas(size, size);
+    const [bCanvas, bCtx] = makeCanvas(size, size);
     const [rCanvas, rCtx] = makeCanvas(size, size);
     const cImg = cCtx.createImageData(size, size);
+    const bImg = bCtx.createImageData(size, size);
     const rImg = rCtx.createImageData(size, size);
 
     const n1 = createPeriodicNoise(8, 101);
@@ -128,34 +130,40 @@ export function getJadeStoneTextures(): { map: THREE.CanvasTexture; roughnessMap
       for (let x = 0; x < size; x++) {
         const u = x / size;
         const base = n1(u, v) * 0.5 + n2(u, v) * 0.28 + n3(u, v) * 0.14 + n4(u, v) * 0.08;
-        const warp = n2(u + 0.3, v + 0.7) * 0.18 + n3(u, v) * 0.06;
+        const warp = n2(u + 0.3, v + 0.7) * 0.2 + n3(u, v) * 0.07;
         const veinSignal = Math.abs(Math.sin((u * 3.0 + v * 1.4 + warp) * Math.PI * 2));
-        const vein = Math.pow(Math.max(0, 1 - veinSignal * 5.2), 2.4);
-        const darkVein = Math.pow(Math.max(0, 1 - Math.abs(Math.sin((v * 2.2 - u * 1.5 + warp * 1.2) * Math.PI * 2)) * 6.0), 2.0);
+        const vein = Math.pow(Math.max(0, 1 - veinSignal * 5.0), 2.3);
+        const darkVein = Math.pow(Math.max(0, 1 - Math.abs(Math.sin((v * 2.2 - u * 1.5 + warp * 1.2) * Math.PI * 2)) * 5.8), 2.0);
+        const crystalFleck = Math.max(0, n4(u * 2, v * 2) - 0.72) * 1.8;
 
-        let r = 46 + base * 42;
-        let g = 60 + base * 50;
-        let b = 26 + base * 22;
+        // Deeper olive-jade richness matching 01-paradise-sands-perfume.jpg
+        let r = 42 + base * 44;
+        let g = 58 + base * 52;
+        let b = 22 + base * 22;
 
-        r = r * (1 - darkVein * 0.35) + 28 * darkVein * 0.35;
-        g = g * (1 - darkVein * 0.35) + 38 * darkVein * 0.35;
-        b = b * (1 - darkVein * 0.35) + 15 * darkVein * 0.35;
+        r = r * (1 - darkVein * 0.42) + 22 * darkVein * 0.42;
+        g = g * (1 - darkVein * 0.42) + 32 * darkVein * 0.42;
+        b = b * (1 - darkVein * 0.42) + 12 * darkVein * 0.42;
 
-        r += vein * (148 - r) * 0.52;
-        g += vein * (162 - g) * 0.52;
-        b += vein * (104 - b) * 0.52;
+        r += vein * (152 - r) * 0.58 + crystalFleck * 18;
+        g += vein * (166 - g) * 0.58 + crystalFleck * 22;
+        b += vein * (108 - b) * 0.58 + crystalFleck * 14;
 
         const idx = (y * size + x) * 4;
         writeRgb(cImg.data, idx, r, g, b);
-        writeGray(rImg.data, idx, 30 + base * 22 + vein * 20);
+        // Ultra-subtle mineral surface variation under glossy clearcoat
+        writeGray(bImg.data, idx, 128 + (base - 0.5) * 34 + vein * 28 - darkVein * 24);
+        writeGray(rImg.data, idx, 24 + base * 20 + vein * 24 + darkVein * 10);
       }
     }
 
     cCtx.putImageData(cImg, 0, 0);
+    bCtx.putImageData(bImg, 0, 0);
     rCtx.putImageData(rImg, 0, 0);
 
     return {
       map: finalizeTexture(cCanvas, { color: true }),
+      bumpMap: finalizeTexture(bCanvas, { color: false }),
       roughnessMap: finalizeTexture(rCanvas, { color: false }),
     };
   });
@@ -266,11 +274,34 @@ export function getWatchDialTextures(): { map: THREE.CanvasTexture; roughnessMap
     cCtx.putImageData(cImg, 0, 0);
     rCtx.putImageData(rImg, 0, 0);
 
+    // Subtle dark outer chapter ring
     cCtx.strokeStyle = 'rgba(18, 26, 14, 0.45)';
     cCtx.lineWidth = 4;
     cCtx.beginPath();
     cCtx.arc(half, half, half * 0.94, 0, Math.PI * 2);
     cCtx.stroke();
+
+    // Subtle concentric micro-track ring
+    cCtx.strokeStyle = 'rgba(222, 194, 120, 0.18)';
+    cCtx.lineWidth = 1.5;
+    cCtx.beginPath();
+    cCtx.arc(half, half, half * 0.895, 0, Math.PI * 2);
+    cCtx.stroke();
+
+    // Crisp radial 60-minute chapter ticks (bolder every 5 minutes)
+    cCtx.lineCap = 'round';
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+      const isMajor = i % 5 === 0;
+      const rOuter = half * 0.89;
+      const rInner = half * (isMajor ? 0.845 : 0.865);
+      cCtx.strokeStyle = isMajor ? 'rgba(232, 204, 128, 0.72)' : 'rgba(224, 196, 124, 0.42)';
+      cCtx.lineWidth = isMajor ? 2.6 : 1.4;
+      cCtx.beginPath();
+      cCtx.moveTo(half + Math.cos(a) * rInner, half + Math.sin(a) * rInner);
+      cCtx.lineTo(half + Math.cos(a) * rOuter, half + Math.sin(a) * rOuter);
+      cCtx.stroke();
+    }
 
     return {
       map: finalizeTexture(cCanvas, { color: true, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping }),
@@ -549,3 +580,131 @@ export function getRiverPebbleTextures(): PbrTextureSet {
     };
   });
 }
+
+/** 9. Acid-etched sandblasted frosted apothecary glass micro-grain */
+export function getFrostedGlassTextures(): {
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  return cached('frosted-glass', () => {
+    const size = 512;
+    const [bCanvas, bCtx] = makeCanvas(size, size);
+    const [rCanvas, rCtx] = makeCanvas(size, size);
+    const bImg = bCtx.createImageData(size, size);
+    const rImg = rCtx.createImageData(size, size);
+
+    const fine = createPeriodicNoise(128, 4101);
+    const micro = createPeriodicNoise(256, 4202);
+
+    for (let y = 0; y < size; y++) {
+      const v = y / size;
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        const grit = (fine(u * 1.5, v * 1.5) - 0.5) * 0.55 + (micro(u * 2.0, v * 2.0) - 0.5) * 0.45;
+        const idx = (y * size + x) * 4;
+        writeGray(bImg.data, idx, 128 + grit * 42);
+        // Acid-etched satin roughness (~88–114)
+        writeGray(rImg.data, idx, 100 + grit * 26);
+      }
+    }
+
+    bCtx.putImageData(bImg, 0, 0);
+    rCtx.putImageData(rImg, 0, 0);
+
+    return {
+      bumpMap: finalizeTexture(bCanvas, { color: false, repeatX: 2, repeatY: 2 }),
+      roughnessMap: finalizeTexture(rCanvas, { color: false, repeatX: 2, repeatY: 2 }),
+    };
+  });
+}
+
+/** 10. Micro-bead matte soft-touch finish (ANC headphone shells & headband) */
+export function getMatteSoftTouchTextures(): {
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  return cached('matte-soft-touch', () => {
+    const size = 512;
+    const [bCanvas, bCtx] = makeCanvas(size, size);
+    const [rCanvas, rCtx] = makeCanvas(size, size);
+    const bImg = bCtx.createImageData(size, size);
+    const rImg = rCtx.createImageData(size, size);
+
+    const fine = createPeriodicNoise(128, 5101);
+    const ultra = createPeriodicNoise(220, 5202);
+
+    for (let y = 0; y < size; y++) {
+      const v = y / size;
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        const bead = (fine(u, v) - 0.5) * 0.5 + (ultra(u * 1.6, v * 1.6) - 0.5) * 0.5;
+        const idx = (y * size + x) * 4;
+        writeGray(bImg.data, idx, 128 + bead * 30);
+        writeGray(rImg.data, idx, 134 + bead * 24);
+      }
+    }
+
+    bCtx.putImageData(bImg, 0, 0);
+    rCtx.putImageData(rImg, 0, 0);
+
+    return {
+      bumpMap: finalizeTexture(bCanvas, { color: false, repeatX: 2, repeatY: 2 }),
+      roughnessMap: finalizeTexture(rCanvas, { color: false, repeatX: 2, repeatY: 2 }),
+    };
+  });
+}
+
+/** 11. Woven dark charcoal acoustic mesh fabric (inner headphone driver scrim) */
+export function getAcousticMeshTexture(): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+} {
+  return cached('acoustic-mesh', () => {
+    const size = 256;
+    const [cCanvas, cCtx] = makeCanvas(size, size);
+    const [bCanvas, bCtx] = makeCanvas(size, size);
+
+    cCtx.fillStyle = '#3B3730';
+    cCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = '#404040';
+    bCtx.fillRect(0, 0, size, size);
+
+    const step = 12;
+    for (let y = 0; y < size; y += step) {
+      const offset = ((y / step) % 2) * (step * 0.5);
+      for (let x = -step; x < size + step; x += step) {
+        const cx = x + offset;
+        const cy = y;
+        // Dark acoustic perforation
+        cCtx.fillStyle = '#1E1B17';
+        cCtx.beginPath();
+        cCtx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+        cCtx.fill();
+
+        bCtx.fillStyle = '#121212';
+        bCtx.beginPath();
+        bCtx.arc(cx, cy, 3.4, 0, Math.PI * 2);
+        bCtx.fill();
+
+        // Subtle woven fiber rim highlight
+        cCtx.strokeStyle = 'rgba(116, 108, 94, 0.35)';
+        cCtx.lineWidth = 1.2;
+        cCtx.beginPath();
+        cCtx.arc(cx, cy, 4.3, 0, Math.PI * 2);
+        cCtx.stroke();
+
+        bCtx.strokeStyle = '#C8C8C8';
+        bCtx.lineWidth = 1.2;
+        bCtx.beginPath();
+        bCtx.arc(cx, cy, 4.3, 0, Math.PI * 2);
+        bCtx.stroke();
+      }
+    }
+
+    return {
+      map: finalizeTexture(cCanvas, { color: true, repeatX: 2.5, repeatY: 3.0 }),
+      bumpMap: finalizeTexture(bCanvas, { color: false, repeatX: 2.5, repeatY: 3.0 }),
+    };
+  });
+}
+
