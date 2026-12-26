@@ -558,3 +558,103 @@ export function getTravertineTextures(): {
   cache.set(key, result);
   return result;
 }
+
+/** 7. Warm-sand smooth box calfskin leather (crossbody bag matching 09-everyday-crossbody-bag.jpg) */
+export function getSandCalfskinTextures(): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const key = 'sand-calfskin';
+  if (cache.has(key)) {
+    return cache.get(key) as {
+      map: THREE.CanvasTexture;
+      bumpMap: THREE.CanvasTexture;
+      roughnessMap: THREE.CanvasTexture;
+    };
+  }
+
+  const size = 512;
+  const [cCanvas, cCtx] = makeCanvas(size, size);
+  const [bCanvas, bCtx] = makeCanvas(size, size);
+  const [rCanvas, rCtx] = makeCanvas(size, size);
+  const cImg = cCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+  const rImg = rCtx.createImageData(size, size);
+
+  const macro = createPeriodicNoise(8, 2101);
+  const mid = createPeriodicNoise(28, 2202);
+  const fine = createPeriodicNoise(96, 2303);
+  const micro = createPeriodicNoise(160, 2404);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      // Smooth fine box-calf micro-pebble grain (subtle, luxury satin finish)
+      const warmth = (macro(u, v) - 0.5) * 14 + (mid(u, v) - 0.5) * 6;
+      const pebble = Math.sin(fine(u * 1.4, v * 1.4) * Math.PI);
+      const pore = micro(u * 1.8, v * 1.8);
+      const grain = (pebble - 0.5) * 0.55 + (pore - 0.5) * 0.45;
+
+      const r = 208 + warmth + grain * 7;
+      const g = 183 + warmth * 0.92 + grain * 6.5;
+      const b = 154 + warmth * 0.8 + grain * 6;
+
+      const idx = (y * size + x) * 4;
+      cImg.data[idx] = Math.min(255, Math.max(0, Math.round(r)));
+      cImg.data[idx + 1] = Math.min(255, Math.max(0, Math.round(g)));
+      cImg.data[idx + 2] = Math.min(255, Math.max(0, Math.round(b)));
+      cImg.data[idx + 3] = 255;
+
+      // Gentle micro-bump so sheen breaks naturally across curved flap
+      const bh = Math.min(255, Math.max(0, Math.round(128 + grain * 42 + (mid(u, v) - 0.5) * 16)));
+      bImg.data[idx] = bh;
+      bImg.data[idx + 1] = bh;
+      bImg.data[idx + 2] = bh;
+      bImg.data[idx + 3] = 255;
+
+      // Satin calfskin roughness (~135-165 greyscale)
+      const rr = Math.min(255, Math.max(0, Math.round(150 - grain * 18 + (macro(u, v) - 0.5) * 16)));
+      rImg.data[idx] = rr;
+      rImg.data[idx + 1] = rr;
+      rImg.data[idx + 2] = rr;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+
+  cCtx.putImageData(cImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  const result = {
+    map: finalizeTexture(cCanvas, { color: true, repeatX: 1.5, repeatY: 1.5 }),
+    bumpMap: finalizeTexture(bCanvas, { color: false, repeatX: 1.5, repeatY: 1.5 }),
+    roughnessMap: finalizeTexture(rCanvas, { color: false, repeatX: 1.5, repeatY: 1.5 }),
+  };
+  cache.set(key, result);
+  return result;
+}
+
+/** 8. Soft radial warm-gold glow sprite texture for floating ambient motes */
+export function getSoftGlowTexture(): THREE.CanvasTexture {
+  const key = 'soft-glow-mote';
+  if (cache.has(key)) return cache.get(key) as THREE.CanvasTexture;
+
+  const size = 64;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255, 244, 210, 1)');
+  grad.addColorStop(0.28, 'rgba(255, 232, 172, 0.72)');
+  grad.addColorStop(0.62, 'rgba(255, 220, 145, 0.2)');
+  grad.addColorStop(1, 'rgba(255, 220, 145, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cache.set(key, tex);
+  return tex;
+}
+

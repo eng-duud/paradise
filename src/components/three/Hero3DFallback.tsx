@@ -48,33 +48,43 @@ export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVarian
           </linearGradient>
           <linearGradient id="fb-travertine" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#C4B090" />
-            <stop offset="45%" stopColor="#E1D2BA" />
+            <stop offset="48%" stopColor="#E4D7C1" />
             <stop offset="100%" stopColor="#B59E7B" />
+          </linearGradient>
+          <linearGradient id="fb-sand-leather" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stopColor="#DEC8AD" />
+            <stop offset="55%" stopColor="#CCB191" />
+            <stop offset="100%" stopColor="#B39574" />
           </linearGradient>
         </defs>
 
         {/* Grounded soft contact shadow */}
-        <ellipse cx="160" cy="264" rx="76" ry="12" fill="#2B2418" opacity="0.16" />
+        <ellipse cx="160" cy="272" rx="92" ry="12" fill="#241D13" opacity="0.2" />
+
+        {/* Subtle low fluted travertine boutique pedestal + gold rim */}
+        <rect x="78" y="254" width="164" height="18" rx="6" fill="url(#fb-travertine)" />
+        <ellipse cx="160" cy="254" rx="82" ry="9" fill="#EAE0CE" stroke="#D8B35B" strokeWidth="1.8" />
+        <ellipse cx="160" cy="272" rx="80" ry="7" fill="url(#fb-travertine)" opacity="0.7" />
 
         {variant === 'perfume' && (
-          <>
+          <g transform="translate(0 -12)">
             {/* Frosted glass apothecary bottle */}
-            <rect x="108" y="132" width="104" height="128" rx="28" fill="url(#fb-glass)" stroke="#F8F3EA" strokeWidth="1.5" />
+            <rect x="108" y="132" width="104" height="122" rx="28" fill="url(#fb-glass)" stroke="#F8F3EA" strokeWidth="1.5" />
             {/* Soft liquid level inside */}
-            <rect x="118" y="158" width="84" height="90" rx="18" fill="#DEC89E" opacity="0.45" />
+            <rect x="118" y="156" width="84" height="86" rx="18" fill="#DEC89E" opacity="0.45" />
             {/* Ribbed brushed gold collar */}
             <rect x="136" y="110" width="48" height="22" rx="4" fill="url(#fb-brass)" />
             <line x1="138" y1="117" x2="182" y2="117" stroke="#8E6C22" strokeWidth="1" opacity="0.5" />
             <line x1="138" y1="124" x2="182" y2="124" stroke="#8E6C22" strokeWidth="1" opacity="0.5" />
             {/* Olive-jade spherical cap */}
-            <circle cx="160" cy="76" r="36" fill="url(#fb-jade)" />
-          </>
+            <circle cx="160" cy="76" r="35" fill="url(#fb-jade)" />
+          </g>
         )}
 
         {variant === 'watch' && (
-          <g transform="rotate(-14 160 150)">
+          <g transform="translate(0 -12) rotate(-14 160 150)">
             {/* Cognac leather strap */}
-            <rect x="132" y="34" width="56" height="226" rx="14" fill="url(#fb-leather)" />
+            <rect x="132" y="34" width="56" height="218" rx="14" fill="url(#fb-leather)" />
             {/* Gold case & crown */}
             <rect x="218" y="142" width="10" height="16" rx="3" fill="url(#fb-brass)" />
             <circle cx="160" cy="150" r="64" fill="url(#fb-brass)" />
@@ -92,7 +102,7 @@ export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVarian
         )}
 
         {variant === 'audio' && (
-          <>
+          <g transform="translate(0 -12)">
             {/* Matte sand headband arch */}
             <path d="M88 152 A72 78 0 0 1 232 152" fill="none" stroke="#DDD3C3" strokeWidth="22" strokeLinecap="round" />
             {/* Brushed gold accent bands */}
@@ -102,30 +112,53 @@ export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVarian
             <rect x="84" y="150" width="8" height="32" rx="3" fill="url(#fb-brass)" />
             <rect x="228" y="150" width="8" height="32" rx="3" fill="url(#fb-brass)" />
             {/* Earcup shells + plush cushions */}
-            <ellipse cx="104" cy="204" rx="32" ry="44" fill="#CFC3B1" stroke="#DDD3C3" strokeWidth="8" />
-            <ellipse cx="216" cy="204" rx="32" ry="44" fill="#CFC3B1" stroke="#DDD3C3" strokeWidth="8" />
-          </>
+            <ellipse cx="104" cy="202" rx="32" ry="42" fill="#CFC3B1" stroke="#DDD3C3" strokeWidth="8" />
+            <ellipse cx="216" cy="202" rx="32" ry="42" fill="#CFC3B1" stroke="#DDD3C3" strokeWidth="8" />
+          </g>
         )}
 
-        {variant === 'living' && (
-          <>
-            {/* Fluted travertine vessel */}
-            <rect x="96" y="102" width="128" height="158" rx="10" fill="url(#fb-travertine)" />
-            {Array.from({ length: 11 }).map((_, idx) => (
-              <rect
-                key={idx}
-                x={106 + idx * 10.5}
-                y="108"
-                width="4"
-                height="146"
-                rx="2"
-                fill="#A89171"
-                opacity="0.45"
-              />
-            ))}
-            {/* Flush closed brushed brass lid */}
-            <rect x="95" y="82" width="130" height="22" rx="4" fill="url(#fb-brass)" />
-          </>
+        {variant === 'bag' && (
+          <g transform="translate(0 -6)">
+            {/* Draped crossbody leather strap curving behind left and forward on right */}
+            <path
+              d="M84 134 C58 176 58 214 96 220"
+              fill="none"
+              stroke="#BFA17E"
+              strokeWidth="12"
+              strokeLinecap="round"
+            />
+            <path
+              d="M236 134 C264 166 266 218 224 226 C198 230 176 226 164 218"
+              fill="none"
+              stroke="#CCB191"
+              strokeWidth="12"
+              strokeLinecap="round"
+            />
+            <path
+              d="M236 134 C264 166 266 218 224 226 C198 230 176 226 164 218"
+              fill="none"
+              stroke="#3E4A2A"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              opacity="0.7"
+            />
+            {/* Side gold D-ring hardware */}
+            <rect x="76" y="124" width="12" height="16" rx="4" fill="url(#fb-brass)" />
+            <rect x="232" y="124" width="12" height="16" rx="4" fill="url(#fb-brass)" />
+            {/* Structured warm-sand leather body */}
+            <rect x="86" y="102" width="148" height="114" rx="22" fill="url(#fb-sand-leather)" stroke="#3E4A2A" strokeWidth="2.5" />
+            {/* Curved front fold-over flap */}
+            <rect x="84" y="100" width="152" height="68" rx="18" fill="url(#fb-sand-leather)" stroke="#3E4A2A" strokeWidth="2.2" />
+            {/* Subtle cream saddle-stitch line */}
+            <rect x="92" y="106" width="136" height="56" rx="14" fill="none" stroke="#EFE1CA" strokeWidth="1.1" strokeDasharray="3 4" opacity="0.75" />
+            {/* Two-piece brushed champagne-gold bar clasp */}
+            <rect x="136" y="159" width="48" height="8" rx="2" fill="url(#fb-brass)" />
+            <rect x="136" y="169" width="48" height="7" rx="2" fill="url(#fb-brass)" />
+            {/* Draped front strap gold buckle & punched adjustment holes */}
+            <rect x="206" y="218" width="16" height="16" rx="3" fill="none" stroke="url(#fb-brass)" strokeWidth="3" />
+            <circle cx="192" cy="225" r="1.6" fill="#4A3624" />
+            <circle cx="184" cy="223" r="1.6" fill="#4A3624" />
+          </g>
         )}
       </svg>
     </div>

@@ -1,7 +1,7 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { buildJsonLdGraph, normalizeSeoDescription, normalizeSeoTitle } from '@paradise/shared';
 import {
@@ -21,6 +21,17 @@ import type { Hero3DVariant } from '../../components/three/Hero3DScene';
 const Hero3DScene = lazy(() => import('../../components/three/Hero3DScene'));
 
 const SLIDE_INTERVAL_MS = 7000;
+
+const VARIANT_AURA: Record<Hero3DVariant, string> = {
+  perfume:
+    'radial-gradient(ellipse 68% 64% at 50% 48%, rgba(232,189,114,0.26) 0%, rgba(243,237,226,0) 74%)',
+  watch:
+    'radial-gradient(ellipse 68% 64% at 50% 48%, rgba(154,174,112,0.24) 0%, rgba(243,237,226,0) 74%)',
+  audio:
+    'radial-gradient(ellipse 68% 64% at 50% 48%, rgba(219,193,152,0.28) 0%, rgba(243,237,226,0) 74%)',
+  bag:
+    'radial-gradient(ellipse 68% 64% at 50% 48%, rgba(216,176,122,0.28) 0%, rgba(243,237,226,0) 74%)',
+};
 
 interface FlagshipSlideConfig {
   id: string;
@@ -57,12 +68,12 @@ const FLAGSHIP_SLIDES: FlagshipSlideConfig[] = [
     fallbackSubtitle: 'تصميم رملي هادئ بمفاصل ذهبية مصقولة ووسائد ناعمة.',
   },
   {
-    id: 'living',
-    slug: 'travertine-oud-vanilla-candle',
-    variant: 'living',
-    tabLabel: 'شمعة الترافرتين',
-    fallbackTitle: 'شمعة عود وفانيليا في وعاء ترافرتين',
-    fallbackSubtitle: 'وعاء حجر ترافرتين مخدّد يدوياً مع غطاء نحاسي مصقول.',
+    id: 'bag',
+    slug: 'sand-leather-crossbody-bag',
+    variant: 'bag',
+    tabLabel: 'حقيبة كروس',
+    fallbackTitle: 'حقيبة كروس جلدية يومية بقفل ذهبي',
+    fallbackSubtitle: 'جلد طبيعي بلون الرمل الدافئ وحواف زيتونية مع قفل ذهبي مصقول.',
   },
 ];
 
@@ -98,8 +109,12 @@ export function HomePage() {
   const { settings, shippingZones, fmtYer, fmtSar } = useSiteConfig();
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [timerCycle, setTimerCycle] = useState(0);
+  const [hasInteracted3D, setHasInteracted3D] = useState(false);
   const [mount3D, setMount3D] = useState(false);
-  const touchStartX = useRef<number | null>(null);
+
+  const effectivePaused = paused || isDragging;
 
   // Defer WebGL 3D Canvas until after initial paint so Hero3DFallback wins LCP quickly
   useEffect(() => {
@@ -151,17 +166,28 @@ export function HomePage() {
     jsonLd: homeJsonLd,
   });
 
+  // Switch only when clicking a tab name or when a full fresh 7s cycle completes
   useEffect(() => {
-    if (paused) return;
-    const timer = window.setInterval(() => {
+    if (effectivePaused) return;
+    const timer = window.setTimeout(() => {
       setActiveSlide((prev) => (prev + 1) % FLAGSHIP_SLIDES.length);
+      setTimerCycle((c) => c + 1);
     }, SLIDE_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [paused]);
+    return () => window.clearTimeout(timer);
+  }, [effectivePaused, activeSlide, timerCycle]);
 
-  const goNextSlide = () => setActiveSlide((prev) => (prev + 1) % FLAGSHIP_SLIDES.length);
-  const goPrevSlide = () =>
-    setActiveSlide((prev) => (prev - 1 + FLAGSHIP_SLIDES.length) % FLAGSHIP_SLIDES.length);
+  const handleSelectSlide = (idx: number) => {
+    setActiveSlide(idx);
+    setTimerCycle((c) => c + 1);
+  };
+
+  const handleDragChange = (dragging: boolean) => {
+    setIsDragging(dragging);
+    if (!dragging) {
+      // Fresh full 7s countdown after customer finishes rotating the product
+      setTimerCycle((c) => c + 1);
+    }
+  };
 
   const { data: bannersData } = useQuery<{ banners: BannerDTO[] }>({
     queryKey: ['banners'],
@@ -209,26 +235,13 @@ export function HomePage() {
 
   return (
     <div className="pb-12 sm:pb-16">
-      {/* ==================== 1. ULTRA-COMPACT PURE-STUDIO 3D HERO ==================== */}
+      {/* ==================== 1. COMPACT BOUTIQUE 3D HERO ==================== */}
       <section
         className="w-full bg-sand-frame/75 border-b border-olive/10 overflow-hidden"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
-        onTouchStart={(e) => {
-          touchStartX.current = e.touches[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(e) => {
-          if (touchStartX.current === null) return;
-          const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-          const dx = endX - touchStartX.current;
-          touchStartX.current = null;
-          if (Math.abs(dx) > 55) {
-            if (dx > 0) goNextSlide();
-            else goPrevSlide();
-          }
-        }}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-3.5 pb-3 sm:pt-5 sm:pb-4 lg:py-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-3 pb-3 sm:pt-4 sm:pb-3.5 lg:py-3.5">
           <div className="grid grid-cols-1 items-center gap-3 lg:gap-8 lg:grid-cols-12">
             {/* Product Copy + Live Price + Single CTA (Right on Desktop, Below 3D on Mobile) */}
             <div className="order-2 lg:order-1 lg:col-span-6 text-center lg:text-right min-h-[126px] sm:min-h-[146px] flex flex-col justify-center">
@@ -277,22 +290,45 @@ export function HomePage() {
               </AnimatePresence>
             </div>
 
-            {/* Pure Studio 3D Digital Twin Stage (Left on Desktop, Top on Mobile) */}
-            <div className="order-1 lg:order-2 lg:col-span-6 h-[185px] sm:h-[225px] lg:h-[250px]">
-              {mount3D ? (
-                <Suspense fallback={<Hero3DFallback variant={activeConfig.variant} />}>
-                  <Hero3DScene variant={activeConfig.variant} />
-                </Suspense>
-              ) : (
-                <Hero3DFallback variant={activeConfig.variant} />
-              )}
+            {/* Luxury Boutique 3D Stage (Left on Desktop, Top on Mobile) */}
+            <div className="relative order-1 lg:order-2 lg:col-span-6 h-[195px] sm:h-[235px] lg:h-[260px]">
+              {/* Soft per-product ambient backdrop aura */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 transition-all duration-700"
+                style={{ background: VARIANT_AURA[activeConfig.variant] }}
+              />
+
+              <div className="relative z-10 h-full w-full">
+                {mount3D ? (
+                  <Suspense fallback={<Hero3DFallback variant={activeConfig.variant} />}>
+                    <Hero3DScene
+                      variant={activeConfig.variant}
+                      onDragChange={handleDragChange}
+                      onFirstInteract={() => setHasInteracted3D(true)}
+                    />
+                  </Suspense>
+                ) : (
+                  <Hero3DFallback variant={activeConfig.variant} />
+                )}
+              </div>
+
+              {/* Subtle drag hint pill — fades out permanently on first interaction */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 z-20 rounded-full bg-sand-frame/65 backdrop-blur-[2px] px-2.5 py-0.5 text-[11px] font-medium text-olive-deep/65 border border-olive/10 transition-opacity duration-500 ${
+                  hasInteracted3D ? 'opacity-0' : 'opacity-100'
+                }`}
+              >
+                اسحب للتدوير 360°
+              </span>
             </div>
           </div>
 
-          {/* Slim 4-Product Switcher Bar */}
-          <div className="mt-2.5 pt-2.5 flex items-center justify-between gap-4 border-t border-olive/10">
+          {/* Slim 4-Product Switcher Bar (Click name or wait for bar completion) */}
+          <div className="mt-2 pt-2.5 flex items-center justify-center lg:justify-start border-t border-olive/10">
             <div
-              className="flex items-center gap-4 sm:gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex items-center gap-5 sm:gap-7 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               role="tablist"
               aria-label="المنتجات ثلاثية الأبعاد"
             >
@@ -304,7 +340,7 @@ export function HomePage() {
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    onClick={() => setActiveSlide(idx)}
+                    onClick={() => handleSelectSlide(idx)}
                     className={`relative shrink-0 pb-1.5 font-heading text-xs transition-colors cursor-pointer ${
                       isActive
                         ? 'font-bold text-olive-deep'
@@ -315,11 +351,11 @@ export function HomePage() {
                     <span className="absolute inset-x-0 bottom-0 h-[2px] bg-olive/12 rounded-full overflow-hidden">
                       {isActive && (
                         <motion.span
-                          key={`${slide.id}-${paused ? 'p' : 'r'}`}
+                          key={`${slide.id}-${timerCycle}-${effectivePaused ? 'p' : 'r'}`}
                           initial={{ scaleX: 0 }}
-                          animate={{ scaleX: paused ? 0.5 : 1 }}
+                          animate={{ scaleX: effectivePaused ? 0 : 1 }}
                           transition={{
-                            duration: paused ? 0.2 : SLIDE_INTERVAL_MS / 1000,
+                            duration: effectivePaused ? 0.18 : SLIDE_INTERVAL_MS / 1000,
                             ease: 'linear',
                           }}
                           style={{ transformOrigin: 'right center' }}
@@ -330,25 +366,6 @@ export function HomePage() {
                   </button>
                 );
               })}
-            </div>
-
-            <div className="hidden sm:flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={goPrevSlide}
-                aria-label="المنتج السابق"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-olive-deep hover:bg-olive/8 cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={goNextSlide}
-                aria-label="المنتج التالي"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-olive-deep hover:bg-olive/8 cursor-pointer"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
             </div>
           </div>
         </div>
