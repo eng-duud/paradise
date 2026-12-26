@@ -22,16 +22,16 @@ const Hero3DScene = lazy(() => import('../../components/three/Hero3DScene'));
 
 const SLIDE_INTERVAL_MS = 7000;
 
-const VARIANT_AURA: Record<Hero3DVariant, string> = {
-  perfume:
-    'radial-gradient(ellipse 68% 64% at 50% 48%, rgba(232,189,114,0.26) 0%, rgba(243,237,226,0) 74%)',
-  watch:
-    'radial-gradient(ellipse 68% 64% at 50% 48%, rgba(154,174,112,0.24) 0%, rgba(243,237,226,0) 74%)',
-  audio:
-    'radial-gradient(ellipse 68% 64% at 50% 48%, rgba(219,193,152,0.28) 0%, rgba(243,237,226,0) 74%)',
-  bag:
-    'radial-gradient(ellipse 68% 64% at 50% 48%, rgba(216,176,122,0.28) 0%, rgba(243,237,226,0) 74%)',
+const VARIANT_AURA_COLOR: Record<Hero3DVariant, string> = {
+  perfume: 'rgba(232,189,114,0.26)',
+  watch: 'rgba(154,174,112,0.24)',
+  audio: 'rgba(219,193,152,0.28)',
+  bag: 'rgba(216,176,122,0.28)',
 };
+
+function buildVariantAura(variant: Hero3DVariant): string {
+  return `radial-gradient(ellipse 68% 64% at 50% 48%, ${VARIANT_AURA_COLOR[variant]} 0%, rgba(243,237,226,0) 74%)`;
+}
 
 interface FlagshipSlideConfig {
   id: string;
@@ -296,7 +296,7 @@ export function HomePage() {
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 transition-all duration-700"
-                style={{ background: VARIANT_AURA[activeConfig.variant] }}
+                style={{ background: buildVariantAura(activeConfig.variant) }}
               />
 
               <div className="relative z-10 h-full w-full">

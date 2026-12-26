@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext';
 import { StoreLayout } from './components/store/StoreLayout';
 import { HomePage } from './pages/store/HomePage';
 import { ADMIN_BASE_PATH } from './lib/adminPath';
+import { scrollToTopInstant } from './lib/scroll';
 
 // Lazy-loaded storefront routes to shrink initial JS bundle
 const CatalogPage = lazy(() =>
@@ -114,13 +115,7 @@ function ScrollToTop() {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
-    const html = document.documentElement;
-    const prevScrollBehavior = html.style.scrollBehavior;
-    html.style.scrollBehavior = 'auto';
-    window.scrollTo(0, 0);
-    html.scrollTop = 0;
-    document.body.scrollTop = 0;
-    html.style.scrollBehavior = prevScrollBehavior;
+    scrollToTopInstant();
   }, [pathname]);
 
   return null;

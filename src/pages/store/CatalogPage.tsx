@@ -20,6 +20,7 @@ import { apiFetch, type CategoryDTO, type ProductListResponse } from '../../lib/
 import { usePageSeo } from '../../lib/seo';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { ProductCard3D } from '../../components/store/ProductCard3D';
+import { scrollToTopInstant } from '../../lib/scroll';
 
 const GRID_STORAGE_KEY = 'paradise_product_grid_cols';
 
@@ -69,13 +70,7 @@ export function CatalogPage() {
   useLayoutEffect(() => {
     if (prevPageRef.current === urlPage) return;
     prevPageRef.current = urlPage;
-    const html = document.documentElement;
-    const prevScrollBehavior = html.style.scrollBehavior;
-    html.style.scrollBehavior = 'auto';
-    window.scrollTo(0, 0);
-    html.scrollTop = 0;
-    document.body.scrollTop = 0;
-    html.style.scrollBehavior = prevScrollBehavior;
+    scrollToTopInstant();
   }, [urlPage]);
 
   const handleGridColsChange = (cols: 2 | 4) => {
