@@ -59,12 +59,30 @@ export function Hero3DFallback({ variant = 'perfume' }: { variant?: Hero3DVarian
         </defs>
 
         {/* Grounded soft contact shadow */}
-        <ellipse cx="160" cy="272" rx="92" ry="12" fill="#241D13" opacity="0.2" />
+        <ellipse cx="160" cy="272" rx="96" ry="12" fill="#241D13" opacity="0.2" />
+
+        {/* Delicate olive/sage botanical grass tufts behind left & right pedestal edges */}
+        <g fill="none" strokeLinecap="round">
+          <path d="M88 264 C78 238 66 218 52 204" stroke="#5C6F3D" strokeWidth="3.2" />
+          <path d="M96 262 C88 232 82 212 76 196" stroke="#4A5E31" strokeWidth="2.8" />
+          <path d="M106 260 C100 236 96 220 92 208" stroke="#788557" strokeWidth="2.2" />
+          <path d="M84 266 C70 248 56 238 42 232" stroke="#BBA67A" strokeWidth="2" />
+
+          <path d="M232 264 C242 236 254 218 268 202" stroke="#5C6F3D" strokeWidth="3.2" />
+          <path d="M224 262 C232 234 240 214 248 198" stroke="#4A5E31" strokeWidth="2.8" />
+          <path d="M214 260 C220 238 226 224 232 212" stroke="#8E9764" strokeWidth="2.2" />
+          <path d="M236 266 C250 248 264 240 278 234" stroke="#A5966B" strokeWidth="2" />
+        </g>
 
         {/* Subtle low fluted travertine boutique pedestal + gold rim */}
         <rect x="78" y="254" width="164" height="18" rx="6" fill="url(#fb-travertine)" />
         <ellipse cx="160" cy="254" rx="82" ry="9" fill="#EAE0CE" stroke="#D8B35B" strokeWidth="1.8" />
         <ellipse cx="160" cy="272" rx="80" ry="7" fill="url(#fb-travertine)" opacity="0.7" />
+
+        {/* Two subtle natural river pebbles beside the plinth base */}
+        <ellipse cx="76" cy="272" rx="14" ry="7" fill="#D6C7B0" stroke="#B7A68C" strokeWidth="0.6" />
+        <ellipse cx="94" cy="275" rx="9" ry="4.5" fill="#C3B39B" stroke="#A5947B" strokeWidth="0.6" />
+        <ellipse cx="242" cy="272" rx="12" ry="6" fill="#878A75" stroke="#6E715D" strokeWidth="0.6" />
 
         {variant === 'perfume' && (
           <g transform="translate(0 -12)">

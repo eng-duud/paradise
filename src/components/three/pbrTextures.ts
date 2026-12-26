@@ -636,25 +636,77 @@ export function getSandCalfskinTextures(): {
   return result;
 }
 
-/** 8. Soft radial warm-gold glow sprite texture for floating ambient motes */
-export function getSoftGlowTexture(): THREE.CanvasTexture {
-  const key = 'soft-glow-mote';
-  if (cache.has(key)) return cache.get(key) as THREE.CanvasTexture;
+/** 8. Smooth matte natural river-stone / limestone pebble textures */
+export function getRiverPebbleTextures(): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const key = 'river-pebble';
+  if (cache.has(key)) {
+    return cache.get(key) as {
+      map: THREE.CanvasTexture;
+      bumpMap: THREE.CanvasTexture;
+      roughnessMap: THREE.CanvasTexture;
+    };
+  }
 
-  const size = 64;
-  const [canvas, ctx] = makeCanvas(size, size);
-  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(255, 244, 210, 1)');
-  grad.addColorStop(0.28, 'rgba(255, 232, 172, 0.72)');
-  grad.addColorStop(0.62, 'rgba(255, 220, 145, 0.2)');
-  grad.addColorStop(1, 'rgba(255, 220, 145, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
+  const size = 256;
+  const [cCanvas, cCtx] = makeCanvas(size, size);
+  const [bCanvas, bCtx] = makeCanvas(size, size);
+  const [rCanvas, rCtx] = makeCanvas(size, size);
+  const cImg = cCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+  const rImg = rCtx.createImageData(size, size);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  cache.set(key, tex);
-  return tex;
+  const mottle = createPeriodicNoise(8, 3101);
+  const mid = createPeriodicNoise(24, 3202);
+  const speck = createPeriodicNoise(80, 3303);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const tone = (mottle(u, v) - 0.5) * 28 + (mid(u, v) - 0.5) * 14;
+      const mineral = speck(u * 1.3, v * 1.3);
+      let lum = 224 + tone;
+
+      if (mineral > 0.84) lum -= 26;
+      else if (mineral < 0.14) lum += 14;
+
+      const idx = (y * size + x) * 4;
+      const cVal = Math.min(255, Math.max(150, Math.round(lum)));
+      cImg.data[idx] = cVal;
+      cImg.data[idx + 1] = Math.max(145, cVal - 2);
+      cImg.data[idx + 2] = Math.max(140, cVal - 6);
+      cImg.data[idx + 3] = 255;
+
+      const bVal = Math.min(255, Math.max(0, Math.round(128 + (mid(u, v) - 0.5) * 52 + (mineral - 0.5) * 34)));
+      bImg.data[idx] = bVal;
+      bImg.data[idx + 1] = bVal;
+      bImg.data[idx + 2] = bVal;
+      bImg.data[idx + 3] = 255;
+
+      // River-worn matte-to-satin stone roughness (~155–210)
+      const rVal = Math.min(210, Math.max(155, Math.round(182 + (mottle(u, v) - 0.5) * 34 + (mineral - 0.5) * 20)));
+      rImg.data[idx] = rVal;
+      rImg.data[idx + 1] = rVal;
+      rImg.data[idx + 2] = rVal;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+
+  cCtx.putImageData(cImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  const result = {
+    map: finalizeTexture(cCanvas, { color: true }),
+    bumpMap: finalizeTexture(bCanvas, { color: false }),
+    roughnessMap: finalizeTexture(rCanvas, { color: false }),
+  };
+  cache.set(key, result);
+  return result;
 }
+
 

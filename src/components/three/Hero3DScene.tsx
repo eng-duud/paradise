@@ -3,7 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { Hero3DFallback } from './Hero3DFallback';
-import { getBrushedMetalTextures, getSoftGlowTexture, getTravertineTextures } from './pbrTextures';
+import { getBrushedMetalTextures, getRiverPebbleTextures, getTravertineTextures } from './pbrTextures';
 import { PerfumeModel } from './models/PerfumeModel';
 import { WatchModel } from './models/WatchModel';
 import { HeadphonesModel } from './models/HeadphonesModel';
@@ -33,10 +33,10 @@ interface DragState {
 const MAX_PITCH_RAD = 0.49; // ±28° comfortable vertical tilt without flipping
 
 const VARIANT_ACCENT: Record<Hero3DVariant, string> = {
-  perfume: '#F5D69E',
-  watch: '#C5D19B',
-  audio: '#EEDBC2',
-  bag: '#ECC898',
+  perfume: '#F7DFB2',
+  watch: '#DDE5BF',
+  audio: '#F2E5CF',
+  bag: '#F2D8B4',
 };
 
 const VARIANT_Y_OFFSET: Record<Hero3DVariant, number> = {
@@ -92,7 +92,6 @@ function BoutiquePedestal() {
     });
     geo.rotateX(-Math.PI / 2);
 
-    // Cylindrical UV unwrap so horizontal travertine strata wrap seamlessly around flutes
     const pos = geo.attributes.position;
     const uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) {
@@ -152,112 +151,312 @@ function BoutiquePedestal() {
   );
 }
 
-/** Ultra-fine counter-rotating floating golden orbital halo rings */
-function LuxuryHaloRings({ drag }: { drag: React.MutableRefObject<DragState> }) {
-  const outerRingRef = useRef<THREE.Mesh | null>(null);
-  const innerRingRef = useRef<THREE.Mesh | null>(null);
+/** Build a tapered, V-folded 3D curved grass blade with root-to-tip vertex color shading */
+function buildGrassBladeGeometry(): THREE.BufferGeometry {
+  const segs = 5;
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
 
-  useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
-    const velocityBoost = drag.current.velocityYaw * 2.2;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const y = t;
+    const z = Math.pow(t, 1.85) * 0.24;
+    // Smoothly taper from wider root to needle-fine tip
+    const halfW = i === segs ? 0.002 : (1 - Math.pow(t, 1.3)) * 0.018 + 0.002;
+    const ridgeDepth = (1 - t) * 0.009;
 
-    if (innerRingRef.current) {
-      innerRingRef.current.rotation.z += dt * 0.14 - velocityBoost * dt;
-      innerRingRef.current.position.y = Math.sin(t * 0.7) * 0.028;
-    }
-    if (outerRingRef.current) {
-      outerRingRef.current.rotation.z -= dt * 0.09 - velocityBoost * 0.6 * dt;
-      outerRingRef.current.position.y = Math.cos(t * 0.55) * 0.032;
-    }
-  });
+    // Darker grounded olive at root -> sunlit bright neutral at tip
+    const cr = 0.42 + t * 0.58;
+    const cg = 0.48 + t * 0.52;
+    const cb = 0.34 + t * 0.62;
 
-  return (
-    <group position={[0, 0.08, -0.06]}>
-      <mesh ref={innerRingRef} rotation={[1.18, 0.25, 0]}>
-        <torusGeometry args={[1.42, 0.0085, 12, 96]} />
-        <meshStandardMaterial
-          color="#E3C16B"
-          metalness={0.94}
-          roughness={0.22}
-          transparent
-          opacity={0.74}
-          envMapIntensity={1.6}
-        />
-      </mesh>
-      <mesh ref={outerRingRef} rotation={[1.42, -0.38, 0.15]}>
-        <torusGeometry args={[1.64, 0.006, 12, 96]} />
-        <meshStandardMaterial
-          color="#E8CA7A"
-          metalness={0.92}
-          roughness={0.25}
-          transparent
-          opacity={0.56}
-          envMapIntensity={1.4}
-        />
-      </mesh>
-    </group>
-  );
+    // Left edge, raised V-fold center midrib, right edge
+    positions.push(-halfW, y, z);
+    colors.push(cr, cg, cb);
+
+    positions.push(0, y, z + ridgeDepth);
+    colors.push(Math.min(1, cr * 1.05), Math.min(1, cg * 1.05), Math.min(1, cb * 1.04));
+
+    positions.push(halfW, y, z);
+    colors.push(cr, cg, cb);
+  }
+
+  for (let i = 0; i < segs; i++) {
+    const r0 = i * 3;
+    const r1 = (i + 1) * 3;
+    // Left facet
+    indices.push(r0, r1, r0 + 1);
+    indices.push(r0 + 1, r1, r1 + 1);
+    // Right facet
+    indices.push(r0 + 1, r1 + 1, r0 + 2);
+    indices.push(r0 + 2, r1 + 1, r1 + 2);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
-/** 26 deterministic warm-gold ambient light motes floating gently in one draw call */
-function GoldenAmbientMotes() {
-  const groupRef = useRef<THREE.Group | null>(null);
-  const glowTex = useMemo(() => getSoftGlowTexture(), []);
+interface GrassBladeData {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  leanX: number;
+  leanZ: number;
+  height: number;
+  widthScale: number;
+  phase: number;
+  colorHex: string;
+}
 
-  const geometry = useMemo(() => {
-    const count = 26;
-    const rng = mulberry32(4207);
-    const positions = new Float32Array(count * 3);
+const BOTANICAL_PALETTE = [
+  '#4A5E31', // deep olive
+  '#5C6F3D', // warm olive
+  '#788557', // muted sage
+  '#8E9764', // sunlit meadow
+  '#BBA67A', // dried warm oat
+  '#A5966B', // sand grass
+];
 
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + rng() * 0.45;
-      const radius = 1.15 + rng() * 0.9;
-      const y = -0.82 + rng() * 2.02;
-      positions[i * 3] = Math.cos(angle) * radius;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = Math.sin(angle) * radius * 0.85;
+/** 112 instanced V-folded curved grass blades in 5 organic clusters behind/beside the pedestal */
+function NaturalBotanicalGrass() {
+  const meshRef = useRef<THREE.InstancedMesh | null>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const bladeGeo = useMemo(() => buildGrassBladeGeometry(), []);
+
+  const blades = useMemo<GrassBladeData[]>(() => {
+    const rng = mulberry32(9021);
+    const list: GrassBladeData[] = [];
+
+    // 5 natural clusters along the REAR & rear-sides (angle in XZ plane: 1.5*PI is -Z rear, 0.5*PI is +Z front kept clear)
+    const clusters = [
+      { angle: Math.PI * 1.04, spread: 0.14, count: 22, hMin: 0.42, hMax: 0.86 }, // rear-left flank
+      { angle: Math.PI * 1.25, spread: 0.18, count: 26, hMin: 0.48, hMax: 0.98 }, // rear-left-back
+      { angle: Math.PI * 1.5, spread: 0.22, count: 22, hMin: 0.38, hMax: 0.72 }, // rear-center low tuft
+      { angle: Math.PI * 1.74, spread: 0.17, count: 24, hMin: 0.46, hMax: 0.94 }, // rear-right-back
+      { angle: Math.PI * 1.94, spread: 0.12, count: 18, hMin: 0.4, hMax: 0.8 }, // rear-right flank
+    ];
+
+    for (const c of clusters) {
+      for (let i = 0; i < c.count; i++) {
+        const ang = c.angle + (rng() - 0.5) * c.spread * 2;
+        const radius = 1.15 + rng() * 0.23;
+        const x = Math.cos(ang) * radius;
+        const z = Math.sin(ang) * radius;
+        // Local +Z faces radially outward away from the product
+        const yaw = Math.atan2(x, z) + (rng() - 0.5) * 0.58;
+        const height = c.hMin + rng() * (c.hMax - c.hMin);
+        const widthScale = 0.75 + rng() * 0.53;
+        const leanX = 0.08 + rng() * 0.28;
+        const leanZ = (rng() - 0.5) * 0.22;
+        const phase = rng() * Math.PI * 2;
+
+        // ~20% dried warm-oat/sand accents for editorial warmth
+        const roll = rng();
+        let colorHex = BOTANICAL_PALETTE[0];
+        if (roll > 0.88) colorHex = BOTANICAL_PALETTE[4];
+        else if (roll > 0.8) colorHex = BOTANICAL_PALETTE[5];
+        else if (roll > 0.58) colorHex = BOTANICAL_PALETTE[3];
+        else if (roll > 0.36) colorHex = BOTANICAL_PALETTE[2];
+        else if (roll > 0.16) colorHex = BOTANICAL_PALETTE[1];
+
+        list.push({
+          x,
+          y: -1.18,
+          z,
+          yaw,
+          leanX,
+          leanZ,
+          height,
+          widthScale,
+          phase,
+          colorHex,
+        });
+      }
     }
 
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    return geo;
+    return list;
   }, []);
 
   useEffect(() => {
-    return () => {
-      geometry.dispose();
-    };
-  }, [geometry]);
-
-  useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
-    if (groupRef.current) {
-      groupRef.current.rotation.y += dt * 0.065;
-      groupRef.current.position.y = Math.sin(t * 0.52) * 0.06;
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const tempColor = new THREE.Color();
+    for (let i = 0; i < blades.length; i++) {
+      const b = blades[i];
+      dummy.position.set(b.x, b.y, b.z);
+      dummy.rotation.set(b.leanX, b.yaw, b.leanZ);
+      dummy.scale.set(b.widthScale, b.height, b.widthScale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      tempColor.set(b.colorHex);
+      mesh.setColorAt(i, tempColor);
     }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [blades, dummy]);
+
+  useEffect(() => {
+    return () => {
+      bladeGeo.dispose();
+    };
+  }, [bladeGeo]);
+
+  useFrame((state) => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const t = state.clock.elapsedTime;
+
+    for (let i = 0; i < blades.length; i++) {
+      const b = blades[i];
+      const wave =
+        Math.sin(t * 1.15 + b.phase) * 0.045 +
+        Math.sin(t * 0.45 + b.x * 1.1) * 0.032;
+      const swayX = wave * b.height;
+      const swayZ = Math.cos(t * 0.85 + b.phase * 0.7) * 0.022 * b.height;
+
+      dummy.position.set(b.x, b.y, b.z);
+      dummy.rotation.set(b.leanX + swayX, b.yaw, b.leanZ + swayZ);
+      dummy.scale.set(b.widthScale, b.height, b.widthScale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
   });
 
   return (
-    <group ref={groupRef}>
-      <points geometry={geometry}>
-        <pointsMaterial
-          map={glowTex}
-          color="#FFE39A"
-          size={0.075}
-          sizeAttenuation
-          transparent
-          opacity={0.56}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
+    <instancedMesh
+      ref={meshRef}
+      args={[bladeGeo, undefined, blades.length]}
+      castShadow
+      receiveShadow
+    >
+      <meshStandardMaterial
+        vertexColors
+        roughness={0.68}
+        metalness={0.02}
+        side={THREE.DoubleSide}
+        envMapIntensity={0.75}
+      />
+    </instancedMesh>
+  );
+}
+
+/** Build a smooth, organically sculpted river/limestone pebble geometry */
+function buildOrganicPebbleGeometry(seed: number): THREE.BufferGeometry {
+  const geo = new THREE.IcosahedronGeometry(1, 3);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    // Gentle asymmetric river-worn lobes
+    const lobe =
+      1 +
+      Math.sin(vx * 2.1 + seed) * 0.08 +
+      Math.cos(vz * 2.4 - seed * 0.7) * 0.06 +
+      Math.sin((vx + vz) * 1.6 + seed * 1.3) * 0.04;
+    // Slightly flatten bottom face so pebbles sit naturally grounded
+    const yScale = vy < 0 ? 0.72 : 1.0;
+    pos.setXYZ(i, vx * lobe, vy * lobe * yScale, vz * lobe);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Three smooth river/limestone pebbles tucked organically beside the travertine plinth */
+function NaturalPebbles() {
+  const pebbleTex = useMemo(() => getRiverPebbleTextures(), []);
+
+  const geos = useMemo(
+    () => [
+      buildOrganicPebbleGeometry(1.4),
+      buildOrganicPebbleGeometry(3.8),
+      buildOrganicPebbleGeometry(6.2),
+    ],
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      geos.forEach((g) => g.dispose());
+    };
+  }, [geos]);
+
+  return (
+    <group>
+      {/* Medium warm-travertine river pebble */}
+      <mesh
+        geometry={geos[0]}
+        position={[-1.08, -1.11, 0.62]}
+        rotation={[0.08, 0.65, -0.05]}
+        scale={[0.21, 0.095, 0.16]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          color="#D6C7B0"
+          map={pebbleTex.map}
+          bumpMap={pebbleTex.bumpMap}
+          bumpScale={0.012}
+          roughnessMap={pebbleTex.roughnessMap}
+          roughness={0.86}
+          metalness={0.02}
+          envMapIntensity={0.65}
         />
-      </points>
+      </mesh>
+
+      {/* Small pale-sand pebble nestled beside it */}
+      <mesh
+        geometry={geos[1]}
+        position={[-0.86, -1.13, 0.78]}
+        rotation={[-0.06, -0.45, 0.04]}
+        scale={[0.13, 0.068, 0.11]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          color="#C3B39B"
+          map={pebbleTex.map}
+          bumpMap={pebbleTex.bumpMap}
+          bumpScale={0.01}
+          roughnessMap={pebbleTex.roughnessMap}
+          roughness={0.84}
+          metalness={0.02}
+          envMapIntensity={0.65}
+        />
+      </mesh>
+
+      {/* Medium muted olive-slate river stone balancing the opposite side */}
+      <mesh
+        geometry={geos[2]}
+        position={[1.06, -1.11, 0.56]}
+        rotation={[0.05, 1.12, 0.04]}
+        scale={[0.18, 0.082, 0.14]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          color="#878A75"
+          map={pebbleTex.map}
+          bumpMap={pebbleTex.bumpMap}
+          bumpScale={0.012}
+          roughnessMap={pebbleTex.roughnessMap}
+          roughness={0.82}
+          metalness={0.03}
+          envMapIntensity={0.7}
+        />
+      </mesh>
     </group>
   );
 }
 
-/** Moving warm champagne rim light that sweeps subtle highlights across glass, gold & leather */
+/** Gentle golden-hour rim light gliding slowly across glass, jade, metal & leather */
 function SweepingRimLight({ color }: { color: string }) {
   const lightRef = useRef<THREE.PointLight | null>(null);
 
@@ -265,14 +464,14 @@ function SweepingRimLight({ color }: { color: string }) {
     const t = state.clock.elapsedTime;
     if (lightRef.current) {
       lightRef.current.position.set(
-        Math.sin(t * 0.42) * 3.4,
-        1.75 + Math.cos(t * 0.31) * 0.5,
-        -2.2 + Math.cos(t * 0.42) * 1.1
+        Math.sin(t * 0.28) * 3.2,
+        1.85 + Math.cos(t * 0.22) * 0.4,
+        -2.3 + Math.cos(t * 0.28) * 1.0
       );
     }
   });
 
-  return <pointLight ref={lightRef} intensity={4.8} distance={9} decay={2} color={color} />;
+  return <pointLight ref={lightRef} intensity={3.2} distance={9} decay={2} color={color} />;
 }
 
 /** Product turntable with free 360° yaw, ±28° pitch, inertia & cinematic switch-in */
@@ -299,7 +498,6 @@ function StudioProductRig({
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    // Smooth cinematic entrance progress (0 -> 1)
     if (entryProgress.current < 1) {
       entryProgress.current = Math.min(1, entryProgress.current + dt * 1.85);
     }
@@ -316,11 +514,9 @@ function StudioProductRig({
       );
       drag.current.velocityPitch *= Math.pow(0.86, dt * 60);
 
-      // Calm showroom idle sway when untouched
       drag.current.targetYaw += Math.sin(t * 0.46) * dt * 0.045;
     }
 
-    // Subtle cursor parallax layered gently on top of user's chosen rotation
     const parallaxYaw = drag.current.dragging ? 0 : drag.current.pointerX * 0.14;
     const parallaxPitch = drag.current.dragging ? 0 : drag.current.pointerY * 0.06;
 
@@ -338,7 +534,6 @@ function StudioProductRig({
     if (rootRef.current) {
       rootRef.current.rotation.y = currentYaw.current;
       rootRef.current.rotation.x = currentPitch.current;
-      // Gentle boutique floating breath + entrance rise
       rootRef.current.position.y = baseY - (1 - easeOut) * 0.16 + Math.sin(t * 1.05) * 0.025;
     }
 
@@ -412,7 +607,6 @@ export default function Hero3DScene({
     }
   }, []);
 
-  // Pause WebGL render loop when hero leaves viewport or tab is backgrounded
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -433,7 +627,6 @@ export default function Hero3DScene({
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  // Greet the user head-on whenever switching product
   useEffect(() => {
     drag.current.targetYaw = 0;
     drag.current.targetPitch = 0;
@@ -513,7 +706,6 @@ export default function Hero3DScene({
         onPointerLeave={(e) => {
           drag.current.pointerX = 0;
           drag.current.pointerY = 0;
-          // Only stop dragging on leave if pointer isn't captured
           if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) {
             endDrag(e.currentTarget);
           }
@@ -529,56 +721,55 @@ export default function Hero3DScene({
             antialias: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.06,
+            toneMappingExposure: 1.05,
           }}
         >
-          {/* Warm architectural boutique lighting */}
-          <ambientLight intensity={0.44} color="#FFF9EF" />
+          {/* Warm golden-hour editorial photography lighting */}
+          <ambientLight intensity={0.44} color="#FFF8EA" />
           <directionalLight
-            position={[4.0, 6.2, 4.4]}
-            intensity={1.75}
-            color="#FFF3D9"
+            position={[4.6, 5.0, 3.8]}
+            intensity={1.9}
+            color="#FFECC8"
             castShadow
             shadow-mapSize={[1024, 1024]}
             shadow-bias={-0.0004}
             shadow-normalBias={0.02}
           />
-          <directionalLight position={[-4.5, 2.4, -2.8]} intensity={0.72} color="#E6DEC8" />
-          {/* Per-product subtle accent rim fill */}
-          <directionalLight position={[0.6, 1.4, -4.6]} intensity={0.45} color={VARIANT_ACCENT[variant]} />
+          <directionalLight position={[-4.4, 2.6, -2.4]} intensity={0.72} color="#EBE1CC" />
+          <directionalLight position={[0.6, 1.4, -4.6]} intensity={0.42} color={VARIANT_ACCENT[variant]} />
 
-          {/* Moving warm-champagne specular sweep across glass, jade, metal & leather */}
-          <SweepingRimLight color={VARIANT_ACCENT[variant]} />
+          {/* Gentle natural golden-hour rim light sweep */}
+          <SweepingRimLight color="#FFE9BE" />
 
           {/* Multi-softbox HDR-style studio reflections */}
           <Environment resolution={256} frames={1}>
-            <Lightformer form="rect" intensity={2.45} position={[0, 6.5, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} color="#FFF9EE" />
-            <Lightformer form="rect" intensity={3.3} position={[5.2, 1.6, 2.8]} rotation={[0, -Math.PI / 2.6, 0]} scale={[2.2, 7.5, 1]} color="#FFF1D4" />
-            <Lightformer form="rect" intensity={1.38} position={[-5.4, 1.2, 0.8]} rotation={[0, Math.PI / 2.2, 0]} scale={[7, 6, 1]} color="#DFD0B7" />
-            <Lightformer form="ring" intensity={2.0} position={[0, 3.2, -5.5]} scale={6} color="#FFF4DC" />
-            <Lightformer form="rect" intensity={0.65} position={[0, -3.5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[14, 14, 1]} color="#C8B698" />
+            <Lightformer form="rect" intensity={2.3} position={[0, 6.5, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} color="#FFF8EA" />
+            <Lightformer form="rect" intensity={3.1} position={[5.2, 1.8, 2.8]} rotation={[0, -Math.PI / 2.6, 0]} scale={[2.2, 7.5, 1]} color="#FFEFCD" />
+            <Lightformer form="rect" intensity={1.35} position={[-5.4, 1.2, 0.8]} rotation={[0, Math.PI / 2.2, 0]} scale={[7, 6, 1]} color="#DFD0B7" />
+            <Lightformer form="ring" intensity={1.85} position={[0, 3.2, -5.5]} scale={6} color="#FFF2D6" />
+            <Lightformer form="rect" intensity={0.62} position={[0, -3.5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[14, 14, 1]} color="#C8B698" />
           </Environment>
 
-          {/* Fixed luxury fluted travertine boutique pedestal with gold inlay rim */}
+          {/* Fixed low fluted travertine boutique pedestal with brushed-gold inlay rim */}
           <BoutiquePedestal />
 
-          {/* Counter-rotating ultra-fine golden halo rings */}
-          <LuxuryHaloRings drag={drag} />
+          {/* Organic natural grass tufts swaying in a gentle breeze around the rear rim */}
+          <NaturalBotanicalGrass />
 
-          {/* Soft floating golden ambient motes */}
-          <GoldenAmbientMotes />
+          {/* Smooth natural river/limestone pebbles grounding the pedestal */}
+          <NaturalPebbles />
 
           {/* Freely rotatable product turntable above the pedestal */}
           <StudioProductRig drag={drag} variant={variant} />
 
-          {/* Single-bake grounded contact shadow under pedestal */}
+          {/* Single-bake grounded contact shadow under pedestal & pebbles */}
           <ContactShadows
             key={variant}
             position={[0, -1.22, 0]}
             opacity={0.38}
-            scale={4.6}
-            blur={2.3}
-            far={3.0}
+            scale={4.8}
+            blur={2.4}
+            far={3.2}
             resolution={256}
             frames={1}
             color="#241D13"

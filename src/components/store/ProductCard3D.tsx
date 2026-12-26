@@ -111,7 +111,7 @@ export function ProductCard3D({ product }: ProductCard3DProps) {
               type="button"
               onClick={handleQuickAdd}
               aria-label={`إضافة ${product.nameAr} للسلة`}
-              className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full border border-olive/18 bg-white text-olive-deep hover:bg-olive hover:text-sand-white hover:border-olive active:scale-95 cursor-pointer"
+              className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full bg-sun text-ink-deep shadow-xs hover:bg-sun-hover active:scale-95 transition-colors cursor-pointer"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
             </button>

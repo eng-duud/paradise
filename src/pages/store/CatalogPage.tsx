@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -64,6 +64,19 @@ export function CatalogPage() {
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
+  const prevPageRef = useRef(urlPage);
+
+  useLayoutEffect(() => {
+    if (prevPageRef.current === urlPage) return;
+    prevPageRef.current = urlPage;
+    const html = document.documentElement;
+    const prevScrollBehavior = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    html.scrollTop = 0;
+    document.body.scrollTop = 0;
+    html.style.scrollBehavior = prevScrollBehavior;
+  }, [urlPage]);
 
   const handleGridColsChange = (cols: 2 | 4) => {
     setGridCols(cols);
